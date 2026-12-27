@@ -457,10 +457,11 @@ void main() {
     final app = await startUi(tester);
     final dir = Directory.systemTemp.createTempSync('orbit-multi-pick-');
     addTearDown(() => dir.deleteSync(recursive: true));
-    final first = File('${dir.path}/first.bin')
-      ..writeAsBytesSync(List<int>.generate(80 * 1024, (i) => i % 251));
+    final firstBytes = List<int>.generate(80 * 1024, (i) => i % 251);
+    final secondBytes = List<int>.generate(90 * 1024, (i) => (i * 3) % 253);
+    final first = File('${dir.path}/first.bin')..writeAsBytesSync(firstBytes);
     final second = File('${dir.path}/second.bin')
-      ..writeAsBytesSync(List<int>.generate(90 * 1024, (i) => (i * 3) % 253));
+      ..writeAsBytesSync(secondBytes);
     final picker = _MultiPicker([first.path, second.path]);
     addTearDown(() => FilePicker.platform = _MultiPicker(const []));
     FilePicker.platform = picker;
@@ -498,6 +499,14 @@ void main() {
       children!.map((row) => row.name).toSet(),
       {'first.bin', 'second.bin'},
     );
+    // Off Android the picker returns the user's own files, not cache copies.
+    expect(
+      first.existsSync() && second.existsSync(),
+      isTrue,
+      reason: 'import must leave the original files in place',
+    );
+    expect(first.readAsBytesSync(), firstBytes);
+    expect(second.readAsBytesSync(), secondBytes);
     await tester.pumpAndSettle();
     await stopUi(tester);
   });
