@@ -14,8 +14,10 @@ import 'package:path/path.dart' as p;
 
 import '../l10n/l10n.dart';
 import '../library/favorites_store.dart';
+import '../library/save_copy_dialog.dart';
 import '../main.dart';
 import '../sharing/share_service.dart';
+import '../ui/format.dart';
 import '../ui/motion.dart';
 import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
@@ -182,7 +184,7 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen>
     final singleBytes = !_galleryActive &&
             mediaContentTypeFor(widget.name) == null &&
             !_isPdfName(widget.name)
-        ? ref.read(vaultServiceProvider).readFileBytes(widget.nodeId)
+        ? _loadSingleFile()
         : null;
     _bytes = singleBytes;
     if (singleBytes != null && _isImage) {
@@ -212,6 +214,24 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen>
       duration: const Duration(milliseconds: 180),
     )..addListener(_onDismissAnimation);
     unawaited(_loadViewerState());
+  }
+
+  /// Settles large binary files from their size and name, before any of the
+  /// file is downloaded for a preview that would show nothing readable.
+  Future<Uint8List> _loadSingleFile() async {
+    final vault = ref.read(vaultServiceProvider);
+    if (!_isImage) {
+      final size = await vault.fileSize(widget.nodeId);
+      if (size != null &&
+          size > maxBinaryPreviewBytes &&
+          await isBinaryFile(
+            widget.name,
+            () => vault.readFileHead(widget.nodeId),
+          )) {
+        throw _BinaryTooLarge(size);
+      }
+    }
+    return vault.readFileBytes(widget.nodeId);
   }
 
   @override
@@ -1215,33 +1235,6 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen>
     }
   }
 
-  Future<T> _withBusyDialog<T>(
-    String label,
-    Future<T> Function() action,
-  ) async {
-    unawaited(
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => PopScope(
-          canPop: false,
-          child: AlertDialog(
-            key: const ValueKey('viewer-busy-dialog'),
-            content: OrbitLoadingBlock(
-              label: label,
-              padding: const EdgeInsets.symmetric(vertical: OrbitSpacing.two),
-            ),
-          ),
-        ),
-      ),
-    );
-    try {
-      return await action();
-    } finally {
-      if (mounted) Navigator.of(context, rootNavigator: true).pop();
-    }
-  }
-
   Future<void> _saveCopy(GalleryEntry entry) async {
     final l10n = context.l10n;
     String? target;
@@ -1255,24 +1248,26 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen>
     }
     if (target == null || target.trim().isEmpty || !mounted) return;
     final directory = target;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final service = ref.read(vaultServiceProvider);
     try {
-      String? savedName;
-      await _withBusyDialog<void>(l10n.librarySaveCopy, () async {
-        final service = ref.read(vaultServiceProvider);
-        final safeName = p.basename(entry.name);
-        var destination = File(p.join(directory, safeName));
-        var suffix = 1;
-        while (await destination.exists()) {
-          final stem = p.basenameWithoutExtension(safeName);
-          final ext = p.extension(safeName);
-          destination = File(p.join(directory, '$stem ($suffix)$ext'));
-          suffix++;
-        }
-        await service.exportNodeToFile(entry.nodeId, destination);
-        savedName = p.basename(destination.path);
-      });
-      if (!mounted || savedName == null) return;
-      _showToast(l10n.librarySaved(savedName!));
+      final safeName = p.basename(entry.name);
+      var destination = File(p.join(directory, safeName));
+      var suffix = 1;
+      while (await destination.exists()) {
+        final stem = p.basenameWithoutExtension(safeName);
+        final ext = p.extension(safeName);
+        destination = File(p.join(directory, '$stem ($suffix)$ext'));
+        suffix++;
+      }
+      final saved = await exportWithProgress(
+        navigator,
+        service,
+        entry.nodeId,
+        destination,
+      );
+      if (!mounted || !saved) return;
+      _showToast(l10n.librarySaved(p.basename(destination.path)));
     } on VaultServiceException catch (error) {
       if (mounted) _showToast(error.message);
     } on Object {
@@ -1754,6 +1749,20 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen>
     AsyncSnapshot<Uint8List> snapshot,
   ) {
     final l10n = context.l10n;
+    final error = snapshot.error;
+    if (error is _BinaryTooLarge) {
+      return _previewMessage(
+        context,
+        OrbitGlyph.info,
+        l10n.viewerBinaryTooBigTitle,
+        detail: l10n.viewerBinaryTooBigBody(formatBytes(error.size)),
+        action: FilledButton(
+          key: const ValueKey('viewer-too-big-save'),
+          onPressed: () => unawaited(_saveCopy(_currentEntry)),
+          child: Text(l10n.librarySaveCopy),
+        ),
+      );
+    }
     if (snapshot.hasError) {
       return _previewMessage(
         context,
@@ -2247,6 +2256,12 @@ class _PlaintextActionDialogState extends State<_PlaintextActionDialog> {
   }
 }
 
+class _BinaryTooLarge implements Exception {
+  const _BinaryTooLarge(this.size);
+
+  final int size;
+}
+
 class _DocumentBody extends StatefulWidget {
   const _DocumentBody({required this.name, required this.bytes});
 
@@ -2310,6 +2325,7 @@ Widget _previewMessage(
   OrbitGlyph icon,
   String title, {
   String? detail,
+  Widget? action,
   bool dark = false,
 }) {
   final foreground = dark ? OrbitViewerColors.text : OrbitColors.textSecondary;
@@ -2337,10 +2353,15 @@ Widget _previewMessage(
             const SizedBox(height: OrbitSpacing.one),
             Text(
               detail,
+              textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: dark ? OrbitViewerColors.textMuted : null,
                   ),
             ),
+          ],
+          if (action != null) ...[
+            const SizedBox(height: OrbitSpacing.five),
+            action,
           ],
         ],
       ),

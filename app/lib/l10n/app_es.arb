@@ -803,5 +803,7 @@
   "settingsTelegramPersonalKeyTitle": "Clave API personal de Telegram",
   "settingsTelegramPersonalKeySubtitle": "Usando tu propia clave · API ID ···{lastFour}",
   "settingsTelegramChangeKeyAction": "Cambiar clave",
-  "settingsTelegramSwitchFailed": "No se pudo cambiar tu clave API de Telegram. Tu bóveda y archivos existentes no han cambiado. Inténtalo de nuevo."
+  "settingsTelegramSwitchFailed": "No se pudo cambiar tu clave API de Telegram. Tu bóveda y archivos existentes no han cambiado. Inténtalo de nuevo.",
+  "viewerBinaryTooBigTitle": "Este archivo es demasiado grande para previsualizarlo",
+  "viewerBinaryTooBigBody": "Es un archivo binario ({size}), así que no hay nada legible que mostrar. Guarda una copia para abrirlo en otra aplicación."
 }

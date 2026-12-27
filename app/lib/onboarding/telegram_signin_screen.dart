@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
+import 'package:url_launcher/url_launcher.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../l10n/l10n.dart';
@@ -164,6 +165,9 @@ const String telegramAppsPageUrl = 'https://my.telegram.org/apps';
 
 Future<bool> _defaultOpenUrl(Uri uri) async {
   try {
+    if (Platform.isMacOS) {
+      return await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
     final opened = await const MethodChannel('orbit/share_inbox')
         .invokeMethod<bool>('openUrl', {'url': uri.toString()});
     return opened ?? false;
@@ -723,10 +727,7 @@ class _TelegramSignInScreenState extends State<TelegramSignInScreen>
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 slivers: [
                   SliverPadding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: OrbitSpacing.five,
-                      vertical: OrbitSpacing.five,
-                    ),
+                    padding: orbitOnboardingPadding(constraints.maxWidth),
                     sliver: SliverFillRemaining(
                       hasScrollBody: false,
                       child: Align(
@@ -737,7 +738,6 @@ class _TelegramSignInScreenState extends State<TelegramSignInScreen>
                               0.0,
                               constraints.maxHeight - OrbitSpacing.five * 2,
                             ),
-                            maxWidth: 520,
                           ),
                           child: _buildContent(),
                         ),

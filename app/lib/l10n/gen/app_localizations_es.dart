@@ -2675,4 +2675,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsTelegramSwitchFailed => 'No se pudo cambiar tu clave API de Telegram. Tu bóveda y archivos existentes no han cambiado. Inténtalo de nuevo.';
+
+  @override
+  String get viewerBinaryTooBigTitle => 'Este archivo es demasiado grande para previsualizarlo';
+
+  @override
+  String viewerBinaryTooBigBody(String size) {
+    return 'Es un archivo binario ($size), así que no hay nada legible que mostrar. Guarda una copia para abrirlo en otra aplicación.';
+  }
 }

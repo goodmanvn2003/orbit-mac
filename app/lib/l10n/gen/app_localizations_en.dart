@@ -2675,4 +2675,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsTelegramSwitchFailed => 'Could not switch your Telegram API key. Your existing vault and files are unchanged. Try again.';
+
+  @override
+  String get viewerBinaryTooBigTitle => 'This file is too big to preview';
+
+  @override
+  String viewerBinaryTooBigBody(String size) {
+    return 'It is a binary file ($size), so there is nothing readable to show. Save a copy to open it in another app.';
+  }
 }

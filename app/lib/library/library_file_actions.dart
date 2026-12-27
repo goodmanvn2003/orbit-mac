@@ -22,6 +22,7 @@ import 'archive_screen.dart';
 import 'archive_service.dart';
 import 'favorites_store.dart';
 import 'node_history_screen.dart';
+import 'save_copy_dialog.dart';
 
 final shareServiceProvider = Provider<ShareService>((ref) => ShareService());
 
@@ -882,6 +883,7 @@ Future<bool> saveCopyNode(
   double bottomOffset = 0,
 }) async {
   final l10n = context.l10n;
+  final navigator = Navigator.of(context, rootNavigator: true);
   String? target;
   try {
     target = await FilePicker.platform.getDirectoryPath(
@@ -903,10 +905,13 @@ Future<bool> saveCopyNode(
       destination = File(p.join(target, '$stem ($suffix)$ext'));
       suffix++;
     }
-    await ref.read(vaultServiceProvider).exportNodeToFile(
-          row.id,
-          destination,
-        );
+    final saved = await exportWithProgress(
+      navigator,
+      ref.read(vaultServiceProvider),
+      row.id,
+      destination,
+    );
+    if (!saved) return false;
     _toast(
       messenger,
       l10n.librarySaved(p.basename(destination.path)),

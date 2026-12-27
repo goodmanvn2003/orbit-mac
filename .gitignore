@@ -12,5 +12,6 @@ telegram_api*.json
 *.keystore
 app/work/
 app/android/app/src/main/jniLibs/**/libtdjson.so
+app/macos/Libraries/libtdjson.dylib
 app/android/app/src/debug/**/libtdjson.so
 .DS_Store

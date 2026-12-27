@@ -1,5 +1,4 @@
 import 'package:pdfrx/pdfrx.dart';
-// ignore: depend_on_referenced_packages
 import 'package:url_launcher/url_launcher.dart';
 
 const String pdfPageSettingPrefix = 'pdf_page_v1:';

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import '../core_models/native_library.dart';
 import '../tdlib_spike/tdlib_ffi.dart';
 
 typedef _MallocNative = Pointer<Void> Function(IntPtr);
@@ -54,7 +55,7 @@ class TdlibIsolateSession {
   /// `filePart.data` bytes as [TransferableTypedData], and coalesces bursts of
   /// `updateFile` progress events per file ID while preserving completed state.
   static Future<TdlibIsolateSession> spawn({
-    String libraryPath = 'libtdjson.so',
+    String? libraryPath,
     double receiveTimeoutSeconds = 0.5,
   }) async {
     if (receiveTimeoutSeconds <= 0) {
@@ -63,7 +64,8 @@ class TdlibIsolateSession {
         'receiveTimeoutSeconds',
       );
     }
-    final client = TdJsonClient(libraryPath: libraryPath);
+    final resolvedPath = libraryPath ?? tdjsonLibraryPath;
+    final client = TdJsonClient(libraryPath: resolvedPath);
     final handle = client.create();
     if (handle == nullptr) {
       throw StateError('tdlib client create returned nullptr');
@@ -107,7 +109,7 @@ class TdlibIsolateSession {
         _receiveLoopEntry,
         _IsolateConfig(
           sendPort: updatesPort.sendPort,
-          libraryPath: libraryPath,
+          libraryPath: resolvedPath,
           handleAddress: handle.address,
           stopFlagAddress: stopFlag.address,
           receiveTimeoutSeconds: receiveTimeoutSeconds,

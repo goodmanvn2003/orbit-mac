@@ -22,6 +22,9 @@ const int maxSlides = 200;
 const int maxEpubChapters = 200;
 const int maxHexPreviewBytes = 512;
 
+/// Binary files above this size are not downloaded for a preview.
+const int maxBinaryPreviewBytes = 10 * 1024 * 1024;
+
 const Set<String> textPreviewExtensions = {
   '.txt',
   '.md',
@@ -220,6 +223,24 @@ bool isTextPreviewName(String name) {
   if (extension.isEmpty) return true;
   if (base.startsWith('.') && !base.substring(1).contains('.')) return true;
   return false;
+}
+
+/// Whether [fileName] has no readable preview. [readHead] supplies the start
+/// of the file and is only called when the name does not settle it.
+Future<bool> isBinaryFile(
+  String fileName,
+  Future<Uint8List> Function() readHead,
+) async {
+  final extension = p.extension(fileName).toLowerCase();
+  if (_documentKindsByExtension.containsKey(extension)) return false;
+  if (!isTextPreviewName(fileName)) return true;
+  final base = p.basename(fileName).toLowerCase();
+  if (extension.isNotEmpty ||
+      _dotfileTextNames.contains(base) ||
+      base.startsWith('.env.')) {
+    return false;
+  }
+  return !_looksLikeTextBytes(await readHead());
 }
 
 class _SniffResult {

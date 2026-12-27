@@ -243,6 +243,7 @@
 				33CC10EA2044A3C60003C045 /* Frameworks */,
 				33CC10EB2044A3C60003C045 /* Resources */,
 				33CC110E2044A8840003C045 /* Bundle Framework */,
+				0B1750D10000000000000003 /* Embed TDLib */,
 				3399D490228B24CF009A79C7 /* ShellScript */,
 				591E3346FECAA82BB3F6248F /* [CP] Embed Pods Frameworks */,
 			);
@@ -425,6 +426,21 @@
 			shellPath = /bin/sh;
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
 			showEnvVarsInLog = 0;
+		};
+		0B1750D10000000000000003 /* Embed TDLib */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Embed TDLib";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "lib=\"$PROJECT_DIR/Libraries/libtdjson.dylib\"\nout=\"$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH\"\nif [ -f \"$lib\" ]; then\n  mkdir -p \"$out\"\n  cp \"$lib\" \"$out/\"\n  codesign --force --timestamp=none --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" \"$out/libtdjson.dylib\"\nelse\n  rm -f \"$out/libtdjson.dylib\"\n  echo \"warning: libtdjson.dylib is missing, so Telegram will not work in this build. See app/docs/TDLIB_FFI_SPIKE.md\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

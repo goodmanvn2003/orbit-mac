@@ -113,6 +113,15 @@ Artifacts:
 The x86_64 library exists only because the local AVD is x86_64. A production
 build ships arm64-v8a only.
 
+## macOS build
+
+`tool/build_tdlib_macos.sh` builds `app/macos/Libraries/libtdjson.dylib` for
+arm64 and macOS 12+ from the same TDLib commit and OpenSSL 3.5.10. Git ignores
+the result. The Xcode project copies it into the app when it exists. Without it
+the app still builds, with a warning, and Telegram does not work.
+`integration_test/macos_tdlib_test.dart` starts it inside the app without
+contacting Telegram. There is no Intel build yet.
+
 ## Gradle packaging
 
 Gradle's default Android source set packages `android/app/src/main/jniLibs/`

@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit/core_crypto/block_cipher.dart';
 import 'package:orbit/core_crypto/hmac_sha256.dart';
 import 'package:orbit/core_crypto/sodium_crypto.dart';
-import 'package:orbit/core_crypto/sodium_library.dart';
+import 'package:orbit/core_models/native_library.dart';
 import 'package:orbit/core_models/models.dart';
 
 Uint8List _bytes(int length, int seed) {

@@ -2675,4 +2675,12 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get settingsTelegramSwitchFailed => 'आपकी Telegram API कुंजी बदली नहीं जा सकी। आपका मौजूदा वॉल्ट और फ़ाइलें अपरिवर्तित हैं। फिर से कोशिश करें।';
+
+  @override
+  String get viewerBinaryTooBigTitle => 'यह फ़ाइल प्रीव्यू के लिए बहुत बड़ी है';
+
+  @override
+  String viewerBinaryTooBigBody(String size) {
+    return 'यह एक बाइनरी फ़ाइल ($size) है, इसलिए दिखाने के लिए कुछ पढ़ने योग्य नहीं है। इसे किसी दूसरे ऐप में खोलने के लिए एक कॉपी सेव करें।';
+  }
 }

@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'core_models/background_work.dart';
 import 'app_shell.dart';
 import 'core_crypto/block_crypto.dart' show cipherBlockOverhead;
 import 'core_models/models.dart';
@@ -1004,7 +1005,7 @@ Future<TelegramGatewayBundle> buildTelegramEnvironment({
   try {
     final TdlibTransport transport;
     final UpdateRouter openedRouter;
-    if (Platform.isAndroid) {
+    if (runsWorkInBackground) {
       final spawned = await TdlibIsolateSession.spawn();
       isolateSession = spawned;
       transport = _IsolateTdlibTransport(spawned);

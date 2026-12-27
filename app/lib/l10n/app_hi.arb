@@ -803,5 +803,7 @@
   "settingsTelegramPersonalKeyTitle": "व्यक्तिगत Telegram API कुंजी",
   "settingsTelegramPersonalKeySubtitle": "अपनी कुंजी का उपयोग · API ID ···{lastFour}",
   "settingsTelegramChangeKeyAction": "कुंजी बदलें",
-  "settingsTelegramSwitchFailed": "आपकी Telegram API कुंजी बदली नहीं जा सकी। आपका मौजूदा वॉल्ट और फ़ाइलें अपरिवर्तित हैं। फिर से कोशिश करें।"
+  "settingsTelegramSwitchFailed": "आपकी Telegram API कुंजी बदली नहीं जा सकी। आपका मौजूदा वॉल्ट और फ़ाइलें अपरिवर्तित हैं। फिर से कोशिश करें।",
+  "viewerBinaryTooBigTitle": "यह फ़ाइल प्रीव्यू के लिए बहुत बड़ी है",
+  "viewerBinaryTooBigBody": "यह एक बाइनरी फ़ाइल ({size}) है, इसलिए दिखाने के लिए कुछ पढ़ने योग्य नहीं है। इसे किसी दूसरे ऐप में खोलने के लिए एक कॉपी सेव करें।"
 }

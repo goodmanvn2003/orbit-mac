@@ -1594,5 +1594,14 @@
     }
   },
   "settingsTelegramChangeKeyAction": "Change key",
-  "settingsTelegramSwitchFailed": "Could not switch your Telegram API key. Your existing vault and files are unchanged. Try again."
+  "settingsTelegramSwitchFailed": "Could not switch your Telegram API key. Your existing vault and files are unchanged. Try again.",
+  "viewerBinaryTooBigTitle": "This file is too big to preview",
+  "viewerBinaryTooBigBody": "It is a binary file ({size}), so there is nothing readable to show. Save a copy to open it in another app.",
+  "@viewerBinaryTooBigBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

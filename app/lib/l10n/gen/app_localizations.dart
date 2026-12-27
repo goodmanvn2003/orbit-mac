@@ -4920,6 +4920,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not switch your Telegram API key. Your existing vault and files are unchanged. Try again.'**
   String get settingsTelegramSwitchFailed;
+
+  /// No description provided for @viewerBinaryTooBigTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too big to preview'**
+  String get viewerBinaryTooBigTitle;
+
+  /// No description provided for @viewerBinaryTooBigBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is a binary file ({size}), so there is nothing readable to show. Save a copy to open it in another app.'**
+  String viewerBinaryTooBigBody(String size);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

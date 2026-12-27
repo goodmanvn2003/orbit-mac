@@ -1,7 +1,7 @@
 import 'dart:ffi';
 import 'dart:typed_data';
 
-import 'sodium_library.dart';
+import '../core_models/native_library.dart';
 
 /// Streaming HMAC-SHA256 backed by libsodium when it loads.
 ///
