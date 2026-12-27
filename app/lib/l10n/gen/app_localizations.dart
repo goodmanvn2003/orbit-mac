@@ -7,7 +7,9 @@ import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
 import 'app_localizations_es.dart';
-import 'app_localizations_hi.dart';
+import 'app_localizations_ja.dart';
+import 'app_localizations_vi.dart';
+import 'app_localizations_zh.dart';
 
 // ignore_for_file: type=lint
 
@@ -94,7 +96,10 @@ abstract class AppLocalizations {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
     Locale('es'),
-    Locale('hi')
+    Locale('ja'),
+    Locale('vi'),
+    Locale('zh'),
+    Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant')
   ];
 
   /// No description provided for @actionRetry.
@@ -412,8 +417,8 @@ abstract class AppLocalizations {
   /// No description provided for @themeFollowingPhone.
   ///
   /// In en, this message translates to:
-  /// **'Following this phone. Choose Light or Dark to override.'**
-  String get themeFollowingPhone;
+  /// **'Following this {device, select, mac{Mac} pc{PC} other{phone}}. Choose Light or Dark to override.'**
+  String themeFollowingPhone(String device);
 
   /// No description provided for @themeDarkOn.
   ///
@@ -475,11 +480,29 @@ abstract class AppLocalizations {
   /// **'Español'**
   String get languageSpanish;
 
-  /// No description provided for @languageHindi.
+  /// No description provided for @languageVietnamese.
   ///
   /// In en, this message translates to:
-  /// **'हिन्दी'**
-  String get languageHindi;
+  /// **'Tiếng Việt'**
+  String get languageVietnamese;
+
+  /// No description provided for @languageChineseSimplified.
+  ///
+  /// In en, this message translates to:
+  /// **'简体中文'**
+  String get languageChineseSimplified;
+
+  /// No description provided for @languageChineseTraditional.
+  ///
+  /// In en, this message translates to:
+  /// **'繁體中文'**
+  String get languageChineseTraditional;
+
+  /// No description provided for @languageJapanese.
+  ///
+  /// In en, this message translates to:
+  /// **'日本語'**
+  String get languageJapanese;
 
   /// No description provided for @languageSaveFailed.
   ///
@@ -514,8 +537,8 @@ abstract class AppLocalizations {
   /// No description provided for @settingsLocalIndexSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Names, sizes, and folders sit in an encrypted SQLCipher database on this phone. File contents stay sealed.'**
-  String get settingsLocalIndexSubtitle;
+  /// **'Names, sizes, and folders sit in an encrypted SQLCipher database on this {device, select, mac{Mac} pc{PC} other{phone}}. File contents stay sealed.'**
+  String settingsLocalIndexSubtitle(String device);
 
   /// No description provided for @settingsBackupSection.
   ///
@@ -610,7 +633,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsTelegramConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'You will sign in with your phone. Orbit will create a private channel, upload your encrypted files, and keep the same recovery phrase.'**
+  /// **'You will sign in with your phone number. Orbit will create a private channel, upload your encrypted files, and keep the same recovery phrase.'**
   String get settingsTelegramConfirmBody;
 
   /// No description provided for @settingsTelegramConfirmAction.
@@ -646,8 +669,8 @@ abstract class AppLocalizations {
   /// No description provided for @settingsTelegramMigrateFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not back up to Telegram. Your vault is still local on this phone. Check your connection and try again.'**
-  String get settingsTelegramMigrateFailed;
+  /// **'Could not back up to Telegram. Your vault is still local on this {device, select, mac{Mac} pc{PC} other{phone}}. Check your connection and try again.'**
+  String settingsTelegramMigrateFailed(String device);
 
   /// No description provided for @settingsDataSection.
   ///
@@ -736,8 +759,8 @@ abstract class AppLocalizations {
   /// No description provided for @settingsWhereFilesSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Local vaults stay on this phone. Connect Telegram during setup or in Settings to store encrypted files in your own channel.'**
-  String get settingsWhereFilesSubtitle;
+  /// **'Local vaults stay on this {device, select, mac{Mac} pc{PC} other{phone}}. Connect Telegram during setup or in Settings to store encrypted files in your own channel.'**
+  String settingsWhereFilesSubtitle(String device);
 
   /// No description provided for @settingsDesignGalleryTitle.
   ///
@@ -1006,8 +1029,8 @@ abstract class AppLocalizations {
   /// No description provided for @recoveryNeedWords.
   ///
   /// In en, this message translates to:
-  /// **'You need these words to open the vault on another phone. Orbit cannot reset them for you.'**
-  String get recoveryNeedWords;
+  /// **'You need these words to open the vault on another {device, select, mac{device} pc{device} other{phone}}. Orbit cannot reset them for you.'**
+  String recoveryNeedWords(String device);
 
   /// No description provided for @recoveryCopied.
   ///
@@ -1522,14 +1545,14 @@ abstract class AppLocalizations {
   /// No description provided for @libraryEncryptedOnPhone.
   ///
   /// In en, this message translates to:
-  /// **'Encrypted on this phone'**
-  String get libraryEncryptedOnPhone;
+  /// **'Encrypted on this {device, select, mac{Mac} pc{PC} other{phone}}'**
+  String libraryEncryptedOnPhone(String device);
 
   /// No description provided for @libraryEncryptedSemantics.
   ///
   /// In en, this message translates to:
-  /// **'Encrypted on this phone, {files}, {folders}. Opens Health.'**
-  String libraryEncryptedSemantics(String files, String folders);
+  /// **'Encrypted on this {device, select, mac{Mac} pc{PC} other{phone}}, {files}, {folders}. Opens Health.'**
+  String libraryEncryptedSemantics(String device, String files, String folders);
 
   /// No description provided for @libraryCategorySemantics.
   ///
@@ -1606,8 +1629,8 @@ abstract class AppLocalizations {
   /// No description provided for @libraryEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Tap Import to add files. They are encrypted on this phone before they are stored, so your folder stays private to this device.'**
-  String get libraryEmptyBody;
+  /// **'Tap Import to add files. They are encrypted on this {device, select, mac{Mac} pc{PC} other{phone}} before they are stored, so your folder stays private to this device.'**
+  String libraryEmptyBody(String device);
 
   /// No description provided for @libraryMoreActionsTooltip.
   ///
@@ -1774,8 +1797,8 @@ abstract class AppLocalizations {
   /// No description provided for @categoryLoadFailedBody.
   ///
   /// In en, this message translates to:
-  /// **'The library could not be read on this phone. Try again.'**
-  String get categoryLoadFailedBody;
+  /// **'The library could not be read on this {device, select, mac{Mac} pc{PC} other{phone}}. Try again.'**
+  String categoryLoadFailedBody(String device);
 
   /// No description provided for @categoryBackToLibrary.
   ///
@@ -2008,8 +2031,8 @@ abstract class AppLocalizations {
   /// No description provided for @searchEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Type a name to search. Matching stays on this phone.'**
-  String get searchEmptyBody;
+  /// **'Type a name to search. Matching stays on this {device, select, mac{Mac} pc{PC} other{phone}}.'**
+  String searchEmptyBody(String device);
 
   /// No description provided for @searchRecent.
   ///
@@ -2443,6 +2466,18 @@ abstract class AppLocalizations {
   /// **'Could not read this file.'**
   String get viewerReadFileFailed;
 
+  /// No description provided for @viewerBinaryTooBigTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too big to preview'**
+  String get viewerBinaryTooBigTitle;
+
+  /// No description provided for @viewerBinaryTooBigBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is a binary file ({size}), so there is nothing readable to show. Save a copy to open it in another app.'**
+  String viewerBinaryTooBigBody(String size);
+
   /// No description provided for @viewerReadingDocument.
   ///
   /// In en, this message translates to:
@@ -2728,8 +2763,8 @@ abstract class AppLocalizations {
   /// No description provided for @settingsOcrSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Recognize text in photos and PDFs on this phone. Text and tags stay in your encrypted database and nothing is sent to a server.'**
-  String get settingsOcrSubtitle;
+  /// **'Recognize text in photos and PDFs on this {device, select, mac{Mac} pc{PC} other{phone}}. Text and tags stay in your encrypted database and nothing is sent to a server.'**
+  String settingsOcrSubtitle(String device);
 
   /// No description provided for @settingsOcrSemantics.
   ///
@@ -2788,8 +2823,8 @@ abstract class AppLocalizations {
   /// No description provided for @ocrNotice.
   ///
   /// In en, this message translates to:
-  /// **'Runs on this phone. Recognized text and tags stay in your encrypted vault database.'**
-  String get ocrNotice;
+  /// **'Runs on this {device, select, mac{Mac} pc{PC} other{phone}}. Recognized text and tags stay in your encrypted vault database.'**
+  String ocrNotice(String device);
 
   /// No description provided for @ocrScanning.
   ///
@@ -2860,8 +2895,8 @@ abstract class AppLocalizations {
   /// No description provided for @ocrSaveFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not save tags on this phone.'**
-  String get ocrSaveFailed;
+  /// **'Could not save tags on this {device, select, mac{Mac} pc{PC} other{phone}}.'**
+  String ocrSaveFailed(String device);
 
   /// No description provided for @ocrSave.
   ///
@@ -2872,8 +2907,8 @@ abstract class AppLocalizations {
   /// No description provided for @ocrSaved.
   ///
   /// In en, this message translates to:
-  /// **'Saved on this phone.'**
-  String get ocrSaved;
+  /// **'Saved on this {device, select, mac{Mac} pc{PC} other{phone}}.'**
+  String ocrSaved(String device);
 
   /// No description provided for @actionMove.
   ///
@@ -3346,8 +3381,8 @@ abstract class AppLocalizations {
   /// No description provided for @recentShareConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'This decrypts a plaintext copy into Orbit temporary app storage where other apps can read it. The copy stays on this phone.'**
-  String get recentShareConfirmBody;
+  /// **'This decrypts a plaintext copy into Orbit temporary app storage where other apps can read it. The copy stays on this {device, select, mac{Mac} pc{PC} other{phone}}.'**
+  String recentShareConfirmBody(String device);
 
   /// No description provided for @shareSelectFiles.
   ///
@@ -4294,8 +4329,8 @@ abstract class AppLocalizations {
   /// No description provided for @mediaCannotPlay.
   ///
   /// In en, this message translates to:
-  /// **'This phone cannot play this file.'**
-  String get mediaCannotPlay;
+  /// **'This {device, select, mac{Mac} pc{PC} other{phone}} cannot play this file.'**
+  String mediaCannotPlay(String device);
 
   /// No description provided for @mediaUnlockControls.
   ///
@@ -4492,8 +4527,8 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAppLockNoScreenLock.
   ///
   /// In en, this message translates to:
-  /// **'Set a screen lock on your phone first.'**
-  String get settingsAppLockNoScreenLock;
+  /// **'Set a screen lock on your {device, select, mac{Mac} pc{PC} other{phone}} first.'**
+  String settingsAppLockNoScreenLock(String device);
 
   /// No description provided for @settingsAppLockEnableTitle.
   ///
@@ -4636,8 +4671,8 @@ abstract class AppLocalizations {
   /// No description provided for @settingsOcrShortSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Recognize text in photos and PDFs on this phone. Nothing leaves your device.'**
-  String get settingsOcrShortSubtitle;
+  /// **'Recognize text in photos and PDFs on this {device, select, mac{Mac} pc{PC} other{phone}}. Nothing leaves your device.'**
+  String settingsOcrShortSubtitle(String device);
 
   /// No description provided for @settingsVersionLabel.
   ///
@@ -4732,8 +4767,8 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeSlide2Body.
   ///
   /// In en, this message translates to:
-  /// **'Files live in your own private Telegram channel, encrypted before they ever leave your phone.'**
-  String get welcomeSlide2Body;
+  /// **'Files live in your own private Telegram channel, encrypted before they ever leave your {device, select, mac{Mac} pc{PC} other{phone}}.'**
+  String welcomeSlide2Body(String device);
 
   /// No description provided for @welcomeSlide3Title.
   ///
@@ -4744,8 +4779,8 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeSlide3Body.
   ///
   /// In en, this message translates to:
-  /// **'Save your 24 words once to open your vault on any phone. Nobody else can reset them.'**
-  String get welcomeSlide3Body;
+  /// **'Save your 24 words once to open your vault on any {device, select, mac{device} pc{device} other{phone}}. Nobody else can reset them.'**
+  String welcomeSlide3Body(String device);
 
   /// No description provided for @welcomeSlideIndicator.
   ///
@@ -4921,17 +4956,455 @@ abstract class AppLocalizations {
   /// **'Could not switch your Telegram API key. Your existing vault and files are unchanged. Try again.'**
   String get settingsTelegramSwitchFailed;
 
-  /// No description provided for @viewerBinaryTooBigTitle.
+  /// No description provided for @errorGeneric.
   ///
   /// In en, this message translates to:
-  /// **'This file is too big to preview'**
-  String get viewerBinaryTooBigTitle;
+  /// **'Something went wrong. Try again.'**
+  String get errorGeneric;
 
-  /// No description provided for @viewerBinaryTooBigBody.
+  /// No description provided for @errorEnterName.
   ///
   /// In en, this message translates to:
-  /// **'It is a binary file ({size}), so there is nothing readable to show. Save a copy to open it in another app.'**
-  String viewerBinaryTooBigBody(String size);
+  /// **'Enter a name.'**
+  String get errorEnterName;
+
+  /// No description provided for @errorFolderInsideItself.
+  ///
+  /// In en, this message translates to:
+  /// **'A folder cannot be placed inside itself.'**
+  String get errorFolderInsideItself;
+
+  /// No description provided for @errorChooseLiveFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a live folder as the destination.'**
+  String get errorChooseLiveFolder;
+
+  /// No description provided for @errorExportInsideApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an export folder outside the Orbit app data.'**
+  String get errorExportInsideApp;
+
+  /// No description provided for @errorOnlyTrashPurged.
+  ///
+  /// In en, this message translates to:
+  /// **'Only trashed items can be purged.'**
+  String get errorOnlyTrashPurged;
+
+  /// No description provided for @errorStagedFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Staged upload file is missing.'**
+  String get errorStagedFileMissing;
+
+  /// No description provided for @errorDestinationGone.
+  ///
+  /// In en, this message translates to:
+  /// **'That destination folder no longer exists.'**
+  String get errorDestinationGone;
+
+  /// No description provided for @errorFileChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'That file changed while it was being added.'**
+  String get errorFileChanged;
+
+  /// No description provided for @errorFileGone.
+  ///
+  /// In en, this message translates to:
+  /// **'That file no longer exists.'**
+  String get errorFileGone;
+
+  /// No description provided for @errorItemGone.
+  ///
+  /// In en, this message translates to:
+  /// **'That item no longer exists.'**
+  String get errorItemGone;
+
+  /// No description provided for @errorNoStoredContent.
+  ///
+  /// In en, this message translates to:
+  /// **'This file has no stored content.'**
+  String get errorNoStoredContent;
+
+  /// No description provided for @errorTypeNotPlayable.
+  ///
+  /// In en, this message translates to:
+  /// **'This file type cannot be played.'**
+  String get errorTypeNotPlayable;
+
+  /// No description provided for @errorFileOverLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is larger than the {limit} limit.'**
+  String errorFileOverLimit(String limit);
+
+  /// No description provided for @errorFilesOverLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Those files are larger than the {limit} limit.'**
+  String errorFilesOverLimit(String limit);
+
+  /// No description provided for @errorTooManyParts.
+  ///
+  /// In en, this message translates to:
+  /// **'That file needs more than {limit} parts.'**
+  String errorTooManyParts(String limit);
+
+  /// No description provided for @errorZipTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive is larger than {limit}.'**
+  String errorZipTooLarge(String limit);
+
+  /// No description provided for @errorZipExpandsTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive expands to more than {limit}.'**
+  String errorZipExpandsTooLarge(String limit);
+
+  /// No description provided for @errorZipEntryTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry is larger than {limit}.'**
+  String errorZipEntryTooLarge(String limit);
+
+  /// No description provided for @errorZipTooManyEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive has more than {limit} entries.'**
+  String errorZipTooManyEntries(String limit);
+
+  /// No description provided for @errorZipInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a valid ZIP archive.'**
+  String get errorZipInvalid;
+
+  /// No description provided for @errorZipEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted ZIP archives are not supported.'**
+  String get errorZipEncrypted;
+
+  /// No description provided for @errorZipSymlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Symbolic link entries are not supported.'**
+  String get errorZipSymlink;
+
+  /// No description provided for @errorZipUnsafePath.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped unsafe path: {path}'**
+  String errorZipUnsafePath(String path);
+
+  /// No description provided for @errorCompressNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least one item to compress.'**
+  String get errorCompressNothing;
+
+  /// No description provided for @errorCompressItemGone.
+  ///
+  /// In en, this message translates to:
+  /// **'A selected item no longer exists.'**
+  String get errorCompressItemGone;
+
+  /// No description provided for @errorCompressTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected files are larger than {limit}.'**
+  String errorCompressTooLarge(String limit);
+
+  /// No description provided for @bootstrapFailureVaultFolderReconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'The vault folder could not be found. Reconnect or restore it, then try again.'**
+  String get bootstrapFailureVaultFolderReconnect;
+
+  /// No description provided for @updateErrorDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t download the update.'**
+  String get updateErrorDownload;
+
+  /// No description provided for @updateErrorFileGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded update is no longer available.'**
+  String get updateErrorFileGone;
+
+  /// No description provided for @updateErrorInstaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start the installer.'**
+  String get updateErrorInstaller;
+
+  /// No description provided for @updateErrorVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify the update.'**
+  String get updateErrorVerify;
+
+  /// No description provided for @transferFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer failed.'**
+  String get transferFailed;
+
+  /// No description provided for @transferFloodWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram asked to wait {seconds}s.'**
+  String transferFloodWait(int seconds);
+
+  /// No description provided for @transferNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Orbit is transferring'**
+  String get transferNotificationTitle;
+
+  /// No description provided for @transferNotificationProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% complete'**
+  String transferNotificationProgress(int percent);
+
+  /// No description provided for @transferNotificationChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown while an import is running.'**
+  String get transferNotificationChannel;
+
+  /// No description provided for @durationSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s'**
+  String durationSeconds(int seconds);
+
+  /// No description provided for @durationMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m {seconds}s'**
+  String durationMinutes(int minutes, int seconds);
+
+  /// No description provided for @durationHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h {minutes}m'**
+  String durationHours(int hours, int minutes);
+
+  /// No description provided for @dateDayMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{weekday}, {day} {month}'**
+  String dateDayMonth(String weekday, int day, String month);
+
+  /// No description provided for @dateDayMonthYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month} {year}'**
+  String dateDayMonthYear(int day, String month, int year);
+
+  /// No description provided for @dateMonthYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} {year}'**
+  String dateMonthYear(String month, int year);
+
+  /// No description provided for @mediaTrackNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Track {number}'**
+  String mediaTrackNumber(int number);
+
+  /// No description provided for @previewPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This document is password-protected'**
+  String get previewPasswordTitle;
+
+  /// No description provided for @previewPasswordBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the password to preview it.'**
+  String get previewPasswordBody;
+
+  /// No description provided for @previewDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected {format} from file contents.'**
+  String previewDetected(String format);
+
+  /// No description provided for @previewFileEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is empty.'**
+  String get previewFileEmpty;
+
+  /// No description provided for @previewSvgSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing SVG source.'**
+  String get previewSvgSource;
+
+  /// No description provided for @previewFirstOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the first {shown} of {total}.'**
+  String previewFirstOf(String shown, String total);
+
+  /// No description provided for @previewTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview truncated at {count} characters.'**
+  String previewTruncated(int count);
+
+  /// No description provided for @previewUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview not available for this format'**
+  String get previewUnavailable;
+
+  /// No description provided for @previewHexFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the first {count} bytes as hex.'**
+  String previewHexFirst(int count);
+
+  /// No description provided for @previewHexHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Hex preview of the file header.'**
+  String get previewHexHeader;
+
+  /// No description provided for @previewFileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too large to preview.'**
+  String get previewFileTooLarge;
+
+  /// No description provided for @previewDocumentTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This document is too large to preview.'**
+  String get previewDocumentTooLarge;
+
+  /// No description provided for @previewTooManyParts.
+  ///
+  /// In en, this message translates to:
+  /// **'This file has too many parts to preview.'**
+  String get previewTooManyParts;
+
+  /// No description provided for @previewDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read this document. It may be damaged.'**
+  String get previewDamaged;
+
+  /// No description provided for @previewReadDocumentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read this document.'**
+  String get previewReadDocumentFailed;
+
+  /// No description provided for @previewReadWordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read this Word document.'**
+  String get previewReadWordFailed;
+
+  /// No description provided for @previewReadSpreadsheetFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read this spreadsheet.'**
+  String get previewReadSpreadsheetFailed;
+
+  /// No description provided for @previewReadPresentationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read this presentation.'**
+  String get previewReadPresentationFailed;
+
+  /// No description provided for @previewReadBookFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read this book.'**
+  String get previewReadBookFailed;
+
+  /// No description provided for @previewNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'No readable text found.'**
+  String get previewNoText;
+
+  /// No description provided for @previewNoTextLegacy.
+  ///
+  /// In en, this message translates to:
+  /// **'No readable text was found in this legacy file.'**
+  String get previewNoTextLegacy;
+
+  /// No description provided for @previewNoTextPresentation.
+  ///
+  /// In en, this message translates to:
+  /// **'No readable text was found in this presentation.'**
+  String get previewNoTextPresentation;
+
+  /// No description provided for @previewLegacyPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy formats can only be partially previewed.'**
+  String get previewLegacyPartial;
+
+  /// No description provided for @previewLegacyParsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy format. Showing extracted text. Formatting and media may be missing.'**
+  String get previewLegacyParsed;
+
+  /// No description provided for @previewLegacyRecovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy format. Showing recovered text. Formatting and some content may be missing.'**
+  String get previewLegacyRecovered;
+
+  /// No description provided for @previewSlidesLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the first {count} slides were extracted.'**
+  String previewSlidesLimit(int count);
+
+  /// No description provided for @previewSectionsLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the first {count} sections were extracted.'**
+  String previewSectionsLimit(int count);
+
+  /// No description provided for @previewCellsOmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Some sheets, rows, or cells were omitted.'**
+  String get previewCellsOmitted;
+
+  /// No description provided for @previewContentOmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Some content was omitted.'**
+  String get previewContentOmitted;
+
+  /// No description provided for @previewBinaryWorkbook.
+  ///
+  /// In en, this message translates to:
+  /// **'Binary workbook text extraction. Some content may be missing.'**
+  String get previewBinaryWorkbook;
+
+  /// No description provided for @previewSheetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheet {number}'**
+  String previewSheetName(int number);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
@@ -4943,7 +5416,7 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'es', 'hi'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'es', 'ja', 'vi', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -4951,12 +5424,23 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
 
+  // Lookup logic when language+script codes are specified.
+  switch (locale.languageCode) {
+    case 'zh': {
+  switch (locale.scriptCode) {
+    case 'Hant': return AppLocalizationsZhHant();
+   }
+  break;
+   }
+  }
 
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
     case 'en': return AppLocalizationsEn();
     case 'es': return AppLocalizationsEs();
-    case 'hi': return AppLocalizationsHi();
+    case 'ja': return AppLocalizationsJa();
+    case 'vi': return AppLocalizationsVi();
+    case 'zh': return AppLocalizationsZh();
   }
 
   throw FlutterError(

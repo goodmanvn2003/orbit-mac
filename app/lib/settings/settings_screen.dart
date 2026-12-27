@@ -94,7 +94,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   String _localeLabel(AppLocalizations l10n, String pref) => switch (pref) {
         'en' => l10n.languageEnglish,
         'es' => l10n.languageSpanish,
-        'hi' => l10n.languageHindi,
+        'vi' => l10n.languageVietnamese,
+        'zh' => l10n.languageChineseSimplified,
+        'zh_Hant' => l10n.languageChineseTraditional,
+        'ja' => l10n.languageJapanese,
         _ => l10n.languageSystem,
       };
 
@@ -229,7 +232,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             : OrbitGlyph.lock,
                         title: telegramConnected
                             ? l10n.restoreTelegramConnected
-                            : l10n.libraryEncryptedOnPhone,
+                            : l10n.libraryEncryptedOnPhone(deviceKind),
                         onTap: () => _open(const StorageScreen()),
                       ),
                     ],
@@ -294,7 +297,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       _SettingsPrivacyToggleCard(
                         switchKey: const ValueKey('settings-ocr-toggle'),
                         title: l10n.settingsOcrTitle,
-                        description: l10n.settingsOcrShortSubtitle,
+                        description: l10n.settingsOcrShortSubtitle(deviceKind),
                         semanticsLabel: l10n.settingsOcrSemantics,
                         value: ocrEnabled,
                         busy: _savingOcr,
@@ -638,7 +641,14 @@ class _LanguageSettingsScreenState
       (localeSystem, l10n.languageSystem, const ValueKey('language-system')),
       ('en', l10n.languageEnglish, const ValueKey('language-en')),
       ('es', l10n.languageSpanish, const ValueKey('language-es')),
-      ('hi', l10n.languageHindi, const ValueKey('language-hi')),
+      ('vi', l10n.languageVietnamese, const ValueKey('language-vi')),
+      ('zh', l10n.languageChineseSimplified, const ValueKey('language-zh')),
+      (
+        'zh_Hant',
+        l10n.languageChineseTraditional,
+        const ValueKey('language-zh_Hant'),
+      ),
+      ('ja', l10n.languageJapanese, const ValueKey('language-ja')),
     ];
     return CleanPageScaffold(
       title: l10n.settingsLanguageSection,
@@ -703,7 +713,7 @@ class _SecuritySettingsScreenState
       final secure = await service.isDeviceSecure();
       if (!mounted) return;
       if (!secure) {
-        OrbitToast.show(context, l10n.settingsAppLockNoScreenLock);
+        OrbitToast.show(context, l10n.settingsAppLockNoScreenLock(deviceKind));
         return;
       }
       final ok = await service.authenticate(
@@ -788,7 +798,7 @@ class _SecuritySettingsScreenState
             _SettingsRow(
               glyph: OrbitGlyph.lock,
               title: l10n.settingsLocalIndexTitle,
-              subtitle: l10n.settingsLocalIndexSubtitle,
+              subtitle: l10n.settingsLocalIndexSubtitle(deviceKind),
               showChevron: false,
             ),
           ],
@@ -981,7 +991,12 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
       );
       migrated = true;
     } on Object {
-      if (mounted) OrbitToast.show(context, l10n.settingsTelegramMigrateFailed);
+      if (mounted) {
+        OrbitToast.show(
+          context,
+          l10n.settingsTelegramMigrateFailed(deviceKind),
+        );
+      }
     } finally {
       if (!migrated) queue.thaw();
       if (dialogOpen && navigator.mounted) navigator.pop();
@@ -1580,7 +1595,7 @@ class AboutSettingsScreen extends ConsumerWidget {
               onTap: () => _showInfoSheet(
                 context,
                 title: l10n.settingsWhereFilesTitle,
-                body: l10n.settingsWhereFilesSubtitle,
+                body: l10n.settingsWhereFilesSubtitle(deviceKind),
               ),
             ),
             _SettingsRow(

@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import '../db/database.dart';
 
 const String localeSettingsKey = 'locale_v1';
@@ -6,7 +8,10 @@ const List<String> supportedLocalePreferences = [
   localeSystem,
   'en',
   'es',
-  'hi',
+  'vi',
+  'zh',
+  'zh_Hant',
+  'ja',
 ];
 
 String encodeLocalePreference(String value) =>
@@ -14,6 +19,16 @@ String encodeLocalePreference(String value) =>
 
 String decodeLocalePreference(String? value) =>
     encodeLocalePreference(value ?? localeSystem);
+
+/// The locale to force for [preference], or null to follow the device.
+Locale? localeFromPreference(String preference) {
+  if (preference == localeSystem) return null;
+  final parts = preference.split('_');
+  return Locale.fromSubtags(
+    languageCode: parts.first,
+    scriptCode: parts.length > 1 ? parts[1] : null,
+  );
+}
 
 /// Persists the language choice in the existing settings table.
 class LocaleStore {

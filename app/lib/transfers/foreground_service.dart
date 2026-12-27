@@ -4,6 +4,7 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 import '../core_models/models.dart';
 import '../db/database.dart';
+import '../l10n/l10n.dart';
 import 'transfer_queue.dart';
 import 'transfer_ui.dart';
 
@@ -22,7 +23,6 @@ typedef ForegroundUpdater = Future<bool> Function({
 /// Stops the Android foreground service.
 typedef ForegroundStopper = Future<void> Function();
 
-const String _notificationTitle = 'Orbit is transferring';
 const int _foregroundServiceId = 256;
 
 /// Keeps the process alive while the transfer queue has work.
@@ -39,11 +39,24 @@ class TransferForegroundService {
     ForegroundStopper? stopper,
     this.throttle = const Duration(seconds: 1),
     DateTime Function()? clock,
-  })  : _starter = starter ?? _startWithPlatform,
-        _updater = updater ?? _updateWithPlatform,
+    AppLocalizations Function()? strings,
+  })  : _strings = strings ?? fallbackLocalizations,
+        _starter = starter ??
+            (({required title, required text}) => _startWithPlatform(
+                  title: title,
+                  text: text,
+                  strings: (strings ?? fallbackLocalizations)(),
+                )),
+        _updater = updater ??
+            (({required title, required text}) => _updateWithPlatform(
+                  title: title,
+                  text: text,
+                  strings: (strings ?? fallbackLocalizations)(),
+                )),
         _stopper = stopper ?? _stopWithPlatform,
         _now = clock ?? DateTime.now;
 
+  final AppLocalizations Function() _strings;
   final ForegroundStarter _starter;
   final ForegroundUpdater _updater;
   final ForegroundStopper _stopper;
@@ -131,7 +144,7 @@ class TransferForegroundService {
     }
     if (!_running) {
       final started = await _callSafely(
-        () => _starter(title: _notificationTitle, text: text),
+        () => _starter(title: _strings().transferNotificationTitle, text: text),
       );
       if (!started) return false;
       _running = true;
@@ -146,7 +159,7 @@ class TransferForegroundService {
       return true;
     }
     final updated = await _callSafely(
-      () => _updater(title: _notificationTitle, text: text),
+      () => _updater(title: _strings().transferNotificationTitle, text: text),
     );
     if (!updated) {
       _running = false;
@@ -168,13 +181,13 @@ class TransferForegroundService {
   }
 
   /// Notification text for the current job, or null when the queue is idle.
-  static String? _notificationText(List<JobRow> rows) {
+  String? _notificationText(List<JobRow> rows) {
     for (final view in activeTransferJobs(transferJobsFromRows(rows))) {
       if (view.state != JobState.active && view.state != JobState.queued) {
         continue;
       }
       final percent = (view.progress * 100).round().clamp(0, 100);
-      return '$percent% complete';
+      return _strings().transferNotificationProgress(percent);
     }
     return null;
   }
@@ -182,14 +195,14 @@ class TransferForegroundService {
 
 bool _platformInitialized = false;
 
-void _initPlatformOnce() {
+void _initPlatformOnce(AppLocalizations strings) {
   if (_platformInitialized) return;
   _platformInitialized = true;
   FlutterForegroundTask.init(
     androidNotificationOptions: AndroidNotificationOptions(
       channelId: 'orbit_transfers',
-      channelName: 'Transfers',
-      channelDescription: 'Shown while an import is running.',
+      channelName: strings.transfersTitle,
+      channelDescription: strings.transferNotificationChannel,
       onlyAlertOnce: true,
       visibility: NotificationVisibility.VISIBILITY_PRIVATE,
     ),
@@ -208,8 +221,9 @@ void _initPlatformOnce() {
 Future<bool> _startWithPlatform({
   required String title,
   required String text,
+  required AppLocalizations strings,
 }) async {
-  _initPlatformOnce();
+  _initPlatformOnce(strings);
   // Android 13 and newer hide foreground notifications without this grant.
   // Denial must not block transfers, so every failure here is swallowed.
   try {
@@ -236,8 +250,9 @@ Future<bool> _startWithPlatform({
 Future<bool> _updateWithPlatform({
   required String title,
   required String text,
+  required AppLocalizations strings,
 }) async {
-  _initPlatformOnce();
+  _initPlatformOnce(strings);
   final result = await FlutterForegroundTask.updateService(
     notificationTitle: title,
     notificationText: text,

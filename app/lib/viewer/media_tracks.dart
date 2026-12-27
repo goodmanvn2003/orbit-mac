@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// Metadata for one embedded audio or subtitle track.
 class MediaTrack {
   const MediaTrack({
@@ -24,7 +26,7 @@ class MediaTrack {
   final String? codec;
   final bool selected;
 
-  String get displayName {
+  String displayName(AppLocalizations l10n) {
     final trimmedLabel = label?.trim();
     if (trimmedLabel != null && trimmedLabel.isNotEmpty) return trimmedLabel;
     final trimmedLanguage = language?.trim();
@@ -33,7 +35,7 @@ class MediaTrack {
     }
     final trimmedCodec = codec?.trim();
     if (trimmedCodec != null && trimmedCodec.isNotEmpty) return trimmedCodec;
-    return 'Track ${index + 1}';
+    return l10n.mediaTrackNumber(index + 1);
   }
 
   factory MediaTrack.fromMap(Map<Object?, Object?> map) {

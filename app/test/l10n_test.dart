@@ -17,33 +17,41 @@ Map<String, dynamic> _arb(String locale) {
 
 Set<String> _placeholders(String message) {
   final pattern = RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)(?:,|\})');
-  return {for (final match in pattern.allMatches(message)) match.group(1)!};
+  // The words inside a device select are text, not placeholders.
+  final plain = message.replaceAll(
+    RegExp(r'\{device, select, mac\{[^}]*\} pc\{[^}]*\} other\{[^}]*\}\}'),
+    '{device}',
+  );
+  return {for (final match in pattern.allMatches(plain)) match.group(1)!};
 }
 
 void main() {
   test('ARB files keep matching keys, placeholders, and non-empty values', () {
     final en = _arb('en');
-    final es = _arb('es');
-    final hi = _arb('hi');
+    final translations = {
+      for (final locale in ['es', 'vi', 'zh', 'zh_Hant', 'ja'])
+        locale: _arb(locale),
+    };
     final enKeys = en.keys.where((key) => !key.startsWith('@')).toSet();
-    final esKeys = es.keys.where((key) => !key.startsWith('@')).toSet();
-    final hiKeys = hi.keys.where((key) => !key.startsWith('@')).toSet();
-
     expect(enKeys, isNotEmpty);
-    expect(esKeys, enKeys);
-    expect(hiKeys, enKeys);
+    for (final MapEntry(key: locale, value: arb) in translations.entries) {
+      expect(
+        arb.keys.where((key) => !key.startsWith('@')).toSet(),
+        enKeys,
+        reason: locale,
+      );
+    }
 
     for (final key in enKeys) {
       final enText = en[key] as String;
-      final esText = es[key] as String;
-      final hiText = hi[key] as String;
       expect(enText.trim(), isNotEmpty, reason: 'en $key');
-      expect(esText.trim(), isNotEmpty, reason: 'es $key');
-      expect(hiText.trim(), isNotEmpty, reason: 'hi $key');
-
       final expected = _placeholders(enText);
-      expect(_placeholders(esText), expected, reason: 'es placeholders $key');
-      expect(_placeholders(hiText), expected, reason: 'hi placeholders $key');
+      for (final MapEntry(key: locale, value: arb) in translations.entries) {
+        final text = arb[key] as String;
+        expect(text.trim(), isNotEmpty, reason: '$locale $key');
+        expect(_placeholders(text), expected,
+            reason: '$locale placeholders $key');
+      }
 
       final metadata = en['@$key'];
       if (metadata is Map<String, dynamic>) {
@@ -70,8 +78,26 @@ void main() {
     const supported = AppLocalizations.supportedLocales;
     expect(resolveAppLocale(null, supported), const Locale('en'));
     expect(resolveAppLocale(const Locale('es'), supported), const Locale('es'));
+    expect(resolveAppLocale(const Locale('vi', 'VN'), supported),
+        const Locale('vi'));
+    expect(resolveAppLocale(const Locale('ja', 'JP'), supported),
+        const Locale('ja'));
     expect(resolveAppLocale(const Locale('hi', 'IN'), supported),
-        const Locale('hi'));
+        const Locale('en'));
+
+    const hant = Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant');
+    for (final region in ['TW', 'HK', 'MO']) {
+      expect(resolveAppLocale(Locale('zh', region), supported), hant);
+    }
+    expect(resolveAppLocale(hant, supported), hant);
+    for (final simplified in const [
+      Locale('zh'),
+      Locale('zh', 'CN'),
+      Locale.fromSubtags(
+          languageCode: 'zh', scriptCode: 'Hans', countryCode: 'HK'),
+    ]) {
+      expect(resolveAppLocale(simplified, supported), const Locale('zh'));
+    }
     expect(resolveAppLocale(const Locale('fr'), supported), const Locale('en'));
     expect(resolveAppLocale(const Locale('en', 'GB'), supported),
         const Locale('en'));
@@ -90,7 +116,7 @@ void main() {
     expect(find.text('Library'), findsOneWidget);
   });
 
-  testWidgets('settings switches the app between Spanish, Hindi, and English',
+  testWidgets('settings switches the app between every language',
       (tester) async {
     final app = await startUi(tester);
     await openSettingsTab(tester);
@@ -100,21 +126,24 @@ void main() {
 
     expect(find.byKey(const ValueKey('language-system')), findsOneWidget);
     expect(find.byKey(const ValueKey('language-en')), findsOneWidget);
-    expect(find.byKey(const ValueKey('language-es')), findsOneWidget);
-    expect(find.byKey(const ValueKey('language-hi')), findsOneWidget);
+    expect(find.byKey(const ValueKey('language-hi')), findsNothing);
     expect(await LocaleStore(app.db).load(), localeSystem);
 
-    await tester.tap(find.byKey(const ValueKey('language-es')));
-    await tester.pumpAndSettle();
-    expect(await LocaleStore(app.db).load(), 'es');
-    expect(find.text('Idioma'), findsOneWidget);
-    expect(find.text('Español'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('language-hi')));
-    await tester.pumpAndSettle();
-    expect(await LocaleStore(app.db).load(), 'hi');
-    expect(find.text('भाषा'), findsOneWidget);
-    expect(find.text('हिन्दी'), findsOneWidget);
+    for (final (code, title, name) in const [
+      ('es', 'Idioma', 'Español'),
+      ('vi', 'Ngôn ngữ', 'Tiếng Việt'),
+      ('zh', '语言', '简体中文'),
+      ('zh_Hant', '語言', '繁體中文'),
+      ('ja', '言語', '日本語'),
+    ]) {
+      final option = find.byKey(ValueKey('language-$code'));
+      await tester.ensureVisible(option);
+      await tester.tap(option);
+      await tester.pumpAndSettle();
+      expect(await LocaleStore(app.db).load(), code);
+      expect(find.text(title), findsOneWidget, reason: code);
+      expect(find.text(name), findsOneWidget, reason: code);
+    }
 
     await tester.tap(find.byKey(const ValueKey('language-system')));
     await tester.pumpAndSettle();

@@ -391,7 +391,9 @@ final transferQueueProvider = Provider<TransferQueue>((ref) {
     maxConcurrentJobs: rateLimiter != null ? 2 : 4,
   );
   unawaited(queue.start());
-  final foregroundService = TransferForegroundService();
+  final foregroundService = TransferForegroundService(
+    strings: () => _currentStrings(ref.read(localeProvider).valueOrNull),
+  );
   unawaited(foregroundService.start(queue));
   ref.onDispose(() async {
     await foregroundService.stop();
@@ -400,6 +402,15 @@ final transferQueueProvider = Provider<TransferQueue>((ref) {
   });
   return queue;
 });
+
+/// The app's strings for work that has no widget context.
+AppLocalizations _currentStrings(String? preference) => lookupAppLocalizations(
+      resolveAppLocale(
+        localeFromPreference(preference ?? localeSystem) ??
+            WidgetsBinding.instance.platformDispatcher.locale,
+        AppLocalizations.supportedLocales,
+      ),
+    );
 
 final transferJobsProvider = StreamProvider<List<JobRow>>(
   (ref) => ref.watch(transferQueueProvider).watchJobs(),
@@ -760,8 +771,7 @@ class _OrbitAppState extends ConsumerState<OrbitApp>
     final mode = ref.watch(themeModeProvider).valueOrNull ?? ThemeMode.system;
     final localePreference =
         ref.watch(localeProvider).valueOrNull ?? localeSystem;
-    final locale =
-        localePreference == localeSystem ? null : Locale(localePreference);
+    final locale = localeFromPreference(localePreference);
     final platformDark =
         WidgetsBinding.instance.platformDispatcher.platformBrightness ==
             Brightness.dark;
@@ -1576,11 +1586,13 @@ class _BootstrapState extends State<Bootstrap> {
   }
 }
 
+const String _vaultFolderMissingMessage =
+    'The vault folder could not be found. Reconnect or restore it, then '
+    'try again.';
+
 String _failureMessage(Object error) => switch (error) {
       SecretStoreError() => 'The saved vault key could not be read.',
-      VaultFolderMissingException() =>
-        'The vault folder could not be found. Reconnect or restore it, then '
-            'try again.',
+      VaultFolderMissingException() => _vaultFolderMissingMessage,
       GatewayFailure() => 'The vault files could not be read. Try again.',
       TdlibAuthException() => 'Telegram is not ready. Try again.',
       VaultNotFoundException(backend: vaultBackendTelegram) =>
@@ -1661,6 +1673,7 @@ class _BootstrapFailureScreen extends StatelessWidget {
   final bool hasSession;
 
   String _localizedMessage(AppLocalizations l10n) => switch (message) {
+        _vaultFolderMissingMessage => l10n.bootstrapFailureVaultFolderReconnect,
         'The saved vault key could not be read.' =>
           l10n.bootstrapFailureKeyRead,
         'The vault files could not be read. Try again.' =>

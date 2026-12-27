@@ -102,7 +102,7 @@ diff before keeping it.
 | `app/lib/onboarding/` | Welcome, restore, Telegram sign-in, onboarding theme | Anything before first unlock |
 | `app/lib/security/` | App lock, device credential prompt, lock screen | Access control |
 | `app/lib/updates/` | GitHub release checks and in-app installer sheet | Update flow |
-| `app/lib/l10n/` | `app_en.arb` (source), `app_es.arb`, `app_hi.arb`, `gen/` (generated) | New UI strings. Edit all three ARBs, then run `flutter gen-l10n` in `app/`. |
+| `app/lib/l10n/` | `app_en.arb` (source), `app_es.arb`, `app_vi.arb`, `app_zh.arb`, `app_zh_Hant.arb`, `app_ja.arb`, `gen/` (generated) | New UI strings. Edit every ARB, then run `flutter gen-l10n` in `app/`. |
 | `app/test/` | Unit, widget, migration, and golden tests (`ui_harness.dart`, `bootstrap_harness.dart`) | Every behavior change lands a test here |
 | `app/e2e/` | Android end-to-end suite | Release or UI flow smoke checks |
 | `tool/orbit_cli/` | Offline recovery CLI | Phrase-to-export tooling |
@@ -142,7 +142,7 @@ when a use case exists.
   media controls.
 - Every non-folder file row shows a thumbnail when one can be generated with
   `FileTile` or `ThumbnailImage`. Swipe image galleries stay image-only.
-- New strings land in English, Spanish, and Hindi together, then
+- New strings land in English, Spanish, Vietnamese, Simplified and Traditional Chinese, and Japanese together, then
   `flutter gen-l10n`. Commit generated files in `lib/l10n/gen/`, which the
   format gate excludes.
 - No analytics, telemetry, or hosted backend without an explicit ADR. No
@@ -158,7 +158,7 @@ when a use case exists.
 
 | Task | Steps |
 | --- | --- |
-| Add or change a string | Add the key to `app_en.arb`, `app_es.arb`, and `app_hi.arb`. Run `flutter gen-l10n` in `app/`. Use `context.l10n.<key>`. Update `l10n_test.dart` when placeholders change. |
+| Add or change a string | Add the key to every `app_*.arb`. Run `flutter gen-l10n` in `app/`. Use `context.l10n.<key>`. Update `l10n_test.dart` when placeholders change. |
 | Change schema | Update `app/lib/db/database.dart`, bump `schemaVersion`, regenerate `database.g.dart` with `dart run build_runner build --delete-conflicting-outputs`, add migration tests, update `docs/DATA_FORMAT.md`. |
 | Change crypto or format | Read `docs/DATA_FORMAT.md`, `SECURITY.md`, `THREAT_MODEL.md`, and the relevant ADR. Add a migration and a test vector. Keep native and Dart ciphers compatible. |
 | Change home or grid | Read `docs/DESIGN_SYSTEM.md`. Keep natural aspect ratios and shortest-column packing in `OrbitMasonrySliver`. Check light, dark, narrow widths, and 200 percent text. |

@@ -1171,7 +1171,9 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen>
       await ref.read(vaultServiceProvider).rename(entry.nodeId, newName);
       return null;
     } on VaultServiceException catch (error) {
-      return error.message;
+      return mounted
+          ? localizeMessage(context.l10n, error.message)
+          : error.message;
     } on Object {
       return fallback;
     }
@@ -1887,7 +1889,8 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen>
   }
 
   Widget _svgPreview(BuildContext context, Uint8List bytes) {
-    final fallback = buildDocumentPreview(widget.name, bytes);
+    final fallback =
+        buildDocumentPreview(widget.name, bytes, l10n: context.l10n);
     if (bytes.length >= maxTextPreviewBytes) {
       return DocumentPreviewView(preview: fallback);
     }
@@ -2275,18 +2278,28 @@ class _DocumentBody extends StatefulWidget {
 class _DocumentBodyState extends State<_DocumentBody> {
   DocumentPreview? _preview;
   Future<DocumentPreview>? _pending;
+  String? _localeName;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final l10n = context.l10n;
+    if (_localeName == l10n.localeName) return;
+    _localeName = l10n.localeName;
     if (widget.bytes.length > _isolateThresholdBytes) {
-      final name = widget.name;
-      final bytes = widget.bytes;
-      _pending = Isolate.run(() => buildDocumentPreview(name, bytes));
+      _pending = _previewInIsolate(widget.name, widget.bytes, l10n);
     } else {
-      _preview = buildDocumentPreview(widget.name, widget.bytes);
+      _preview = buildDocumentPreview(widget.name, widget.bytes, l10n: l10n);
     }
   }
+
+  /// Static so the isolate closure captures only its arguments.
+  static Future<DocumentPreview> _previewInIsolate(
+    String name,
+    Uint8List bytes,
+    AppLocalizations l10n,
+  ) =>
+      Isolate.run(() => buildDocumentPreview(name, bytes, l10n: l10n));
 
   @override
   Widget build(BuildContext context) {

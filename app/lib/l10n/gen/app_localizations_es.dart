@@ -199,7 +199,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get themeDark => 'Oscuro';
 
   @override
-  String get themeFollowingPhone => 'Sigue a este teléfono. Elige Claro u Oscuro para cambiarlo.';
+  String themeFollowingPhone(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Sigue a este $_temp0. Elige Claro u Oscuro para cambiarlo.';
+  }
 
   @override
   String get themeDarkOn => 'Los colores oscuros están activados en Orbit.';
@@ -232,7 +242,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get languageSpanish => 'Español';
 
   @override
-  String get languageHindi => 'हिन्दी';
+  String get languageVietnamese => 'Tiếng Việt';
+
+  @override
+  String get languageChineseSimplified => '简体中文';
+
+  @override
+  String get languageChineseTraditional => '繁體中文';
+
+  @override
+  String get languageJapanese => '日本語';
 
   @override
   String get languageSaveFailed => 'No se pudo guardar el idioma.';
@@ -250,7 +269,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsLocalIndexTitle => 'Índice local';
 
   @override
-  String get settingsLocalIndexSubtitle => 'Los nombres, tamaños y carpetas están en una base de datos SQLCipher cifrada en este teléfono. El contenido de los archivos permanece sellado.';
+  String settingsLocalIndexSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Los nombres, tamaños y carpetas están en una base de datos SQLCipher cifrada en este $_temp0. El contenido de los archivos permanece sellado.';
+  }
 
   @override
   String get settingsBackupSection => 'Copia de seguridad';
@@ -298,7 +327,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsTelegramConfirmTitle => '¿Copia de seguridad en Telegram?';
 
   @override
-  String get settingsTelegramConfirmBody => 'Iniciarás sesión con tu teléfono. Orbit creará un canal privado, subirá tus archivos cifrados y mantendrá la misma frase de recuperación.';
+  String get settingsTelegramConfirmBody => 'Iniciarás sesión con tu número de teléfono. Orbit creará un canal privado, subirá tus archivos cifrados y mantendrá la misma frase de recuperación.';
 
   @override
   String get settingsTelegramConfirmAction => 'Continuar';
@@ -318,7 +347,17 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get settingsTelegramMigrateFailed => 'No se pudo crear la copia en Telegram. Tu bóveda sigue siendo local en este teléfono. Comprueba tu conexión e inténtalo de nuevo.';
+  String settingsTelegramMigrateFailed(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'No se pudo crear la copia en Telegram. Tu bóveda sigue siendo local en este $_temp0. Comprueba tu conexión e inténtalo de nuevo.';
+  }
 
   @override
   String get settingsDataSection => 'Datos';
@@ -363,7 +402,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsWhereFilesTitle => 'Dónde viven los archivos';
 
   @override
-  String get settingsWhereFilesSubtitle => 'Las bóvedas locales se quedan en este teléfono. Conecta Telegram al configurar o en Ajustes para guardar archivos cifrados en tu propio canal.';
+  String settingsWhereFilesSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Las bóvedas locales se quedan en este $_temp0. Conecta Telegram al configurar o en Ajustes para guardar archivos cifrados en tu propio canal.';
+  }
 
   @override
   String get settingsDesignGalleryTitle => 'Galería de diseño';
@@ -512,7 +561,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recoveryShowButton => 'Mostrar frase de recuperación';
 
   @override
-  String get recoveryNeedWords => 'Necesitas estas palabras para abrir la bóveda en otro teléfono. Orbit no puede restablecerlas por ti.';
+  String recoveryNeedWords(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'dispositivo',
+        'pc': 'dispositivo',
+        'other': 'teléfono',
+      },
+    );
+    return 'Necesitas estas palabras para abrir la bóveda en otro $_temp0. Orbit no puede restablecerlas por ti.';
+  }
 
   @override
   String get recoveryCopied => 'Frase de recuperación copiada';
@@ -772,11 +831,29 @@ class AppLocalizationsEs extends AppLocalizations {
   String get librarySearchPlaceholder => 'Buscar archivos';
 
   @override
-  String get libraryEncryptedOnPhone => 'Cifrado en este teléfono';
+  String libraryEncryptedOnPhone(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Cifrado en este $_temp0';
+  }
 
   @override
-  String libraryEncryptedSemantics(String files, String folders) {
-    return 'Cifrado en este teléfono, $files, $folders. Abre Salud.';
+  String libraryEncryptedSemantics(String device, String files, String folders) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Cifrado en este $_temp0, $files, $folders. Abre Salud.';
   }
 
   @override
@@ -818,7 +895,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get libraryEmptyTitle => 'Aquí aún no hay nada';
 
   @override
-  String get libraryEmptyBody => 'Toca Importar para añadir archivos. Se cifran en este teléfono antes de guardarse, así que tu carpeta sigue siendo privada en este dispositivo.';
+  String libraryEmptyBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Toca Importar para añadir archivos. Se cifran en este $_temp0 antes de guardarse, así que tu carpeta sigue siendo privada en este dispositivo.';
+  }
 
   @override
   String libraryMoreActionsTooltip(String name) {
@@ -914,7 +1001,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get categoryLoadFailedTitle => 'No se pudieron cargar los archivos';
 
   @override
-  String get categoryLoadFailedBody => 'No se pudo leer la biblioteca en este teléfono. Inténtalo de nuevo.';
+  String categoryLoadFailedBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'No se pudo leer la biblioteca en este $_temp0. Inténtalo de nuevo.';
+  }
 
   @override
   String get categoryBackToLibrary => 'Volver a la biblioteca';
@@ -1033,7 +1130,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get searchEmptyTitle => 'Busca en tu bóveda';
 
   @override
-  String get searchEmptyBody => 'Escribe un nombre para buscar. La búsqueda se queda en este teléfono.';
+  String searchEmptyBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Escribe un nombre para buscar. La búsqueda se queda en este $_temp0.';
+  }
 
   @override
   String get searchRecent => 'Búsquedas recientes';
@@ -1284,6 +1391,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get viewerReadFileFailed => 'No se pudo leer este archivo.';
 
   @override
+  String get viewerBinaryTooBigTitle => 'Este archivo es demasiado grande para previsualizarlo';
+
+  @override
+  String viewerBinaryTooBigBody(String size) {
+    return 'Es un archivo binario ($size), así que no hay nada legible que mostrar. Guarda una copia para abrirlo en otra aplicación.';
+  }
+
+  @override
   String get viewerReadingDocument => 'Leyendo documento';
 
   @override
@@ -1453,7 +1568,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsOcrTitle => 'OCR en el dispositivo';
 
   @override
-  String get settingsOcrSubtitle => 'Reconoce texto en fotos y PDF en este teléfono. El texto y las etiquetas se guardan en tu base de datos cifrada y nada se envía a un servidor.';
+  String settingsOcrSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Reconoce texto en fotos y PDF en este $_temp0. El texto y las etiquetas se guardan en tu base de datos cifrada y nada se envía a un servidor.';
+  }
 
   @override
   String get settingsOcrSemantics => 'OCR en el dispositivo';
@@ -1483,13 +1608,23 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ocrSheetTitle => 'OCR en el dispositivo';
 
   @override
-  String get ocrNotice => 'Funciona en este teléfono. El texto y las etiquetas reconocidos permanecen en tu base de datos cifrada de la bóveda.';
+  String ocrNotice(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Funciona en este $_temp0. El texto y las etiquetas reconocidos permanecen en tu base de datos cifrada de la bóveda.';
+  }
 
   @override
   String get ocrScanning => 'Leyendo texto en este dispositivo...';
 
   @override
-  String get ocrUnavailable => 'El OCR en el dispositivo no está disponible en este teléfono.';
+  String get ocrUnavailable => 'El OCR en el dispositivo no está disponible en este dispositivo.';
 
   @override
   String get ocrFailed => 'No se pudo leer texto de este archivo.';
@@ -1521,13 +1656,33 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ocrScanAgain => 'Escanear de nuevo';
 
   @override
-  String get ocrSaveFailed => 'No se pudieron guardar las etiquetas en este teléfono.';
+  String ocrSaveFailed(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'No se pudieron guardar las etiquetas en este $_temp0.';
+  }
 
   @override
   String get ocrSave => 'Guardar';
 
   @override
-  String get ocrSaved => 'Guardado en este teléfono.';
+  String ocrSaved(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Guardado en este $_temp0.';
+  }
 
   @override
   String get actionMove => 'Mover';
@@ -1790,7 +1945,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get outboundConfirmBody => 'Orbit descifrará una copia en texto plano en una carpeta temporal para que otra app pueda leerla. Ese texto plano sale del cifrado de Orbit mientras exista fuera de la bóveda.';
 
   @override
-  String get recentShareConfirmBody => 'Esto descifra una copia en texto plano en el almacenamiento temporal de Orbit, donde otras apps pueden leerla. La copia permanece en este teléfono.';
+  String recentShareConfirmBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Esto descifra una copia en texto plano en el almacenamiento temporal de Orbit, donde otras apps pueden leerla. La copia permanece en este $_temp0.';
+  }
 
   @override
   String get shareSelectFiles => 'Selecciona archivos para compartir.';
@@ -2328,7 +2493,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mediaOpening => 'Abriendo contenido multimedia';
 
   @override
-  String get mediaCannotPlay => 'Este teléfono no puede reproducir este archivo.';
+  String mediaCannotPlay(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Este $_temp0 no puede reproducir este archivo.';
+  }
 
   @override
   String get mediaUnlockControls => 'Desbloquear controles';
@@ -2437,7 +2612,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsAppLockSaveFailed => 'No se pudo guardar la configuración del bloqueo de la app.';
 
   @override
-  String get settingsAppLockNoScreenLock => 'Primero configura un bloqueo de pantalla en tu teléfono.';
+  String settingsAppLockNoScreenLock(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Primero configura un bloqueo de pantalla en tu $_temp0.';
+  }
 
   @override
   String get settingsAppLockEnableTitle => 'Activar bloqueo de la app';
@@ -2509,7 +2694,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsBackupStatusLocal => 'Local';
 
   @override
-  String get settingsOcrShortSubtitle => 'Reconoce texto en fotos y PDF en este teléfono. Nada sale de tu dispositivo.';
+  String settingsOcrShortSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Reconoce texto en fotos y PDF en este $_temp0. Nada sale de tu dispositivo.';
+  }
 
   @override
   String settingsVersionLabel(String version) {
@@ -2561,13 +2756,33 @@ class AppLocalizationsEs extends AppLocalizations {
   String get welcomeSlide2Title => 'Tu nube. Sin intermediarios.';
 
   @override
-  String get welcomeSlide2Body => 'Tus archivos viven en tu propio canal privado de Telegram, cifrados antes de salir de tu teléfono.';
+  String welcomeSlide2Body(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Tus archivos viven en tu propio canal privado de Telegram, cifrados antes de salir de tu $_temp0.';
+  }
 
   @override
   String get welcomeSlide3Title => 'Solo tú tienes la llave';
 
   @override
-  String get welcomeSlide3Body => 'Guarda tus 24 palabras una vez para abrir tu bóveda en cualquier teléfono. Nadie más puede restablecerlas.';
+  String welcomeSlide3Body(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'dispositivo',
+        'pc': 'dispositivo',
+        'other': 'teléfono',
+      },
+    );
+    return 'Guarda tus 24 palabras una vez para abrir tu bóveda en cualquier $_temp0. Nadie más puede restablecerlas.';
+  }
 
   @override
   String welcomeSlideIndicator(int current, int total) {
@@ -2677,10 +2892,277 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsTelegramSwitchFailed => 'No se pudo cambiar tu clave API de Telegram. Tu bóveda y archivos existentes no han cambiado. Inténtalo de nuevo.';
 
   @override
-  String get viewerBinaryTooBigTitle => 'Este archivo es demasiado grande para previsualizarlo';
+  String get errorGeneric => 'Algo salió mal. Inténtalo de nuevo.';
 
   @override
-  String viewerBinaryTooBigBody(String size) {
-    return 'Es un archivo binario ($size), así que no hay nada legible que mostrar. Guarda una copia para abrirlo en otra aplicación.';
+  String get errorEnterName => 'Introduce un nombre.';
+
+  @override
+  String get errorFolderInsideItself => 'Una carpeta no puede colocarse dentro de sí misma.';
+
+  @override
+  String get errorChooseLiveFolder => 'Elige como destino una carpeta que siga en uso.';
+
+  @override
+  String get errorExportInsideApp => 'Elige una carpeta de exportación fuera de los datos de Orbit.';
+
+  @override
+  String get errorOnlyTrashPurged => 'Solo se pueden eliminar definitivamente los elementos de la papelera.';
+
+  @override
+  String get errorStagedFileMissing => 'Falta el archivo preparado para subir.';
+
+  @override
+  String get errorDestinationGone => 'Esa carpeta de destino ya no existe.';
+
+  @override
+  String get errorFileChanged => 'El archivo cambió mientras se añadía.';
+
+  @override
+  String get errorFileGone => 'Ese archivo ya no existe.';
+
+  @override
+  String get errorItemGone => 'Ese elemento ya no existe.';
+
+  @override
+  String get errorNoStoredContent => 'Este archivo no tiene contenido guardado.';
+
+  @override
+  String get errorTypeNotPlayable => 'Este tipo de archivo no se puede reproducir.';
+
+  @override
+  String errorFileOverLimit(String limit) {
+    return 'Ese archivo supera el límite de $limit.';
+  }
+
+  @override
+  String errorFilesOverLimit(String limit) {
+    return 'Esos archivos superan el límite de $limit.';
+  }
+
+  @override
+  String errorTooManyParts(String limit) {
+    return 'Ese archivo necesita más de $limit partes.';
+  }
+
+  @override
+  String errorZipTooLarge(String limit) {
+    return 'El archivo comprimido supera los $limit.';
+  }
+
+  @override
+  String errorZipExpandsTooLarge(String limit) {
+    return 'El archivo comprimido ocupa más de $limit al extraerse.';
+  }
+
+  @override
+  String errorZipEntryTooLarge(String limit) {
+    return 'El elemento supera los $limit.';
+  }
+
+  @override
+  String errorZipTooManyEntries(String limit) {
+    return 'El archivo comprimido tiene más de $limit elementos.';
+  }
+
+  @override
+  String get errorZipInvalid => 'Este no es un archivo ZIP válido.';
+
+  @override
+  String get errorZipEncrypted => 'No se admiten archivos ZIP cifrados.';
+
+  @override
+  String get errorZipSymlink => 'No se admiten enlaces simbólicos.';
+
+  @override
+  String errorZipUnsafePath(String path) {
+    return 'Ruta no segura omitida: $path';
+  }
+
+  @override
+  String get errorCompressNothing => 'Selecciona al menos un elemento para comprimir.';
+
+  @override
+  String get errorCompressItemGone => 'Un elemento seleccionado ya no existe.';
+
+  @override
+  String errorCompressTooLarge(String limit) {
+    return 'Los archivos seleccionados superan los $limit.';
+  }
+
+  @override
+  String get bootstrapFailureVaultFolderReconnect => 'No se encontró la carpeta de la bóveda. Vuelve a conectarla o restáurala e inténtalo de nuevo.';
+
+  @override
+  String get updateErrorDownload => 'No se pudo descargar la actualización.';
+
+  @override
+  String get updateErrorFileGone => 'La actualización descargada ya no está disponible.';
+
+  @override
+  String get updateErrorInstaller => 'No se pudo iniciar el instalador.';
+
+  @override
+  String get updateErrorVerify => 'No se pudo verificar la actualización.';
+
+  @override
+  String get transferFailed => 'La transferencia falló.';
+
+  @override
+  String transferFloodWait(int seconds) {
+    return 'Telegram pidió esperar $seconds s.';
+  }
+
+  @override
+  String get transferNotificationTitle => 'Orbit está transfiriendo';
+
+  @override
+  String transferNotificationProgress(int percent) {
+    return '$percent % completado';
+  }
+
+  @override
+  String get transferNotificationChannel => 'Se muestra mientras hay una importación en curso.';
+
+  @override
+  String durationSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String durationMinutes(int minutes, int seconds) {
+    return '$minutes min $seconds s';
+  }
+
+  @override
+  String durationHours(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String dateDayMonth(String weekday, int day, String month) {
+    return '$weekday, $day $month';
+  }
+
+  @override
+  String dateDayMonthYear(int day, String month, int year) {
+    return '$day $month $year';
+  }
+
+  @override
+  String dateMonthYear(String month, int year) {
+    return '$month $year';
+  }
+
+  @override
+  String mediaTrackNumber(int number) {
+    return 'Pista $number';
+  }
+
+  @override
+  String get previewPasswordTitle => 'Este documento está protegido con contraseña';
+
+  @override
+  String get previewPasswordBody => 'Quita la contraseña para previsualizarlo.';
+
+  @override
+  String previewDetected(String format) {
+    return 'Se detectó $format por el contenido del archivo.';
+  }
+
+  @override
+  String get previewFileEmpty => 'Este archivo está vacío.';
+
+  @override
+  String get previewSvgSource => 'Se muestra el código fuente SVG.';
+
+  @override
+  String previewFirstOf(String shown, String total) {
+    return 'Se muestran los primeros $shown de $total.';
+  }
+
+  @override
+  String previewTruncated(int count) {
+    return 'Vista previa recortada a $count caracteres.';
+  }
+
+  @override
+  String get previewUnavailable => 'Vista previa no disponible para este formato';
+
+  @override
+  String previewHexFirst(int count) {
+    return 'Se muestran los primeros $count bytes en hexadecimal.';
+  }
+
+  @override
+  String get previewHexHeader => 'Vista hexadecimal de la cabecera del archivo.';
+
+  @override
+  String get previewFileTooLarge => 'Este archivo es demasiado grande para previsualizarlo.';
+
+  @override
+  String get previewDocumentTooLarge => 'Este documento es demasiado grande para previsualizarlo.';
+
+  @override
+  String get previewTooManyParts => 'Este archivo tiene demasiadas partes para previsualizarlo.';
+
+  @override
+  String get previewDamaged => 'No se pudo leer este documento. Puede estar dañado.';
+
+  @override
+  String get previewReadDocumentFailed => 'No se pudo leer este documento.';
+
+  @override
+  String get previewReadWordFailed => 'No se pudo leer este documento de Word.';
+
+  @override
+  String get previewReadSpreadsheetFailed => 'No se pudo leer esta hoja de cálculo.';
+
+  @override
+  String get previewReadPresentationFailed => 'No se pudo leer esta presentación.';
+
+  @override
+  String get previewReadBookFailed => 'No se pudo leer este libro.';
+
+  @override
+  String get previewNoText => 'No se encontró texto legible.';
+
+  @override
+  String get previewNoTextLegacy => 'No se encontró texto legible en este archivo antiguo.';
+
+  @override
+  String get previewNoTextPresentation => 'No se encontró texto legible en esta presentación.';
+
+  @override
+  String get previewLegacyPartial => 'Los formatos antiguos solo se pueden previsualizar parcialmente.';
+
+  @override
+  String get previewLegacyParsed => 'Formato antiguo. Se muestra el texto extraído. Pueden faltar el formato y los elementos multimedia.';
+
+  @override
+  String get previewLegacyRecovered => 'Formato antiguo. Se muestra el texto recuperado. Pueden faltar el formato y parte del contenido.';
+
+  @override
+  String previewSlidesLimit(int count) {
+    return 'Solo se extrajeron las primeras $count diapositivas.';
+  }
+
+  @override
+  String previewSectionsLimit(int count) {
+    return 'Solo se extrajeron las primeras $count secciones.';
+  }
+
+  @override
+  String get previewCellsOmitted => 'Se omitieron algunas hojas, filas o celdas.';
+
+  @override
+  String get previewContentOmitted => 'Se omitió parte del contenido.';
+
+  @override
+  String get previewBinaryWorkbook => 'Extracción de texto de un libro binario. Puede faltar parte del contenido.';
+
+  @override
+  String previewSheetName(int number) {
+    return 'Hoja $number';
   }
 }

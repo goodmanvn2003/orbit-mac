@@ -90,7 +90,14 @@
   "themeSystem": "System",
   "themeLight": "Light",
   "themeDark": "Dark",
-  "themeFollowingPhone": "Following this phone. Choose Light or Dark to override.",
+  "themeFollowingPhone": "Following this {device, select, mac{Mac} pc{PC} other{phone}}. Choose Light or Dark to override.",
+  "@themeFollowingPhone": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "themeDarkOn": "Dark colors are on for Orbit.",
   "themeLightOn": "Light colors are on for Orbit.",
   "themeSaveFailed": "Could not save the appearance.",
@@ -101,13 +108,23 @@
   "languageSystem": "System",
   "languageEnglish": "English",
   "languageSpanish": "Español",
-  "languageHindi": "हिन्दी",
+  "languageVietnamese": "Tiếng Việt",
+  "languageChineseSimplified": "简体中文",
+  "languageChineseTraditional": "繁體中文",
+  "languageJapanese": "日本語",
   "languageSaveFailed": "Could not save the language.",
   "settingsSecuritySection": "Security",
   "recoveryPhraseTitle": "Recovery phrase",
   "settingsRecoveryPhraseSubtitle": "Show or copy the 24 words that restore this vault.",
   "settingsLocalIndexTitle": "Local index",
-  "settingsLocalIndexSubtitle": "Names, sizes, and folders sit in an encrypted SQLCipher database on this phone. File contents stay sealed.",
+  "settingsLocalIndexSubtitle": "Names, sizes, and folders sit in an encrypted SQLCipher database on this {device, select, mac{Mac} pc{PC} other{phone}}. File contents stay sealed.",
+  "@settingsLocalIndexSubtitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "settingsBackupSection": "Backup",
   "settingsBackupWifiTitle": "Wi-Fi only",
   "settingsBackupWifiSubtitle": "Upload only while connected to Wi-Fi.",
@@ -123,7 +140,7 @@
   "settingsTelegramConnectedTitle": "Telegram backup connected",
   "settingsTelegramConnectedSubtitle": "Encrypted files are stored in your own private Telegram channel.",
   "settingsTelegramConfirmTitle": "Back up to Telegram?",
-  "settingsTelegramConfirmBody": "You will sign in with your phone. Orbit will create a private channel, upload your encrypted files, and keep the same recovery phrase.",
+  "settingsTelegramConfirmBody": "You will sign in with your phone number. Orbit will create a private channel, upload your encrypted files, and keep the same recovery phrase.",
   "settingsTelegramConfirmAction": "Continue",
   "settingsTelegramProgressTitle": "Backing up to Telegram",
   "settingsTelegramProgressBody": "Keep the app open while encrypted files upload.",
@@ -139,7 +156,14 @@
       }
     }
   },
-  "settingsTelegramMigrateFailed": "Could not back up to Telegram. Your vault is still local on this phone. Check your connection and try again.",
+  "settingsTelegramMigrateFailed": "Could not back up to Telegram. Your vault is still local on this {device, select, mac{Mac} pc{PC} other{phone}}. Check your connection and try again.",
+  "@settingsTelegramMigrateFailed": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "settingsDataSection": "Data",
   "settingsTrashTitle": "Trash",
   "settingsTrashSubtitle": "Restore items or delete them permanently.",
@@ -154,7 +178,14 @@
   "settingsAboutSection": "About",
   "settingsUpdatesTitle": "App updates",
   "settingsWhereFilesTitle": "Where files live",
-  "settingsWhereFilesSubtitle": "Local vaults stay on this phone. Connect Telegram during setup or in Settings to store encrypted files in your own channel.",
+  "settingsWhereFilesSubtitle": "Local vaults stay on this {device, select, mac{Mac} pc{PC} other{phone}}. Connect Telegram during setup or in Settings to store encrypted files in your own channel.",
+  "@settingsWhereFilesSubtitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "settingsDesignGalleryTitle": "Design gallery",
   "settingsDesignGallerySubtitle": "Colour, type, buttons, chips, tiles, and states.",
   "settingsSourceCodeTitle": "Source code",
@@ -263,7 +294,14 @@
   "recoveryReadFailed": "Could not read the vault key. Try again.",
   "recoveryReading": "Reading...",
   "recoveryShowButton": "Show recovery phrase",
-  "recoveryNeedWords": "You need these words to open the vault on another phone. Orbit cannot reset them for you.",
+  "recoveryNeedWords": "You need these words to open the vault on another {device, select, mac{device} pc{device} other{phone}}. Orbit cannot reset them for you.",
+  "@recoveryNeedWords": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "recoveryCopied": "Copied recovery phrase",
   "recoveryCopy": "Copy recovery phrase",
   "recoveryHide": "Hide recovery phrase",
@@ -356,10 +394,20 @@
   "libraryRewindThisFolder": "Rewind this folder",
   "librarySearchTooltip": "Search",
   "librarySearchPlaceholder": "Search files",
-  "libraryEncryptedOnPhone": "Encrypted on this phone",
-  "libraryEncryptedSemantics": "Encrypted on this phone, {files}, {folders}. Opens Health.",
+  "libraryEncryptedOnPhone": "Encrypted on this {device, select, mac{Mac} pc{PC} other{phone}}",
+  "@libraryEncryptedOnPhone": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryEncryptedSemantics": "Encrypted on this {device, select, mac{Mac} pc{PC} other{phone}}, {files}, {folders}. Opens Health.",
   "@libraryEncryptedSemantics": {
     "placeholders": {
+      "device": {
+        "type": "String"
+      },
       "files": {
         "type": "String"
       },
@@ -393,7 +441,14 @@
   "libraryVaultOpenFailed": "Could not open the saved vault.",
   "libraryLoadFailed": "Could not load the library.",
   "libraryEmptyTitle": "Nothing here yet",
-  "libraryEmptyBody": "Tap Import to add files. They are encrypted on this phone before they are stored, so your folder stays private to this device.",
+  "libraryEmptyBody": "Tap Import to add files. They are encrypted on this {device, select, mac{Mac} pc{PC} other{phone}} before they are stored, so your folder stays private to this device.",
+  "@libraryEmptyBody": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "libraryMoreActionsTooltip": "More actions for {name}",
   "@libraryMoreActionsTooltip": {
     "placeholders": {
@@ -466,7 +521,14 @@
     }
   },
   "categoryLoadFailedTitle": "Could not load files",
-  "categoryLoadFailedBody": "The library could not be read on this phone. Try again.",
+  "categoryLoadFailedBody": "The library could not be read on this {device, select, mac{Mac} pc{PC} other{phone}}. Try again.",
+  "@categoryLoadFailedBody": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "categoryBackToLibrary": "Back to library",
   "categoryEmptyBody": "Files in this category show up here, newest first, across all your folders.",
   "categoryEmptyImages": "No images yet",
@@ -512,7 +574,14 @@
   "searchHint": "Search names",
   "searchClearTooltip": "Clear search",
   "searchEmptyTitle": "Search your vault",
-  "searchEmptyBody": "Type a name to search. Matching stays on this phone.",
+  "searchEmptyBody": "Type a name to search. Matching stays on this {device, select, mac{Mac} pc{PC} other{phone}}.",
+  "@searchEmptyBody": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "searchRecent": "Recent searches",
   "searchSuggestionsTitle": "You might be looking for",
   "searchFiltersTitle": "Filters",
@@ -685,6 +754,15 @@
   "viewerOpeningFile": "Opening file",
   "viewerShowImageFailed": "Could not show this image.",
   "viewerReadFileFailed": "Could not read this file.",
+  "viewerBinaryTooBigTitle": "This file is too big to preview",
+  "viewerBinaryTooBigBody": "It is a binary file ({size}), so there is nothing readable to show. Save a copy to open it in another app.",
+  "@viewerBinaryTooBigBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "viewerReadingDocument": "Reading document",
   "viewerPreviousImage": "Previous image",
   "viewerNextImage": "Next image",
@@ -827,7 +905,14 @@
   "filterDocuments": "Documents",
   "filterOther": "Other",
   "settingsOcrTitle": "On-device OCR",
-  "settingsOcrSubtitle": "Recognize text in photos and PDFs on this phone. Text and tags stay in your encrypted database and nothing is sent to a server.",
+  "settingsOcrSubtitle": "Recognize text in photos and PDFs on this {device, select, mac{Mac} pc{PC} other{phone}}. Text and tags stay in your encrypted database and nothing is sent to a server.",
+  "@settingsOcrSubtitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "settingsOcrSemantics": "On-device OCR",
   "settingsOcrSaveFailed": "Could not save the OCR setting.",
   "settingsResilienceSection": "Resilience",
@@ -837,7 +922,14 @@
   "settingsResilientSaveFailed": "Could not save the Resilient mode setting.",
   "viewerOcrTooltip": "Recognize text",
   "ocrSheetTitle": "On-device OCR",
-  "ocrNotice": "Runs on this phone. Recognized text and tags stay in your encrypted vault database.",
+  "ocrNotice": "Runs on this {device, select, mac{Mac} pc{PC} other{phone}}. Recognized text and tags stay in your encrypted vault database.",
+  "@ocrNotice": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "ocrScanning": "Reading text on this device...",
   "ocrUnavailable": "On-device OCR is not available on this device.",
   "ocrFailed": "Could not read text from this file.",
@@ -856,9 +948,23 @@
     }
   },
   "ocrScanAgain": "Scan again",
-  "ocrSaveFailed": "Could not save tags on this phone.",
+  "ocrSaveFailed": "Could not save tags on this {device, select, mac{Mac} pc{PC} other{phone}}.",
+  "@ocrSaveFailed": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "ocrSave": "Save",
-  "ocrSaved": "Saved on this phone.",
+  "ocrSaved": "Saved on this {device, select, mac{Mac} pc{PC} other{phone}}.",
+  "@ocrSaved": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "actionMove": "Move",
   "actionCopy": "Copy",
   "actionShare": "Share",
@@ -1028,7 +1134,14 @@
   },
   "openOutsideTitle": "Open outside Orbit?",
   "outboundConfirmBody": "Orbit will decrypt a plaintext copy into a temporary folder so another app can read it. That plaintext leaves Orbit's encryption while it exists outside the vault.",
-  "recentShareConfirmBody": "This decrypts a plaintext copy into Orbit temporary app storage where other apps can read it. The copy stays on this phone.",
+  "recentShareConfirmBody": "This decrypts a plaintext copy into Orbit temporary app storage where other apps can read it. The copy stays on this {device, select, mac{Mac} pc{PC} other{phone}}.",
+  "@recentShareConfirmBody": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "shareSelectFiles": "Select files to share.",
   "shareUnavailable": "Sharing is not available right now.",
   "shareFilesFailed": "Could not share those files.",
@@ -1386,7 +1499,14 @@
   "mediaNoEmbeddedTracks": "No embedded tracks.",
   "mediaPlaybackDetails": "Playback details",
   "mediaOpening": "Opening media",
-  "mediaCannotPlay": "This phone cannot play this file.",
+  "mediaCannotPlay": "This {device, select, mac{Mac} pc{PC} other{phone}} cannot play this file.",
+  "@mediaCannotPlay": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "mediaUnlockControls": "Unlock controls",
   "mediaLockControls": "Lock controls",
   "mediaBack10Seconds": "Back 10 seconds",
@@ -1454,7 +1574,14 @@
   "lockScreenBody": "Verify your screen lock to access your vault.",
   "lockAuthCanceled": "Authentication canceled. Try again.",
   "settingsAppLockSaveFailed": "Could not save app lock settings.",
-  "settingsAppLockNoScreenLock": "Set a screen lock on your phone first.",
+  "settingsAppLockNoScreenLock": "Set a screen lock on your {device, select, mac{Mac} pc{PC} other{phone}} first.",
+  "@settingsAppLockNoScreenLock": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "settingsAppLockEnableTitle": "Enable app lock",
   "settingsAppLockConfirmSubtitle": "Confirm your screen lock",
   "settingsAppLockConfirmDescription": "Orbit will require your screen lock to open.",
@@ -1478,7 +1605,14 @@
   "settingsBackupStatusConnected": "Telegram",
   "settingsBackupStatusWifi": "Wi-Fi",
   "settingsBackupStatusLocal": "Local",
-  "settingsOcrShortSubtitle": "Recognize text in photos and PDFs on this phone. Nothing leaves your device.",
+  "settingsOcrShortSubtitle": "Recognize text in photos and PDFs on this {device, select, mac{Mac} pc{PC} other{phone}}. Nothing leaves your device.",
+  "@settingsOcrShortSubtitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "settingsVersionLabel": "Version {version}",
   "@settingsVersionLabel": {
     "placeholders": {
@@ -1508,9 +1642,23 @@
   },
   "homeFoldersTitle": "Folders",
   "welcomeSlide2Title": "Your cloud. Zero middlemen.",
-  "welcomeSlide2Body": "Files live in your own private Telegram channel, encrypted before they ever leave your phone.",
+  "welcomeSlide2Body": "Files live in your own private Telegram channel, encrypted before they ever leave your {device, select, mac{Mac} pc{PC} other{phone}}.",
+  "@welcomeSlide2Body": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "welcomeSlide3Title": "Only you hold the key",
-  "welcomeSlide3Body": "Save your 24 words once to open your vault on any phone. Nobody else can reset them.",
+  "welcomeSlide3Body": "Save your 24 words once to open your vault on any {device, select, mac{device} pc{device} other{phone}}. Nobody else can reset them.",
+  "@welcomeSlide3Body": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "welcomeSlideIndicator": "Slide {current} of {total}",
   "@welcomeSlideIndicator": {
     "placeholders": {
@@ -1595,12 +1743,277 @@
   },
   "settingsTelegramChangeKeyAction": "Change key",
   "settingsTelegramSwitchFailed": "Could not switch your Telegram API key. Your existing vault and files are unchanged. Try again.",
-  "viewerBinaryTooBigTitle": "This file is too big to preview",
-  "viewerBinaryTooBigBody": "It is a binary file ({size}), so there is nothing readable to show. Save a copy to open it in another app.",
-  "@viewerBinaryTooBigBody": {
+  "errorGeneric": "Something went wrong. Try again.",
+  "errorEnterName": "Enter a name.",
+  "errorFolderInsideItself": "A folder cannot be placed inside itself.",
+  "errorChooseLiveFolder": "Choose a live folder as the destination.",
+  "errorExportInsideApp": "Choose an export folder outside the Orbit app data.",
+  "errorOnlyTrashPurged": "Only trashed items can be purged.",
+  "errorStagedFileMissing": "Staged upload file is missing.",
+  "errorDestinationGone": "That destination folder no longer exists.",
+  "errorFileChanged": "That file changed while it was being added.",
+  "errorFileGone": "That file no longer exists.",
+  "errorItemGone": "That item no longer exists.",
+  "errorNoStoredContent": "This file has no stored content.",
+  "errorTypeNotPlayable": "This file type cannot be played.",
+  "errorFileOverLimit": "That file is larger than the {limit} limit.",
+  "@errorFileOverLimit": {
     "placeholders": {
-      "size": {
+      "limit": {
         "type": "String"
+      }
+    }
+  },
+  "errorFilesOverLimit": "Those files are larger than the {limit} limit.",
+  "@errorFilesOverLimit": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "errorTooManyParts": "That file needs more than {limit} parts.",
+  "@errorTooManyParts": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "errorZipTooLarge": "Archive is larger than {limit}.",
+  "@errorZipTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "errorZipExpandsTooLarge": "Archive expands to more than {limit}.",
+  "@errorZipExpandsTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "errorZipEntryTooLarge": "Entry is larger than {limit}.",
+  "@errorZipEntryTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "errorZipTooManyEntries": "Archive has more than {limit} entries.",
+  "@errorZipTooManyEntries": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "errorZipInvalid": "This is not a valid ZIP archive.",
+  "errorZipEncrypted": "Encrypted ZIP archives are not supported.",
+  "errorZipSymlink": "Symbolic link entries are not supported.",
+  "errorZipUnsafePath": "Skipped unsafe path: {path}",
+  "@errorZipUnsafePath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "errorCompressNothing": "Select at least one item to compress.",
+  "errorCompressItemGone": "A selected item no longer exists.",
+  "errorCompressTooLarge": "Selected files are larger than {limit}.",
+  "@errorCompressTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "bootstrapFailureVaultFolderReconnect": "The vault folder could not be found. Reconnect or restore it, then try again.",
+  "updateErrorDownload": "Couldn't download the update.",
+  "updateErrorFileGone": "The downloaded update is no longer available.",
+  "updateErrorInstaller": "Couldn't start the installer.",
+  "updateErrorVerify": "Could not verify the update.",
+  "transferFailed": "Transfer failed.",
+  "transferFloodWait": "Telegram asked to wait {seconds}s.",
+  "@transferFloodWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "transferNotificationTitle": "Orbit is transferring",
+  "transferNotificationProgress": "{percent}% complete",
+  "@transferNotificationProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "transferNotificationChannel": "Shown while an import is running.",
+  "durationSeconds": "{seconds}s",
+  "@durationSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "durationMinutes": "{minutes}m {seconds}s",
+  "@durationMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "durationHours": "{hours}h {minutes}m",
+  "@durationHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "dateDayMonth": "{weekday}, {day} {month}",
+  "@dateDayMonth": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "dateDayMonthYear": "{day} {month} {year}",
+  "@dateDayMonthYear": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "dateMonthYear": "{month} {year}",
+  "@dateMonthYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaTrackNumber": "Track {number}",
+  "@mediaTrackNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "previewPasswordTitle": "This document is password-protected",
+  "previewPasswordBody": "Remove the password to preview it.",
+  "previewDetected": "Detected {format} from file contents.",
+  "@previewDetected": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "previewFileEmpty": "This file is empty.",
+  "previewSvgSource": "Showing SVG source.",
+  "previewFirstOf": "Showing the first {shown} of {total}.",
+  "@previewFirstOf": {
+    "placeholders": {
+      "shown": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "previewTruncated": "Preview truncated at {count} characters.",
+  "@previewTruncated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewUnavailable": "Preview not available for this format",
+  "previewHexFirst": "Showing the first {count} bytes as hex.",
+  "@previewHexFirst": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewHexHeader": "Hex preview of the file header.",
+  "previewFileTooLarge": "This file is too large to preview.",
+  "previewDocumentTooLarge": "This document is too large to preview.",
+  "previewTooManyParts": "This file has too many parts to preview.",
+  "previewDamaged": "Could not read this document. It may be damaged.",
+  "previewReadDocumentFailed": "Could not read this document.",
+  "previewReadWordFailed": "Could not read this Word document.",
+  "previewReadSpreadsheetFailed": "Could not read this spreadsheet.",
+  "previewReadPresentationFailed": "Could not read this presentation.",
+  "previewReadBookFailed": "Could not read this book.",
+  "previewNoText": "No readable text found.",
+  "previewNoTextLegacy": "No readable text was found in this legacy file.",
+  "previewNoTextPresentation": "No readable text was found in this presentation.",
+  "previewLegacyPartial": "Legacy formats can only be partially previewed.",
+  "previewLegacyParsed": "Legacy format. Showing extracted text. Formatting and media may be missing.",
+  "previewLegacyRecovered": "Legacy format. Showing recovered text. Formatting and some content may be missing.",
+  "previewSlidesLimit": "Only the first {count} slides were extracted.",
+  "@previewSlidesLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewSectionsLimit": "Only the first {count} sections were extracted.",
+  "@previewSectionsLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewCellsOmitted": "Some sheets, rows, or cells were omitted.",
+  "previewContentOmitted": "Some content was omitted.",
+  "previewBinaryWorkbook": "Binary workbook text extraction. Some content may be missing.",
+  "previewSheetName": "Sheet {number}",
+  "@previewSheetName": {
+    "placeholders": {
+      "number": {
+        "type": "int"
       }
     }
   }

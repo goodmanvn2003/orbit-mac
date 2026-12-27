@@ -242,7 +242,7 @@ into the shortest column.
 
 ### Add or change a UI string
 
-1. Add the key to `app/lib/l10n/app_en.arb`, `app_es.arb`, and `app_hi.arb`.
+1. Add the key to every `app/lib/l10n/app_*.arb`.
 2. Run `flutter gen-l10n` from `app/`.
 3. Commit the generated files under `app/lib/l10n/gen/` with the ARB change.
 4. Call `context.l10n.<key>` in widgets.
@@ -384,7 +384,7 @@ Every change needs:
 1. The behavior change and its tests.
 2. `dart format` and `flutter analyze` clean.
 3. Full `flutter test --concurrency=1` green, including CLI tests when touched.
-4. Updated strings in English, Spanish, and Hindi with regenerated l10n.
+4. Updated strings in English, Spanish, Vietnamese, Simplified and Traditional Chinese, and Japanese with regenerated l10n.
 5. Updated docs when behavior, format, release process, or design tokens
    change.
 6. An honest verification note. Say what ran and what was skipped or unproven.

@@ -1057,7 +1057,7 @@ class _MediaViewState extends ConsumerState<MediaView>
                           for (var i = 0; i < audioTracks.length; i++)
                             ListTile(
                               key: ValueKey('media-audio-track-$i'),
-                              title: Text(audioTracks[i].displayName),
+                              title: Text(audioTracks[i].displayName(l10n)),
                               leading: OrbitIcon(
                                 _sameSelection(
                                   audioTracks[i],
@@ -1107,7 +1107,7 @@ class _MediaViewState extends ConsumerState<MediaView>
                         for (var i = 0; i < subtitleTracks.length; i++)
                           ListTile(
                             key: ValueKey('media-subtitle-track-$i'),
-                            title: Text(subtitleTracks[i].displayName),
+                            title: Text(subtitleTracks[i].displayName(l10n)),
                             leading: OrbitIcon(
                               _sameSelection(
                                 subtitleTracks[i],
@@ -1828,7 +1828,7 @@ class _MediaViewState extends ConsumerState<MediaView>
     final rawDetail = _errorDetail?.trim() ?? '';
     final detail = rawDetail.isEmpty
         ? l10n.mediaNoFurtherDetails
-        : sanitizeMediaError(rawDetail);
+        : localizeMessage(l10n, sanitizeMediaError(rawDetail));
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
@@ -1918,7 +1918,7 @@ class _MediaViewState extends ConsumerState<MediaView>
                 ),
                 const SizedBox(height: OrbitSpacing.four),
                 Text(
-                  l10n.mediaCannotPlay,
+                  l10n.mediaCannotPlay(deviceKind),
                   key: const ValueKey('media-error'),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(

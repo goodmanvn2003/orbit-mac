@@ -528,7 +528,9 @@ Future<void> renameNodeWithDialog(
   } on VaultServiceException catch (error) {
     _toast(
       messenger,
-      error.message.isEmpty ? l10n.libraryRenameFailed : error.message,
+      error.message.isEmpty
+          ? l10n.libraryRenameFailed
+          : localizeMessage(l10n, error.message),
       bottomOffset: bottomOffset,
     );
   } on Object {
@@ -677,7 +679,9 @@ Future<bool> batchRenameNodes(
   } on VaultServiceException catch (error) {
     _toast(
       messenger,
-      error.message.isEmpty ? l10n.batchRenameFailed : error.message,
+      error.message.isEmpty
+          ? l10n.batchRenameFailed
+          : localizeMessage(l10n, error.message),
       bottomOffset: bottomOffset,
     );
   } on Object {
@@ -921,7 +925,9 @@ Future<bool> saveCopyNode(
   } on VaultServiceException catch (error) {
     _toast(
       messenger,
-      error.message.isEmpty ? l10n.librarySaveFailed : error.message,
+      error.message.isEmpty
+          ? l10n.librarySaveFailed
+          : localizeMessage(l10n, error.message),
       bottomOffset: bottomOffset,
     );
   } on Object {
@@ -1047,7 +1053,9 @@ Future<void> _undoRestore(
   } on VaultServiceException catch (error) {
     _toast(
       messenger,
-      error.message.isEmpty ? l10n.libraryRestoreFailed : error.message,
+      error.message.isEmpty
+          ? l10n.libraryRestoreFailed
+          : localizeMessage(l10n, error.message),
     );
   } on Object {
     _toast(messenger, l10n.libraryRestoreFailed);
@@ -1417,7 +1425,9 @@ class _NewFolderDialogState extends State<_NewFolderDialog> {
       final fallback = context.l10n.libraryFolderCreateFailed;
       setState(() {
         _busy = false;
-        _error = error.message.isEmpty ? fallback : error.message;
+        _error = error.message.isEmpty
+            ? fallback
+            : localizeMessage(context.l10n, error.message);
       });
     } on Object {
       if (!mounted) return;
@@ -1494,7 +1504,9 @@ Future<bool> compressNodes(
   } on VaultServiceException catch (error) {
     _toast(
       messenger,
-      error.message.isEmpty ? l10n.compressFailed : error.message,
+      error.message.isEmpty
+          ? l10n.compressFailed
+          : localizeMessage(l10n, error.message),
       bottomOffset: bottomOffset,
     );
   } on Object {

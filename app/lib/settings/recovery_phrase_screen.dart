@@ -206,7 +206,7 @@ class _RecoveryPhraseScreenState extends ConsumerState<RecoveryPhraseScreen>
                         ),
                         const SizedBox(height: OrbitSpacing.three),
                         Text(
-                          l10n.recoveryNeedWords,
+                          l10n.recoveryNeedWords(deviceKind),
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: OrbitColors.textSecondary,

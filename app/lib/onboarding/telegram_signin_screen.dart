@@ -449,7 +449,7 @@ class _TelegramSignInScreenState extends State<TelegramSignInScreen>
     if (!mounted) return;
     _setError(
       error is TdlibAuthException
-          ? error.message
+          ? localizeMessage(context.l10n, error.message)
           : context.l10n.telegramCouldNotContinue,
     );
   }

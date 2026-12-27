@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit/db/database.dart';
 import 'package:orbit/ui/locale_store.dart';
@@ -23,8 +25,17 @@ void main() {
     expect(await store.load(), 'en');
     await store.save('es');
     expect(await store.watch().first, 'es');
-    await store.save('hi');
-    expect(await store.watch().first, 'hi');
+    await store.save('vi');
+    expect(await store.watch().first, 'vi');
+
+    // Hindi was removed; a saved choice falls back to the device language.
+    expect(decodeLocalePreference('hi'), localeSystem);
+    expect(localeFromPreference(localeSystem), isNull);
+    expect(localeFromPreference('ja'), const Locale('ja'));
+    expect(
+      localeFromPreference('zh_Hant'),
+      const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+    );
 
     await store.save('unsupported');
     expect(await store.load(), localeSystem);
@@ -41,11 +52,11 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     await store.save('es');
     await Future<void>.delayed(const Duration(milliseconds: 50));
-    await store.save('hi');
+    await store.save('vi');
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
     expect(seen.first, localeSystem);
-    expect(seen.last, 'hi');
+    expect(seen.last, 'vi');
     expect(seen, contains('es'));
   });
 }

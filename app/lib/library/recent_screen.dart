@@ -85,7 +85,7 @@ Future<void> showNodeActions(
     outboundDialogKey: const ValueKey('plaintext-dialog'),
     outboundConfirmKey: const ValueKey('plaintext-confirm'),
     outboundCancelKey: const ValueKey('plaintext-cancel'),
-    outboundBody: l10n.recentShareConfirmBody,
+    outboundBody: l10n.recentShareConfirmBody(deviceKind),
   );
 }
 
@@ -106,7 +106,7 @@ Future<bool> shareNodeRows(
     dialogKey: const ValueKey('plaintext-dialog'),
     confirmKey: const ValueKey('plaintext-confirm'),
     cancelKey: const ValueKey('plaintext-cancel'),
-    body: l10n.recentShareConfirmBody,
+    body: l10n.recentShareConfirmBody(deviceKind),
   );
 }
 
@@ -557,7 +557,7 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
               sections: sections,
               topOffset: pinnedExtent + timelineDateHeaderExtent(context),
               labelFor: (date) =>
-                  '${monthShort(l10n, date.month)} ${date.year}',
+                  l10n.dateMonthYear(monthShort(l10n, date.month), date.year),
               child: OrbitScrollActivityTracker(
                 onDraggingChanged: (dragging) {
                   if (_isDragging == dragging || !mounted) return;

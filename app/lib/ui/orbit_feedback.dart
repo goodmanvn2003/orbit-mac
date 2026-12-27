@@ -384,7 +384,7 @@ class _OrbitToastCardState extends State<_OrbitToastCard>
                     const SizedBox(width: 11),
                     Flexible(
                       child: Text(
-                        widget.message,
+                        localizeMessage(context.l10n, widget.message),
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(

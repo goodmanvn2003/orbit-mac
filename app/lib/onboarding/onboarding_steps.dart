@@ -314,8 +314,8 @@ class _WelcomeStepState extends State<WelcomeStep>
               Text(
                 switch (_page) {
                   0 => l10n.welcomeTagline,
-                  1 => l10n.welcomeSlide2Body,
-                  _ => l10n.welcomeSlide3Body,
+                  1 => l10n.welcomeSlide2Body(deviceKind),
+                  _ => l10n.welcomeSlide3Body(deviceKind),
                 },
                 textAlign: TextAlign.left,
                 style: textTheme.bodyLarge?.copyWith(

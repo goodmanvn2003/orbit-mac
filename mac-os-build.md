@@ -249,7 +249,7 @@ asks whether to keep or delete the Telegram copy.
 - Account limits still apply. See
   [Telegram constraints](docs/TELEGRAM_CONSTRAINTS.md) and
   [ADR-005](docs/adr/ADR-005-telegram-terms-risk.md).
-- New text is needed in English, Spanish, and Hindi.
+- New text is needed in English, Spanish, Vietnamese, Simplified and Traditional Chinese, and Japanese.
 
 **Done when:**
 
@@ -552,7 +552,7 @@ the encrypted database.
   still applies on Android, so record the exception there.
 - Check light and dark themes, reduced motion, VoiceOver, 200 percent text, and
   using the app with only a keyboard.
-- New text is needed in English, Spanish, and Hindi.
+- New text is needed in English, Spanish, Vietnamese, Simplified and Traditional Chinese, and Japanese.
 
 Optional later work: Touch ID for app lock, Apple's Vision framework for OCR, and
 sharing to other apps.

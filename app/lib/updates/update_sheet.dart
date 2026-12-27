@@ -438,7 +438,8 @@ class _NoReleaseBody extends StatelessWidget {
     final message = switch (phase) {
       UpdatePhase.checking => l10n.updateChecking,
       UpdatePhase.upToDate => l10n.updateUpToDate,
-      UpdatePhase.error => error ?? l10n.updateCheckFailed,
+      UpdatePhase.error =>
+        error == null ? l10n.updateCheckFailed : localizeMessage(l10n, error!),
       _ => l10n.updateCheckPrompt,
     };
     return Column(
