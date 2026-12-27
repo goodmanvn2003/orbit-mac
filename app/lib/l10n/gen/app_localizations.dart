@@ -1039,6 +1039,18 @@ abstract class AppLocalizations {
   /// **'Could not create the vault. Try again.'**
   String get onboardingCreateFailed;
 
+  /// No description provided for @vaultLocationMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where Orbit keeps your encrypted vault files.'**
+  String get vaultLocationMessage;
+
+  /// No description provided for @vaultLocationChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Use This Folder'**
+  String get vaultLocationChoose;
+
   /// No description provided for @onboardingPhraseReadFailed.
   ///
   /// In en, this message translates to:

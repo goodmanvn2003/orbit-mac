@@ -530,6 +530,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingCreateFailed => 'Could not create the vault. Try again.';
 
   @override
+  String get vaultLocationMessage => 'Choose where Orbit keeps your encrypted vault files.';
+
+  @override
+  String get vaultLocationChoose => 'Use This Folder';
+
+  @override
   String get onboardingPhraseReadFailed => 'That phrase could not be read. Try again.';
 
   @override

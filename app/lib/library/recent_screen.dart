@@ -518,6 +518,9 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
         const <String, int>{};
     final groups = groupRecentFiles(rows, l10n: l10n);
     const pinnedExtent = 60.0;
+    final desktop = orbitIsDesktop;
+    // The sidebar already leads back to Library. Narrow windows have none.
+    final showBack = !desktop || MediaQuery.sizeOf(context).width < 720;
     final sections = [
       for (final group in groups)
         TimelineSection(
@@ -568,32 +571,34 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
                   builder: (context, constraints) => CustomScrollView(
                     controller: _scrollController,
                     slivers: [
-                      SliverToBoxAdapter(
-                        child: SizedBox(
-                          height: _heroExtent,
-                          child: Center(
-                            child: ValueListenableBuilder<bool>(
-                              valueListenable: _collapsed,
-                              builder: (context, collapsed, _) => Semantics(
-                                header: true,
-                                child: Text(
-                                  titleText,
-                                  key: collapsed ? null : titleKey,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  style: cleanTitleStyle(context)
-                                      ?.copyWith(fontSize: 42),
+                      if (!desktop)
+                        SliverToBoxAdapter(
+                          child: SizedBox(
+                            height: _heroExtent,
+                            child: Center(
+                              child: ValueListenableBuilder<bool>(
+                                valueListenable: _collapsed,
+                                builder: (context, collapsed, _) => Semantics(
+                                  header: true,
+                                  child: Text(
+                                    titleText,
+                                    key: collapsed ? null : titleKey,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: cleanTitleStyle(context)
+                                        ?.copyWith(fontSize: 42),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
                       if (selecting) ...[
                         SliverAppBar(
                           pinned: true,
                           automaticallyImplyLeading: false,
+                          centerTitle: false,
                           toolbarHeight: 60,
                           titleSpacing: 0,
                           backgroundColor: OrbitColors.settingsBackground,
@@ -612,7 +617,9 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
                           title: ValueListenableBuilder<bool>(
                             valueListenable: _collapsed,
                             builder: (context, collapsed, _) {
-                              if (!collapsed) return const SizedBox.shrink();
+                              if (!collapsed && !desktop) {
+                                return const SizedBox.shrink();
+                              }
                               return Semantics(
                                 header: true,
                                 child: Text(
@@ -649,28 +656,35 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
                         SliverAppBar(
                           pinned: true,
                           automaticallyImplyLeading: false,
+                          centerTitle: false,
                           toolbarHeight: 60,
-                          titleSpacing: 0,
+                          titleSpacing: showBack ? 0 : OrbitSpacing.page,
                           backgroundColor: OrbitColors.settingsBackground,
                           surfaceTintColor: Colors.transparent,
                           scrolledUnderElevation: 0,
-                          leading: IconButton(
-                            key: const ValueKey('recent-back-home'),
-                            tooltip: l10n.actionBack,
-                            onPressed: () {
-                              HapticFeedback.selectionClick();
-                              ref.read(selectedTabProvider.notifier).state = 0;
-                            },
-                            icon: OrbitIcon(
-                              OrbitGlyph.chevronLeft,
-                              size: 24,
-                              color: OrbitColors.textPrimary,
-                            ),
-                          ),
+                          leading: !showBack
+                              ? null
+                              : IconButton(
+                                  key: const ValueKey('recent-back-home'),
+                                  tooltip: l10n.actionBack,
+                                  onPressed: () {
+                                    HapticFeedback.selectionClick();
+                                    ref
+                                        .read(selectedTabProvider.notifier)
+                                        .state = 0;
+                                  },
+                                  icon: OrbitIcon(
+                                    OrbitGlyph.chevronLeft,
+                                    size: 24,
+                                    color: OrbitColors.textPrimary,
+                                  ),
+                                ),
                           title: ValueListenableBuilder<bool>(
                             valueListenable: _collapsed,
                             builder: (context, collapsed, _) {
-                              if (!collapsed) return const SizedBox.shrink();
+                              if (!collapsed && !desktop) {
+                                return const SizedBox.shrink();
+                              }
                               return Semantics(
                                 header: true,
                                 child: Text(
@@ -678,7 +692,8 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
                                   key: titleKey,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: cleanTitleStyle(context),
+                                  style: cleanTitleStyle(context)
+                                      ?.copyWith(fontSize: desktop ? 28 : null),
                                 ),
                               );
                             },
@@ -687,6 +702,8 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
                             _trailingActions(
                               showViewToggle: rows.isNotEmpty,
                             ),
+                            if (desktop)
+                              const SizedBox(width: OrbitSpacing.two),
                           ],
                         ),
                       ],
@@ -702,8 +719,9 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
                         selecting,
                         constraints.maxWidth,
                       ),
-                      const SliverToBoxAdapter(
-                        child: SizedBox(height: 112),
+                      // Clears the floating bottom bar on phones.
+                      SliverToBoxAdapter(
+                        child: SizedBox(height: showBack ? 112 : 24),
                       ),
                     ],
                   ),
@@ -945,24 +963,29 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
             : width >= 340
                 ? 4
                 : 3;
-    const spacing = 1.0;
-    final tileSize = (width - (columns - 1) * spacing) / columns;
+    final desktop = orbitIsDesktop;
+    final inset = desktop ? OrbitSpacing.page : 0.0;
+    final spacing = desktop ? 4.0 : 1.0;
+    final tileSize = (width - inset * 2 - (columns - 1) * spacing) / columns;
     return [
       for (final group in groups) ...[
         _header(context, group),
-        _gridSliver(
-          context,
-          group,
-          columns,
-          tileSize,
-          spacing,
-          sizes,
-          loadThumbnail,
-          loadThumbnailHandle,
-          thumbnailUpdates,
-          gallery,
-          galleryIndex,
-          selecting,
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: inset),
+          sliver: _gridSliver(
+            context,
+            group,
+            columns,
+            tileSize,
+            spacing,
+            sizes,
+            loadThumbnail,
+            loadThumbnailHandle,
+            thumbnailUpdates,
+            gallery,
+            galleryIndex,
+            selecting,
+          ),
         ),
       ],
     ];

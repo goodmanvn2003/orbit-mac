@@ -157,6 +157,8 @@
   "recoveryHide": "Ocultar frase de recuperación",
   "recoveryWarning": "Cualquiera que tenga estas 24 palabras puede leer tu bóveda. Mantenlas en privado y nunca las compartas.",
   "onboardingCreateFailed": "No se pudo crear la bóveda. Inténtalo de nuevo.",
+  "vaultLocationMessage": "Elige dónde guarda Orbit los archivos cifrados de tu bóveda.",
+  "vaultLocationChoose": "Usar esta carpeta",
   "onboardingPhraseReadFailed": "No se pudo leer esa frase. Inténtalo de nuevo.",
   "onboardingSaveKeyFailed": "No se pudo guardar la clave de la bóveda. Inténtalo de nuevo.",
   "restoreErrorWrongWordCount": "Una frase de recuperación tiene 24 palabras. Comprueba la cantidad e inténtalo de nuevo.",

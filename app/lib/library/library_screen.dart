@@ -3366,7 +3366,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   void _playFolderTransition({required bool forward}) {
     if (!mounted) return;
     _folderOffsetTween.begin = Offset(forward ? 0.14 : -0.12, 0);
-    if (MediaQuery.of(context).disableAnimations) {
+    if (!orbitSlidesScreens || MediaQuery.of(context).disableAnimations) {
       _folderTransition.value = 1.0;
       return;
     }
@@ -3785,7 +3785,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             parentId: parentId,
             name: file.name,
             source: File(file.path!),
-            moveSource: true,
+            // Android's picker returns a private cache copy. Everywhere else
+            // the path is the user's original, which import must not touch.
+            moveSource: Platform.isAndroid,
           ),
       ],
       l10n,

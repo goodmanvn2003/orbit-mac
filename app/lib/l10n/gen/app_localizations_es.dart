@@ -530,6 +530,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get onboardingCreateFailed => 'No se pudo crear la bóveda. Inténtalo de nuevo.';
 
   @override
+  String get vaultLocationMessage => 'Elige dónde guarda Orbit los archivos cifrados de tu bóveda.';
+
+  @override
+  String get vaultLocationChoose => 'Usar esta carpeta';
+
+  @override
   String get onboardingPhraseReadFailed => 'No se pudo leer esa frase. Inténtalo de nuevo.';
 
   @override

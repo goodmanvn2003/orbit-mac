@@ -269,6 +269,8 @@
   "recoveryHide": "Hide recovery phrase",
   "recoveryWarning": "Anyone with these 24 words can read your vault. Keep them private and never share them.",
   "onboardingCreateFailed": "Could not create the vault. Try again.",
+  "vaultLocationMessage": "Choose where Orbit keeps your encrypted vault files.",
+  "vaultLocationChoose": "Use This Folder",
   "onboardingPhraseReadFailed": "That phrase could not be read. Try again.",
   "onboardingSaveKeyFailed": "Could not save the vault key. Try again.",
   "restoreErrorWrongWordCount": "A recovery phrase has 24 words. Check the count and try again.",

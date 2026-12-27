@@ -9,6 +9,7 @@ import '../ui/motion.dart';
 import '../ui/theme.dart';
 import '../vault/recovery_phrase.dart';
 import '../vault/secret_store.dart';
+import '../vault/vault_location.dart';
 import 'onboarding_steps.dart';
 import 'onboarding_theme.dart';
 import 'telegram_signin_screen.dart';
@@ -22,6 +23,7 @@ class OnboardingScreen extends StatefulWidget {
     this.telegramAuthFactory,
     this.telegramTransportFactory,
     this.supportDirectory,
+    this.vaultLocation,
   });
 
   final SecretStore secretStore;
@@ -30,6 +32,9 @@ class OnboardingScreen extends StatefulWidget {
   final TelegramAuthFactory? telegramAuthFactory;
   final TelegramTransportFactory? telegramTransportFactory;
   final Directory? supportDirectory;
+
+  /// When set, the user picks a folder for vault files before one is created.
+  final VaultLocation? vaultLocation;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -111,6 +116,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
+  /// False when the user cancelled, which is not an error.
+  Future<bool> _chooseVaultLocation() async {
+    final location = widget.vaultLocation;
+    if (location == null) return true;
+    final l10n = context.l10n;
+    return await location.choose(
+          message: l10n.vaultLocationMessage,
+          button: l10n.vaultLocationChoose,
+        ) !=
+        null;
+  }
+
   Future<void> _createVault() async {
     if (_saving) return;
     FocusManager.instance.primaryFocus?.unfocus();
@@ -120,6 +137,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     });
     final masterKey = generateMasterKey();
     try {
+      if (!await _chooseVaultLocation()) {
+        if (mounted) setState(() => _saving = false);
+        return;
+      }
       await widget.secretStore.writeMasterKey(masterKey);
       await _saveBackendForVault(VaultOpenIntent.createNew);
       if (!mounted) return;
@@ -158,6 +179,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _error = null;
     });
     try {
+      if (!await _chooseVaultLocation()) {
+        if (mounted) setState(() => _saving = false);
+        return;
+      }
       await widget.secretStore.writeMasterKey(key);
       await _saveBackendForVault(VaultOpenIntent.restoreFromPhrase);
       if (!mounted) return;

@@ -11,6 +11,7 @@ import 'local_metadata_gateway.dart';
 import 'metadata_sync.dart';
 import 'resilient_channel.dart';
 import 'secret_store.dart';
+import 'vault_location.dart';
 
 /// SQLCipher settings key storing the active Telegram FloodWait cooldown end
 /// timestamp (UTC epoch milliseconds), or empty when cleared.
@@ -106,10 +107,22 @@ class VaultEnvironment {
     TelegramCredentialStore? credentialStore,
     TelegramEnvironmentOpener? telegramEnvironmentOpener,
     VaultOpenIntent intent = VaultOpenIntent.reopen,
+    Directory? vaultsDirectory,
   }) async {
-    final root = Directory(
+    // Only encrypted vault data goes in a folder the user picked. Staging and
+    // other temporary files, which can be plaintext, stay under [support].
+    final privateRoot = Directory(
       p.join(support.path, 'orbit', session.vaultId),
     );
+    final root = vaultsDirectory == null
+        ? privateRoot
+        : Directory(p.join(vaultsDirectory.path, session.vaultId));
+    if (vaultsDirectory != null &&
+        intent == VaultOpenIntent.reopen &&
+        !await File(p.join(root.path, 'orbit.sqlite')).exists()) {
+      throw const VaultFolderMissingException();
+    }
+    await privateRoot.create(recursive: true);
     await root.create(recursive: true);
     final db = OrbitDatabase.at(
       File(p.join(root.path, 'orbit.sqlite')),
@@ -131,7 +144,7 @@ class VaultEnvironment {
         bundle = await telegramEnvironmentOpener!(
           support: support,
           session: session,
-          root: root,
+          root: privateRoot,
           credentials: credentials,
           chatId: storedChatId,
         );

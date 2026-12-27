@@ -41,9 +41,8 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
     Directory? vaultRoot;
     try {
       final support = ref.read(appDirectoryProvider);
-      vaultRoot = Directory(
-        p.join(support.path, 'orbit', session.vaultId),
-      );
+      vaultRoot = ref.read(vaultRootProvider) ??
+          Directory(p.join(support.path, 'orbit', session.vaultId));
     } on Object {
       vaultRoot = null;
     }
