@@ -79,6 +79,6 @@ SPEC CHECKSUMS:
   sqlcipher_flutter_libs: 01ead34db27ae5e49987cae46c8a34199eb22cfe
   url_launcher_macos: 0fba8ddabfc33ce0a9afe7c5fef5aab3d8d2d673
 
-PODFILE CHECKSUM: f7b76907605ff5903f133d635cadb5f0acd9c4ef
+PODFILE CHECKSUM: 458ca28bbb4a539b5aea52fe28eccc6c1721faca
 
 COCOAPODS: 1.17.0

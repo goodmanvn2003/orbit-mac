@@ -1,6 +1,8 @@
 import 'dart:ffi';
 import 'dart:typed_data';
 
+import 'sodium_library.dart';
+
 /// Streaming HMAC-SHA256 backed by libsodium when it loads.
 ///
 /// The Dart HMAC runs at about 54 MB/s on desktop while libsodium's C
@@ -114,7 +116,7 @@ class _SodiumHmacBindings {
 
   static _SodiumHmacBindings? _open() {
     try {
-      final library = DynamicLibrary.open('libsodium.so');
+      final library = DynamicLibrary.open(sodiumLibraryPath);
       final init = library.lookupFunction<_HmacInitNative, _HmacInit>(
         'crypto_auth_hmacsha256_init',
       );

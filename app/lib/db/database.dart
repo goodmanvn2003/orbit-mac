@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import '../core_models/background_work.dart';
 import 'cipher_loader_stub.dart'
     if (dart.library.ui) 'package:sqlcipher_flutter_libs/sqlcipher_flutter_libs.dart'
     show openCipherOnAndroid;
@@ -556,7 +557,7 @@ class OrbitDatabase extends _$OrbitDatabase {
     _checkDatabaseKeyHex(databaseKeyHex);
     _ensureCipherLoader();
     _migratePlaintextFileIfNeeded(file, databaseKeyHex);
-    if (Platform.isAndroid) {
+    if (runsWorkInBackground) {
       return OrbitDatabase(
         NativeDatabase.createInBackground(
           file,

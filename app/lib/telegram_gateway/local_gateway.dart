@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import '../core_models/background_work.dart';
 import '../core_models/models.dart';
 import 'gateway.dart';
 
@@ -24,7 +25,7 @@ const int localGatewayWalCompactionThreshold = 500;
 /// * `gateway/index.json`
 /// * `gateway/index.wal` (append-only journal compacted into `index.json`)
 ///
-/// File operations stay synchronous on host tests and use async I/O on Android
+/// File operations stay synchronous on host tests and use async I/O in the app
 /// so part writes and index updates do not block the UI isolate.
 class LocalGateway implements TelegramGateway, PartDeletionGateway {
   LocalGateway._(this._gatewayDirectory, this._partsDirectory);
@@ -64,8 +65,8 @@ class LocalGateway implements TelegramGateway, PartDeletionGateway {
     int partCount,
     List<int> bytes,
   ) async {
-    if (Platform.isAndroid) {
-      return _sendPartAndroid(uploadId, partNumber, bytes);
+    if (runsWorkInBackground) {
+      return _sendPartAsync(uploadId, partNumber, bytes);
     }
     final existing = _uploads[uploadId]?[partNumber];
     if (existing != null) return existing;
@@ -116,7 +117,7 @@ class LocalGateway implements TelegramGateway, PartDeletionGateway {
     return ref;
   }
 
-  Future<PartRef> _sendPartAndroid(
+  Future<PartRef> _sendPartAsync(
     String uploadId,
     int partNumber,
     List<int> bytes,
@@ -189,7 +190,7 @@ class LocalGateway implements TelegramGateway, PartDeletionGateway {
     }
     _checkRemoteId(remoteFileId);
     final file = File(p.join(_partsDirectory.path, '$remoteFileId.part'));
-    if (Platform.isAndroid) {
+    if (runsWorkInBackground) {
       if (!await file.exists()) {
         throw GatewayFailure('unknown local part $remoteFileId');
       }
@@ -276,7 +277,7 @@ class LocalGateway implements TelegramGateway, PartDeletionGateway {
     if (indexChanged) {
       _uploads.removeWhere((_, upload) => upload.isEmpty);
       _committedUploads.removeWhere((_, upload) => upload.isEmpty);
-      if (Platform.isAndroid) {
+      if (runsWorkInBackground) {
         await _writeIndexAsync();
       } else {
         _writeIndex();
@@ -284,7 +285,7 @@ class LocalGateway implements TelegramGateway, PartDeletionGateway {
     }
     for (final id in ids) {
       final partFile = File(p.join(_partsDirectory.path, '$id.part'));
-      if (Platform.isAndroid) {
+      if (runsWorkInBackground) {
         await _deleteQuietlyAsync(partFile);
       } else {
         _deleteQuietly(partFile);

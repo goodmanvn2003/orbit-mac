@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit/core_crypto/block_cipher.dart';
 import 'package:orbit/core_crypto/hmac_sha256.dart';
 import 'package:orbit/core_crypto/sodium_crypto.dart';
+import 'package:orbit/core_crypto/sodium_library.dart';
 import 'package:orbit/core_models/models.dart';
 
 Uint8List _bytes(int length, int seed) {
@@ -98,7 +99,7 @@ void main() {
     test('wipes a native heap buffer to zero', () {
       final DynamicLibrary library;
       try {
-        library = DynamicLibrary.open('libsodium.so');
+        library = DynamicLibrary.open(sodiumLibraryPath);
       } on ArgumentError catch (error) {
         markTestSkipped('libsodium did not load: $error');
         return;
