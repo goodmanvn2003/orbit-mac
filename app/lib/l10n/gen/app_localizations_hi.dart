@@ -530,6 +530,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get onboardingCreateFailed => 'वॉल्ट बनाया नहीं जा सका। फिर से कोशिश करें।';
 
   @override
+  String get vaultLocationMessage => 'चुनें कि Orbit आपकी एन्क्रिप्टेड वॉल्ट फ़ाइलें कहाँ रखे।';
+
+  @override
+  String get vaultLocationChoose => 'यह फ़ोल्डर इस्तेमाल करें';
+
+  @override
   String get onboardingPhraseReadFailed => 'वह वाक्यांश पढ़ा नहीं जा सका। फिर से कोशिश करें।';
 
   @override

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -40,6 +41,9 @@ class _WelcomeStepState extends State<WelcomeStep>
   ];
 
   final _controller = PageController();
+
+  /// The Mac window shows the copy and actions without the large artwork.
+  bool get _showArtwork => defaultTargetPlatform != TargetPlatform.macOS;
   late final AnimationController _entrance;
   int _page = 0;
   bool _entered = false;
@@ -81,7 +85,7 @@ class _WelcomeStepState extends State<WelcomeStep>
             isDark: isDark,
           ),
       ];
-      for (final asset in _assets) {
+      for (final asset in _showArtwork ? _assets : const <String>[]) {
         precacheImage(
           ResizeImage(AssetImage(asset), width: cacheWidth),
           context,
@@ -147,6 +151,10 @@ class _WelcomeStepState extends State<WelcomeStep>
 
   void _jumpTo(int index) {
     HapticFeedback.selectionClick();
+    if (!_showArtwork) {
+      setState(() => _page = index);
+      return;
+    }
     if (MediaQuery.of(context).disableAnimations) {
       _controller.jumpToPage(index);
     } else {
@@ -205,68 +213,70 @@ class _WelcomeStepState extends State<WelcomeStep>
         ),
         const Spacer(flex: 2),
         // Bespoke 3D renders with damped spring entrance + live 3D swipe tilt.
-        SizedBox(
-          height: stageSize,
-          child: AnimatedBuilder(
-            animation: Listenable.merge([_controller, _entrance]),
-            builder: (context, child) {
-              final rawPhase = _controller.hasClients &&
-                      _controller.position.hasContentDimensions
-                  ? (_controller.page ?? _page.toDouble())
-                  : _page.toDouble();
-              final phase = rawPhase.clamp(0.0, 2.0);
-              final enter = disableAnimations
-                  ? 1.0
-                  : Curves.easeOutCubic.transform(_entrance.value);
-              return Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Soft localized sapphire halo beneath the 3D render.
-                  IgnorePointer(
-                    child: Container(
-                      width: stageSize * 0.86,
-                      height: stageSize * 0.86,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            OrbitColors.settingsCta.withOpacity(
-                              (OrbitColors.isDark ? 0.16 : 0.0) * enter,
-                            ),
-                            Colors.transparent,
-                          ],
-                          stops: const [0.0, 0.72],
+        if (_showArtwork) ...[
+          SizedBox(
+            height: stageSize,
+            child: AnimatedBuilder(
+              animation: Listenable.merge([_controller, _entrance]),
+              builder: (context, child) {
+                final rawPhase = _controller.hasClients &&
+                        _controller.position.hasContentDimensions
+                    ? (_controller.page ?? _page.toDouble())
+                    : _page.toDouble();
+                final phase = rawPhase.clamp(0.0, 2.0);
+                final enter = disableAnimations
+                    ? 1.0
+                    : Curves.easeOutCubic.transform(_entrance.value);
+                return Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Soft localized sapphire halo beneath the 3D render.
+                    IgnorePointer(
+                      child: Container(
+                        width: stageSize * 0.86,
+                        height: stageSize * 0.86,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              OrbitColors.settingsCta.withOpacity(
+                                (OrbitColors.isDark ? 0.16 : 0.0) * enter,
+                              ),
+                              Colors.transparent,
+                            ],
+                            stops: const [0.0, 0.72],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  for (var i = 0; i < _assets.length; i++)
-                    _build3DSlide(
-                      index: i,
-                      phase: phase,
-                      enter: enter,
-                      size: stageSize,
-                      disableAnimations: disableAnimations,
-                      slide: _cachedSlides[i],
-                    ),
-                  child!,
+                    for (var i = 0; i < _assets.length; i++)
+                      _build3DSlide(
+                        index: i,
+                        phase: phase,
+                        enter: enter,
+                        size: stageSize,
+                        disableAnimations: disableAnimations,
+                        slide: _cachedSlides[i],
+                      ),
+                    child!,
+                  ],
+                );
+              },
+              child: PageView(
+                key: const ValueKey('welcome-carousel'),
+                controller: _controller,
+                physics: const BouncingScrollPhysics(),
+                onPageChanged: (index) => setState(() => _page = index),
+                children: const [
+                  SizedBox.expand(),
+                  SizedBox.expand(),
+                  SizedBox.expand(),
                 ],
-              );
-            },
-            child: PageView(
-              key: const ValueKey('welcome-carousel'),
-              controller: _controller,
-              physics: const BouncingScrollPhysics(),
-              onPageChanged: (index) => setState(() => _page = index),
-              children: const [
-                SizedBox.expand(),
-                SizedBox.expand(),
-                SizedBox.expand(),
-              ],
+              ),
             ),
           ),
-        ),
-        const Spacer(flex: 2),
+          const Spacer(flex: 2),
+        ],
         AnimatedSwitcher(
           duration: disableAnimations ? Duration.zero : OrbitMotion.fast,
           layoutBuilder: (currentChild, previousChildren) => Stack(
@@ -414,6 +424,7 @@ class _WelcomeStepState extends State<WelcomeStep>
           ),
         ],
         const SizedBox(height: OrbitSpacing.two),
+        if (!_showArtwork) const Spacer(flex: 2),
       ],
     );
   }

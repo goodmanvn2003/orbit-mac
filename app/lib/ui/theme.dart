@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -66,6 +67,12 @@ const Curve orbitSamsungCurve = Cubic(0.22, 0.25, 0.0, 1.0);
 /// direction flag is needed. Reduced motion keeps only a short fade.
 const double _parallax = 0.28;
 
+/// Mac windows get compact headers instead of the tall phone viewing area.
+bool get orbitIsDesktop => defaultTargetPlatform == TargetPlatform.macOS;
+
+/// Sliding whole screens is a phone pattern, so Mac windows skip it.
+bool get orbitSlidesScreens => !orbitIsDesktop;
+
 class OrbitPageTransitionsBuilder extends PageTransitionsBuilder {
   const OrbitPageTransitionsBuilder();
 
@@ -115,6 +122,8 @@ class OrbitPageTransitionsBuilder extends PageTransitionsBuilder {
           ),
         ),
       );
+    } else if (!orbitSlidesScreens) {
+      transitions = FadeTransition(opacity: animation, child: child);
     } else {
       transitions = SlideTransition(
         position: animation.drive(
@@ -220,6 +229,8 @@ class OrbitPageRoute<T> extends MaterialPageRoute<T> {
 
   bool _reduceMotion = false;
 
+  bool get _shortFade => _reduceMotion || (!orbitSlidesScreens && !fadeThrough);
+
   @override
   void install() {
     final context = navigator?.context;
@@ -228,12 +239,12 @@ class OrbitPageRoute<T> extends MaterialPageRoute<T> {
   }
 
   @override
-  Duration get transitionDuration => _reduceMotion
+  Duration get transitionDuration => _shortFade
       ? const Duration(milliseconds: 120)
       : const Duration(milliseconds: 300);
 
   @override
-  Duration get reverseTransitionDuration => _reduceMotion
+  Duration get reverseTransitionDuration => _shortFade
       ? const Duration(milliseconds: 120)
       : const Duration(milliseconds: 260);
 }

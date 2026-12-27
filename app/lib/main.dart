@@ -51,6 +51,7 @@ import 'vault/resilient_channel.dart';
 import 'vault/secret_store.dart';
 import 'vault/startup_cleanup.dart';
 import 'vault/vault_environment.dart';
+import 'vault/vault_location.dart';
 import 'vault/vault_service.dart';
 
 final secretStoreProvider = Provider<SecretStore>(
@@ -174,6 +175,10 @@ final metadataGatewayProvider = Provider<MetadataGateway>(
   (ref) => throw StateError('metadataGatewayProvider must be overridden'),
 );
 
+/// Folder holding this vault's encrypted files, or null for the default place
+/// under [appDirectoryProvider].
+final vaultRootProvider = Provider<Directory?>((ref) => null);
+
 final appDirectoryProvider = Provider<Directory>(
   (ref) => throw StateError('appDirectoryProvider must be overridden'),
 );
@@ -203,6 +208,7 @@ final vaultServiceProvider = Provider<VaultService>((ref) {
   if (session == null) {
     throw StateError('vaultServiceProvider requires a vault session');
   }
+  final support = ref.watch(appDirectoryProvider);
   return VaultService(
     db: ref.watch(databaseProvider),
     gateway: ref.watch(telegramGatewayProvider),
@@ -210,7 +216,11 @@ final vaultServiceProvider = Provider<VaultService>((ref) {
     metadataGateway: ref.watch(metadataGatewayProvider),
     session: session,
     clockFactory: ref.watch(deviceClockProvider),
-    appDirectory: ref.watch(appDirectoryProvider),
+    appDirectory: support,
+    vaultRoot: ref.watch(vaultRootProvider),
+    stagingDirectory: Directory(
+      p.join(support.path, 'orbit', session.vaultId, 'staging'),
+    ),
   );
 });
 
@@ -504,6 +514,7 @@ Future<void> main() async {
       secretStore: SecureStorageSecretStore(),
       supportDirectoryLoader: getApplicationSupportDirectory,
       telegramCredentialStore: TelegramCredentialStore(),
+      vaultLocation: Platform.isMacOS ? const MacVaultLocation() : null,
     ),
   );
 }
@@ -517,10 +528,12 @@ class OrbitRoot extends StatefulWidget {
     required this.secretStore,
     required this.supportDirectoryLoader,
     this.telegramCredentialStore,
+    this.vaultLocation,
   });
 
   final SecretStore secretStore;
   final Future<Directory> Function() supportDirectoryLoader;
+  final VaultLocation? vaultLocation;
   final TelegramCredentialStore? telegramCredentialStore;
 
   @override
@@ -557,6 +570,7 @@ class _OrbitRootState extends State<OrbitRoot> {
         secretStore: widget.secretStore,
         supportDirectory: support,
         telegramCredentialStore: widget.telegramCredentialStore,
+        vaultLocation: widget.vaultLocation,
       );
     }
     final dark =
@@ -1123,6 +1137,7 @@ class Bootstrap extends StatefulWidget {
     required this.secretStore,
     required this.supportDirectory,
     this.start,
+    this.vaultLocation,
     this.openEnvironment,
     this.telegramCredentialStore,
     this.openTelegramEnvironment,
@@ -1133,6 +1148,7 @@ class Bootstrap extends StatefulWidget {
   final SecretStore secretStore;
   final Directory supportDirectory;
   final BootstrapStart? start;
+  final VaultLocation? vaultLocation;
 
   @visibleForTesting
   final VaultEnvironmentOpener? openEnvironment;
@@ -1240,6 +1256,7 @@ class _BootstrapState extends State<Bootstrap> {
               support: widget.supportDirectory,
               session: session,
               intent: _openIntent,
+              vaultsDirectory: await widget.vaultLocation?.resolve(),
               credentialStore: _credentialStore,
               telegramEnvironmentOpener:
                   widget.openTelegramEnvironment ?? buildTelegramEnvironment,
@@ -1442,6 +1459,19 @@ class _BootstrapState extends State<Bootstrap> {
       if (vaultPath != null) {
         _deletePathIfPresent(vaultPath);
       }
+      final location = widget.vaultLocation;
+      if (location != null) {
+        try {
+          // Only this vault's own subfolder, never the folder the user picked.
+          final vaults = await location.resolve();
+          if (vaults != null && session != null) {
+            _deletePathIfPresent(p.join(vaults.path, session.vaultId));
+          }
+        } on VaultFolderMissingException {
+          // Nothing reachable to delete.
+        }
+        await location.clear();
+      }
       // TDLib state is shared across vaults, so reset removes it even when
       // there is no known vault folder.
       _deletePathIfPresent(p.join(orbitRoot, 'telegram-tdlib'));
@@ -1501,6 +1531,7 @@ class _BootstrapState extends State<Bootstrap> {
             parityGatewayProvider.overrideWithValue(environment.parityGateway),
           metadataGatewayProvider.overrideWithValue(environment.metadata),
           appDirectoryProvider.overrideWithValue(widget.supportDirectory),
+          vaultRootProvider.overrideWithValue(environment.root),
         ],
         child: const OrbitApp(),
       );
@@ -1530,6 +1561,7 @@ class _BootstrapState extends State<Bootstrap> {
             telegramAuthFactory: widget.telegramAuthFactory,
             telegramTransportFactory: widget.telegramTransportFactory,
             supportDirectory: widget.supportDirectory,
+            vaultLocation: widget.vaultLocation,
           ),
         BootstrapFailure(:final message) => _BootstrapFailureScreen(
             message: message,
@@ -1545,6 +1577,9 @@ class _BootstrapState extends State<Bootstrap> {
 
 String _failureMessage(Object error) => switch (error) {
       SecretStoreError() => 'The saved vault key could not be read.',
+      VaultFolderMissingException() =>
+        'The vault folder could not be found. Reconnect or restore it, then '
+            'try again.',
       GatewayFailure() => 'The vault files could not be read. Try again.',
       TdlibAuthException() => 'Telegram is not ready. Try again.',
       VaultNotFoundException(backend: vaultBackendTelegram) =>

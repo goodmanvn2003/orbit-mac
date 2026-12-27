@@ -810,7 +810,11 @@ class VaultService {
 
     final bundleUploadId = _randomHex(16);
     final bundleClock = _clock();
-    final root = _vaultRoot ?? Directory.systemTemp;
+    // Bundles are plaintext until encrypted, so they stay in app storage
+    // even when the vault folder is one the user picked.
+    final root = _vaultRootFor(_session, _appDirectory) ??
+        _vaultRoot ??
+        Directory.systemTemp;
     final tempFile = File(p.join(root.path, 'bundle-$bundleUploadId.tmp'));
     final memberVersionIds = [
       for (var i = 0; i < members.length; i++) 'version-${_randomHex(16)}',
@@ -1145,7 +1149,11 @@ class VaultService {
     required HybridClock bundleClock,
     required TelegramGateway gateway,
   }) async {
-    final root = _vaultRoot ?? Directory.systemTemp;
+    // Bundles are plaintext until encrypted, so they stay in app storage
+    // even when the vault folder is one the user picked.
+    final root = _vaultRootFor(_session, _appDirectory) ??
+        _vaultRoot ??
+        Directory.systemTemp;
     final tempFile = File(p.join(root.path, 'bundle-$bundleUploadId.tmp'));
     try {
       await tempFile.parent.create(recursive: true);
@@ -2596,14 +2604,15 @@ class VaultService {
   }
 
   void _refuseAppDirectory(Directory target) {
-    final appDirectory = _appDirectory;
-    if (appDirectory == null) return;
-    final appPath = _canonicalPath(appDirectory.path);
     final targetPath = _canonicalPath(target.path);
-    if (p.equals(appPath, targetPath) || p.isWithin(appPath, targetPath)) {
-      throw const VaultServiceException(
-        'Choose an export folder outside the Orbit app data.',
-      );
+    for (final directory in [_appDirectory, _vaultRoot]) {
+      if (directory == null) continue;
+      final path = _canonicalPath(directory.path);
+      if (p.equals(path, targetPath) || p.isWithin(path, targetPath)) {
+        throw const VaultServiceException(
+          'Choose an export folder outside the Orbit app data.',
+        );
+      }
     }
   }
 

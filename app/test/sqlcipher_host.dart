@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:sqlite3/open.dart';
 
-/// Loads a host SQLCipher library for `flutter test` on Linux, where Flutter
+/// Loads a host SQLCipher library for `flutter test` on Linux and macOS, where Flutter
 /// plugins are not built and the sqlite3 package falls back to the system
 /// plain libsqlite3. Search order is `$ORBIT_SQLCIPHER_LIB`, then
 /// `build/sqlcipher_host/libsqlcipher.so`, then system library paths.
@@ -27,6 +27,9 @@ String? _hostLibraryPath() {
   if (fromEnv != null && File(fromEnv).existsSync()) return fromEnv;
   const candidates = [
     'build/sqlcipher_host/libsqlcipher.so',
+    // Produced by `flutter build macos --debug`.
+    'build/macos/Build/Products/Debug/orbit.app/Contents/Frameworks/'
+        'SQLCipher.framework/SQLCipher',
     '/usr/lib/libsqlcipher.so',
     '/usr/local/lib/libsqlcipher.so',
     '/usr/lib/x86_64-linux-gnu/libsqlcipher.so',
@@ -52,7 +55,7 @@ bool ensureHostSqlCipherForTests() {
   if (path == null) return false;
   try {
     open.overrideFor(
-      OperatingSystem.linux,
+      Platform.isMacOS ? OperatingSystem.macOS : OperatingSystem.linux,
       () => DynamicLibrary.open(path),
     );
     _installed = true;

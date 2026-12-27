@@ -563,7 +563,8 @@ class _TabViewportState extends State<_TabViewport>
       if (!widget.active && _controller.value < 1) _snap();
       return;
     }
-    if (!widget.active) {
+    // A Mac sidebar switches content in place, like other Mac apps.
+    if (!widget.active || !orbitSlidesScreens) {
       _snap();
       return;
     }
@@ -692,7 +693,7 @@ class _TransfersOverlay extends StatelessWidget {
       builder: (context, value, child) => Opacity(
         opacity: value.clamp(0.0, 1.0),
         child: Transform.translate(
-          offset: Offset(24 * (1 - value), 0),
+          offset: Offset(orbitSlidesScreens ? 24 * (1 - value) : 0, 0),
           child: child,
         ),
       ),

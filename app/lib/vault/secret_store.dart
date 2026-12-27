@@ -2,11 +2,18 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../core_crypto/block_crypto.dart';
 
 const String masterKeyStorageName = 'orbit_master_key_v1';
+
+/// The data protection keychain needs an app signed by a developer team.
+/// Debug builds use the login keychain so unsigned local builds can run.
+/// Release builds must never do this.
+const MacOsOptions orbitMacOsOptions =
+    MacOsOptions(useDataProtectionKeyChain: !kDebugMode);
 
 class SecretStoreError implements Exception {
   const SecretStoreError(this.message);
@@ -56,6 +63,7 @@ class SecureStorageSecretStore implements SecretStore {
       : _storage = storage ??
             const FlutterSecureStorage(
               aOptions: AndroidOptions(encryptedSharedPreferences: true),
+              mOptions: orbitMacOsOptions,
             );
 
   final FlutterSecureStorage _storage;
@@ -129,6 +137,7 @@ class TelegramCredentialStore {
       : _storage = storage ??
             const FlutterSecureStorage(
               aOptions: AndroidOptions(encryptedSharedPreferences: true),
+              mOptions: orbitMacOsOptions,
             );
 
   final FlutterSecureStorage _storage;

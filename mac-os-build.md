@@ -87,6 +87,19 @@ original, and opens that file again after a restart.
 **Stop and rethink if:** SQLCipher or the Keychain cannot be made to work. Do
 not work around either with weaker storage.
 
+**Results so far:**
+
+1. Yes, with the minimum macOS version raised to 12.0.
+2. SQLCipher loads, with no override needed. The database is encrypted, and a
+   wrong key is refused.
+3. Not without a signing certificate (error -34018). Debug builds use the login
+   keychain instead, and release builds still use the protected one. That still
+   needs testing in a signed build with `keychain-access-groups`.
+
+[`macos_vault_test.dart`](app/integration_test/macos_vault_test.dart) covers
+import, reopening, and an untouched original inside the Mac app. Importing by
+hand through the file picker is not tested yet.
+
 ## Phase 2: Mac foundations
 
 - **Bundle libsodium.** macOS always uses the pure Dart cipher today
@@ -534,6 +547,7 @@ run it.
 | Bundle ID | `com.goodmanvn2003.orbit`, not the upstream developer's ID | Phase 1 |
 | Keep Android code? | Yes. Removing it makes upstream fixes harder to merge. | Phase 1 |
 | Allow local-only vaults? | **Decided: yes**, by turning sync off. | - |
+| Where are vault files kept? | **Decided:** Orbit asks when a vault is created or restored. Only encrypted data goes there. The key, thumbnails, and temporary files do not. | - |
 | Deleting files | **Decided:** always to Trash. Only the user deletes permanently, with no automatic cleanup. | - |
 | Automatic sync default | **Decided: on** for new vaults, and the user can turn it off. | - |
 | Two-way sync between devices? | Not in the first version. | After Phase 4 |
