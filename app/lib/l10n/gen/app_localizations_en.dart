@@ -199,7 +199,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
-  String get themeFollowingPhone => 'Following this phone. Choose Light or Dark to override.';
+  String themeFollowingPhone(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Following this $_temp0. Choose Light or Dark to override.';
+  }
 
   @override
   String get themeDarkOn => 'Dark colors are on for Orbit.';
@@ -232,7 +242,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageSpanish => 'Español';
 
   @override
-  String get languageHindi => 'हिन्दी';
+  String get languageVietnamese => 'Tiếng Việt';
+
+  @override
+  String get languageChineseSimplified => '简体中文';
+
+  @override
+  String get languageChineseTraditional => '繁體中文';
+
+  @override
+  String get languageJapanese => '日本語';
 
   @override
   String get languageSaveFailed => 'Could not save the language.';
@@ -250,7 +269,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLocalIndexTitle => 'Local index';
 
   @override
-  String get settingsLocalIndexSubtitle => 'Names, sizes, and folders sit in an encrypted SQLCipher database on this phone. File contents stay sealed.';
+  String settingsLocalIndexSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Names, sizes, and folders sit in an encrypted SQLCipher database on this $_temp0. File contents stay sealed.';
+  }
 
   @override
   String get settingsBackupSection => 'Backup';
@@ -298,7 +327,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTelegramConfirmTitle => 'Back up to Telegram?';
 
   @override
-  String get settingsTelegramConfirmBody => 'You will sign in with your phone. Orbit will create a private channel, upload your encrypted files, and keep the same recovery phrase.';
+  String get settingsTelegramConfirmBody => 'You will sign in with your phone number. Orbit will create a private channel, upload your encrypted files, and keep the same recovery phrase.';
 
   @override
   String get settingsTelegramConfirmAction => 'Continue';
@@ -318,7 +347,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settingsTelegramMigrateFailed => 'Could not back up to Telegram. Your vault is still local on this phone. Check your connection and try again.';
+  String settingsTelegramMigrateFailed(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Could not back up to Telegram. Your vault is still local on this $_temp0. Check your connection and try again.';
+  }
 
   @override
   String get settingsDataSection => 'Data';
@@ -363,7 +402,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsWhereFilesTitle => 'Where files live';
 
   @override
-  String get settingsWhereFilesSubtitle => 'Local vaults stay on this phone. Connect Telegram during setup or in Settings to store encrypted files in your own channel.';
+  String settingsWhereFilesSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Local vaults stay on this $_temp0. Connect Telegram during setup or in Settings to store encrypted files in your own channel.';
+  }
 
   @override
   String get settingsDesignGalleryTitle => 'Design gallery';
@@ -512,7 +561,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recoveryShowButton => 'Show recovery phrase';
 
   @override
-  String get recoveryNeedWords => 'You need these words to open the vault on another phone. Orbit cannot reset them for you.';
+  String recoveryNeedWords(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'device',
+        'pc': 'device',
+        'other': 'phone',
+      },
+    );
+    return 'You need these words to open the vault on another $_temp0. Orbit cannot reset them for you.';
+  }
 
   @override
   String get recoveryCopied => 'Copied recovery phrase';
@@ -772,11 +831,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get librarySearchPlaceholder => 'Search files';
 
   @override
-  String get libraryEncryptedOnPhone => 'Encrypted on this phone';
+  String libraryEncryptedOnPhone(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Encrypted on this $_temp0';
+  }
 
   @override
-  String libraryEncryptedSemantics(String files, String folders) {
-    return 'Encrypted on this phone, $files, $folders. Opens Health.';
+  String libraryEncryptedSemantics(String device, String files, String folders) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Encrypted on this $_temp0, $files, $folders. Opens Health.';
   }
 
   @override
@@ -818,7 +895,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryEmptyTitle => 'Nothing here yet';
 
   @override
-  String get libraryEmptyBody => 'Tap Import to add files. They are encrypted on this phone before they are stored, so your folder stays private to this device.';
+  String libraryEmptyBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Tap Import to add files. They are encrypted on this $_temp0 before they are stored, so your folder stays private to this device.';
+  }
 
   @override
   String libraryMoreActionsTooltip(String name) {
@@ -914,7 +1001,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoryLoadFailedTitle => 'Could not load files';
 
   @override
-  String get categoryLoadFailedBody => 'The library could not be read on this phone. Try again.';
+  String categoryLoadFailedBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'The library could not be read on this $_temp0. Try again.';
+  }
 
   @override
   String get categoryBackToLibrary => 'Back to library';
@@ -1033,7 +1130,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchEmptyTitle => 'Search your vault';
 
   @override
-  String get searchEmptyBody => 'Type a name to search. Matching stays on this phone.';
+  String searchEmptyBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Type a name to search. Matching stays on this $_temp0.';
+  }
 
   @override
   String get searchRecent => 'Recent searches';
@@ -1284,6 +1391,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewerReadFileFailed => 'Could not read this file.';
 
   @override
+  String get viewerBinaryTooBigTitle => 'This file is too big to preview';
+
+  @override
+  String viewerBinaryTooBigBody(String size) {
+    return 'It is a binary file ($size), so there is nothing readable to show. Save a copy to open it in another app.';
+  }
+
+  @override
   String get viewerReadingDocument => 'Reading document';
 
   @override
@@ -1453,7 +1568,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsOcrTitle => 'On-device OCR';
 
   @override
-  String get settingsOcrSubtitle => 'Recognize text in photos and PDFs on this phone. Text and tags stay in your encrypted database and nothing is sent to a server.';
+  String settingsOcrSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Recognize text in photos and PDFs on this $_temp0. Text and tags stay in your encrypted database and nothing is sent to a server.';
+  }
 
   @override
   String get settingsOcrSemantics => 'On-device OCR';
@@ -1483,7 +1608,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ocrSheetTitle => 'On-device OCR';
 
   @override
-  String get ocrNotice => 'Runs on this phone. Recognized text and tags stay in your encrypted vault database.';
+  String ocrNotice(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Runs on this $_temp0. Recognized text and tags stay in your encrypted vault database.';
+  }
 
   @override
   String get ocrScanning => 'Reading text on this device...';
@@ -1521,13 +1656,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ocrScanAgain => 'Scan again';
 
   @override
-  String get ocrSaveFailed => 'Could not save tags on this phone.';
+  String ocrSaveFailed(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Could not save tags on this $_temp0.';
+  }
 
   @override
   String get ocrSave => 'Save';
 
   @override
-  String get ocrSaved => 'Saved on this phone.';
+  String ocrSaved(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Saved on this $_temp0.';
+  }
 
   @override
   String get actionMove => 'Move';
@@ -1790,7 +1945,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outboundConfirmBody => 'Orbit will decrypt a plaintext copy into a temporary folder so another app can read it. That plaintext leaves Orbit\'s encryption while it exists outside the vault.';
 
   @override
-  String get recentShareConfirmBody => 'This decrypts a plaintext copy into Orbit temporary app storage where other apps can read it. The copy stays on this phone.';
+  String recentShareConfirmBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'This decrypts a plaintext copy into Orbit temporary app storage where other apps can read it. The copy stays on this $_temp0.';
+  }
 
   @override
   String get shareSelectFiles => 'Select files to share.';
@@ -2328,7 +2493,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaOpening => 'Opening media';
 
   @override
-  String get mediaCannotPlay => 'This phone cannot play this file.';
+  String mediaCannotPlay(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'This $_temp0 cannot play this file.';
+  }
 
   @override
   String get mediaUnlockControls => 'Unlock controls';
@@ -2437,7 +2612,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppLockSaveFailed => 'Could not save app lock settings.';
 
   @override
-  String get settingsAppLockNoScreenLock => 'Set a screen lock on your phone first.';
+  String settingsAppLockNoScreenLock(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Set a screen lock on your $_temp0 first.';
+  }
 
   @override
   String get settingsAppLockEnableTitle => 'Enable app lock';
@@ -2509,7 +2694,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsBackupStatusLocal => 'Local';
 
   @override
-  String get settingsOcrShortSubtitle => 'Recognize text in photos and PDFs on this phone. Nothing leaves your device.';
+  String settingsOcrShortSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Recognize text in photos and PDFs on this $_temp0. Nothing leaves your device.';
+  }
 
   @override
   String settingsVersionLabel(String version) {
@@ -2561,13 +2756,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeSlide2Title => 'Your cloud. Zero middlemen.';
 
   @override
-  String get welcomeSlide2Body => 'Files live in your own private Telegram channel, encrypted before they ever leave your phone.';
+  String welcomeSlide2Body(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Files live in your own private Telegram channel, encrypted before they ever leave your $_temp0.';
+  }
 
   @override
   String get welcomeSlide3Title => 'Only you hold the key';
 
   @override
-  String get welcomeSlide3Body => 'Save your 24 words once to open your vault on any phone. Nobody else can reset them.';
+  String welcomeSlide3Body(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'device',
+        'pc': 'device',
+        'other': 'phone',
+      },
+    );
+    return 'Save your 24 words once to open your vault on any $_temp0. Nobody else can reset them.';
+  }
 
   @override
   String welcomeSlideIndicator(int current, int total) {
@@ -2675,4 +2890,279 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsTelegramSwitchFailed => 'Could not switch your Telegram API key. Your existing vault and files are unchanged. Try again.';
+
+  @override
+  String get errorGeneric => 'Something went wrong. Try again.';
+
+  @override
+  String get errorEnterName => 'Enter a name.';
+
+  @override
+  String get errorFolderInsideItself => 'A folder cannot be placed inside itself.';
+
+  @override
+  String get errorChooseLiveFolder => 'Choose a live folder as the destination.';
+
+  @override
+  String get errorExportInsideApp => 'Choose an export folder outside the Orbit app data.';
+
+  @override
+  String get errorOnlyTrashPurged => 'Only trashed items can be purged.';
+
+  @override
+  String get errorStagedFileMissing => 'Staged upload file is missing.';
+
+  @override
+  String get errorDestinationGone => 'That destination folder no longer exists.';
+
+  @override
+  String get errorFileChanged => 'That file changed while it was being added.';
+
+  @override
+  String get errorFileGone => 'That file no longer exists.';
+
+  @override
+  String get errorItemGone => 'That item no longer exists.';
+
+  @override
+  String get errorNoStoredContent => 'This file has no stored content.';
+
+  @override
+  String get errorTypeNotPlayable => 'This file type cannot be played.';
+
+  @override
+  String errorFileOverLimit(String limit) {
+    return 'That file is larger than the $limit limit.';
+  }
+
+  @override
+  String errorFilesOverLimit(String limit) {
+    return 'Those files are larger than the $limit limit.';
+  }
+
+  @override
+  String errorTooManyParts(String limit) {
+    return 'That file needs more than $limit parts.';
+  }
+
+  @override
+  String errorZipTooLarge(String limit) {
+    return 'Archive is larger than $limit.';
+  }
+
+  @override
+  String errorZipExpandsTooLarge(String limit) {
+    return 'Archive expands to more than $limit.';
+  }
+
+  @override
+  String errorZipEntryTooLarge(String limit) {
+    return 'Entry is larger than $limit.';
+  }
+
+  @override
+  String errorZipTooManyEntries(String limit) {
+    return 'Archive has more than $limit entries.';
+  }
+
+  @override
+  String get errorZipInvalid => 'This is not a valid ZIP archive.';
+
+  @override
+  String get errorZipEncrypted => 'Encrypted ZIP archives are not supported.';
+
+  @override
+  String get errorZipSymlink => 'Symbolic link entries are not supported.';
+
+  @override
+  String errorZipUnsafePath(String path) {
+    return 'Skipped unsafe path: $path';
+  }
+
+  @override
+  String get errorCompressNothing => 'Select at least one item to compress.';
+
+  @override
+  String get errorCompressItemGone => 'A selected item no longer exists.';
+
+  @override
+  String errorCompressTooLarge(String limit) {
+    return 'Selected files are larger than $limit.';
+  }
+
+  @override
+  String get bootstrapFailureVaultFolderReconnect => 'The vault folder could not be found. Reconnect or restore it, then try again.';
+
+  @override
+  String get updateErrorDownload => 'Couldn\'t download the update.';
+
+  @override
+  String get updateErrorFileGone => 'The downloaded update is no longer available.';
+
+  @override
+  String get updateErrorInstaller => 'Couldn\'t start the installer.';
+
+  @override
+  String get updateErrorVerify => 'Could not verify the update.';
+
+  @override
+  String get transferFailed => 'Transfer failed.';
+
+  @override
+  String transferFloodWait(int seconds) {
+    return 'Telegram asked to wait ${seconds}s.';
+  }
+
+  @override
+  String get transferNotificationTitle => 'Orbit is transferring';
+
+  @override
+  String transferNotificationProgress(int percent) {
+    return '$percent% complete';
+  }
+
+  @override
+  String get transferNotificationChannel => 'Shown while an import is running.';
+
+  @override
+  String durationSeconds(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String durationMinutes(int minutes, int seconds) {
+    return '${minutes}m ${seconds}s';
+  }
+
+  @override
+  String durationHours(int hours, int minutes) {
+    return '${hours}h ${minutes}m';
+  }
+
+  @override
+  String dateDayMonth(String weekday, int day, String month) {
+    return '$weekday, $day $month';
+  }
+
+  @override
+  String dateDayMonthYear(int day, String month, int year) {
+    return '$day $month $year';
+  }
+
+  @override
+  String dateMonthYear(String month, int year) {
+    return '$month $year';
+  }
+
+  @override
+  String mediaTrackNumber(int number) {
+    return 'Track $number';
+  }
+
+  @override
+  String get previewPasswordTitle => 'This document is password-protected';
+
+  @override
+  String get previewPasswordBody => 'Remove the password to preview it.';
+
+  @override
+  String previewDetected(String format) {
+    return 'Detected $format from file contents.';
+  }
+
+  @override
+  String get previewFileEmpty => 'This file is empty.';
+
+  @override
+  String get previewSvgSource => 'Showing SVG source.';
+
+  @override
+  String previewFirstOf(String shown, String total) {
+    return 'Showing the first $shown of $total.';
+  }
+
+  @override
+  String previewTruncated(int count) {
+    return 'Preview truncated at $count characters.';
+  }
+
+  @override
+  String get previewUnavailable => 'Preview not available for this format';
+
+  @override
+  String previewHexFirst(int count) {
+    return 'Showing the first $count bytes as hex.';
+  }
+
+  @override
+  String get previewHexHeader => 'Hex preview of the file header.';
+
+  @override
+  String get previewFileTooLarge => 'This file is too large to preview.';
+
+  @override
+  String get previewDocumentTooLarge => 'This document is too large to preview.';
+
+  @override
+  String get previewTooManyParts => 'This file has too many parts to preview.';
+
+  @override
+  String get previewDamaged => 'Could not read this document. It may be damaged.';
+
+  @override
+  String get previewReadDocumentFailed => 'Could not read this document.';
+
+  @override
+  String get previewReadWordFailed => 'Could not read this Word document.';
+
+  @override
+  String get previewReadSpreadsheetFailed => 'Could not read this spreadsheet.';
+
+  @override
+  String get previewReadPresentationFailed => 'Could not read this presentation.';
+
+  @override
+  String get previewReadBookFailed => 'Could not read this book.';
+
+  @override
+  String get previewNoText => 'No readable text found.';
+
+  @override
+  String get previewNoTextLegacy => 'No readable text was found in this legacy file.';
+
+  @override
+  String get previewNoTextPresentation => 'No readable text was found in this presentation.';
+
+  @override
+  String get previewLegacyPartial => 'Legacy formats can only be partially previewed.';
+
+  @override
+  String get previewLegacyParsed => 'Legacy format. Showing extracted text. Formatting and media may be missing.';
+
+  @override
+  String get previewLegacyRecovered => 'Legacy format. Showing recovered text. Formatting and some content may be missing.';
+
+  @override
+  String previewSlidesLimit(int count) {
+    return 'Only the first $count slides were extracted.';
+  }
+
+  @override
+  String previewSectionsLimit(int count) {
+    return 'Only the first $count sections were extracted.';
+  }
+
+  @override
+  String get previewCellsOmitted => 'Some sheets, rows, or cells were omitted.';
+
+  @override
+  String get previewContentOmitted => 'Some content was omitted.';
+
+  @override
+  String get previewBinaryWorkbook => 'Binary workbook text extraction. Some content may be missing.';
+
+  @override
+  String previewSheetName(int number) {
+    return 'Sheet $number';
+  }
 }

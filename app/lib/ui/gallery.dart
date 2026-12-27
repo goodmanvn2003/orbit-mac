@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import 'components.dart';
 import 'liquid_glass.dart';
 import 'orbit_icons.dart';
@@ -506,7 +507,7 @@ class _HeroPreview extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Encrypted on this phone',
+                  context.l10n.libraryEncryptedOnPhone(deviceKind),
                   style: theme.textTheme.titleSmall,
                 ),
                 const SizedBox(height: 2),

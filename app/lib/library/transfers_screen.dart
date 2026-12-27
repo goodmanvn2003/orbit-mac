@@ -786,7 +786,7 @@ class _TransferJobCardState extends State<_TransferJobCard> {
     final etaSeconds = (remaining / speed).ceil();
     return l10n.transfersSpeedLeft(
       formatTransferSpeed(speed),
-      formatTransferEta(etaSeconds),
+      formatTransferEta(etaSeconds, l10n: l10n),
     );
   }
 
@@ -796,7 +796,8 @@ class _TransferJobCardState extends State<_TransferJobCard> {
     final l10n = context.l10n;
     final view = widget.view;
     final job = view.job;
-    final error = job.error;
+    final rawError = job.error;
+    final error = rawError == null ? null : localizeMessage(l10n, rawError);
     final controls = _controls();
     final progress = job.bytesTotal <= 0
         ? 0.0

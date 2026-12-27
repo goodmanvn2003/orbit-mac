@@ -78,7 +78,10 @@ void main() {
   const labels = <String, (String, String)>{
     'en': ('Documents', 'Safe folder'),
     'es': ('Documentos', 'Carpeta segura'),
-    'hi': ('दस्तावेज़', 'सेफ़ फ़ोल्डर'),
+    'vi': ('Tài liệu', 'Thư mục an toàn'),
+    'zh': ('文档', '安全文件夹'),
+    'zh_Hant': ('文件', '安全資料夾'),
+    'ja': ('書類', 'セーフフォルダ'),
   };
   for (final entry in labels.entries) {
     testWidgets('homepage labels fit at 360dp, 1.3x text, ${entry.key}',

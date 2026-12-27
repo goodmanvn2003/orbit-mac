@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
 
+import '../l10n/l10n.dart';
 import 'legacy_office.dart';
 
 const int maxTextPreviewBytes = 1024 * 1024;
@@ -21,6 +22,9 @@ const int maxSpreadsheetSheets = 40;
 const int maxSlides = 200;
 const int maxEpubChapters = 200;
 const int maxHexPreviewBytes = 512;
+
+/// Binary files above this size are not downloaded for a preview.
+const int maxBinaryPreviewBytes = 10 * 1024 * 1024;
 
 const Set<String> textPreviewExtensions = {
   '.txt',
@@ -222,6 +226,24 @@ bool isTextPreviewName(String name) {
   return false;
 }
 
+/// Whether [fileName] has no readable preview. [readHead] supplies the start
+/// of the file and is only called when the name does not settle it.
+Future<bool> isBinaryFile(
+  String fileName,
+  Future<Uint8List> Function() readHead,
+) async {
+  final extension = p.extension(fileName).toLowerCase();
+  if (_documentKindsByExtension.containsKey(extension)) return false;
+  if (!isTextPreviewName(fileName)) return true;
+  final base = p.basename(fileName).toLowerCase();
+  if (extension.isNotEmpty ||
+      _dotfileTextNames.contains(base) ||
+      base.startsWith('.env.')) {
+    return false;
+  }
+  return !_looksLikeTextBytes(await readHead());
+}
+
 class _SniffResult {
   const _SniffResult(this.kind, {this.archive});
 
@@ -229,7 +251,16 @@ class _SniffResult {
   final Archive? archive;
 }
 
-DocumentPreview buildDocumentPreview(String fileName, Uint8List bytes) {
+/// Strings for the preview being built. Building is synchronous, so this is
+/// set once at the start of each [buildDocumentPreview].
+AppLocalizations _l10n = fallbackLocalizations();
+
+DocumentPreview buildDocumentPreview(
+  String fileName,
+  Uint8List bytes, {
+  AppLocalizations? l10n,
+}) {
+  _l10n = l10n ?? fallbackLocalizations();
   final extension = p.extension(fileName).toLowerCase();
   final originalBadge = _badgeFor(fileName, extension);
   final base = p.basename(fileName).toLowerCase();
@@ -243,16 +274,15 @@ DocumentPreview buildDocumentPreview(String fileName, Uint8List bytes) {
       if (sniffed.kind == 'encrypted') {
         return DocumentPreview(
           badge: originalBadge,
-          message: 'This document is password-protected',
-          detail: 'Remove the password to preview it.',
+          message: _l10n.previewPasswordTitle,
+          detail: _l10n.previewPasswordBody,
         );
       }
       if (extensionKind == null ||
           !_sameKindFamily(extensionKind, sniffed.kind)) {
         kind = sniffed.kind;
         badge = _badgeForKind(sniffed.kind);
-        sniffNotice =
-            'Detected ${_displayNameForKind(sniffed.kind)} from file contents.';
+        sniffNotice = _l10n.previewDetected(_displayNameForKind(sniffed.kind));
       } else {
         kind = extensionKind;
       }
@@ -282,13 +312,13 @@ DocumentPreview buildDocumentPreview(String fileName, Uint8List bytes) {
     return DocumentPreview(
       badge: originalBadge,
       message: error.message,
-      detail: 'The file is still safe in your vault.',
+      detail: _l10n.viewerFileStillSafeInVault,
     );
   } on Object {
     return DocumentPreview(
       badge: originalBadge,
-      message: 'Could not read this file.',
-      detail: 'The file is still safe in your vault.',
+      message: _l10n.viewerReadFileFailed,
+      detail: _l10n.viewerFileStillSafeInVault,
     );
   }
 }
@@ -317,11 +347,11 @@ DocumentPreview _extractByKind(
   Archive? archive,
 }) {
   if (_legacyKinds.contains(kind)) {
-    final result = readLegacyOffice(kind, bytes);
+    final result = readLegacyOffice(kind, bytes, l10n: _l10n);
     if (result.text == null) {
       return DocumentPreview(
         badge: badge,
-        message: result.message ?? 'No readable text was found.',
+        message: result.message ?? _l10n.previewNoText,
         detail: result.detail,
         notice: result.notice,
       );
@@ -751,21 +781,23 @@ DocumentPreview _extractText(
   if (text.trim().isEmpty) {
     return DocumentPreview(
       badge: badge,
-      message: 'This file is empty.',
+      message: _l10n.previewFileEmpty,
       detail: _formatSize(bytes.length),
     );
   }
   final isSvg = extension == '.svg';
   final monospace = isSvg || !_proseExtensions.contains(extension);
   final notices = <String>[
-    if (isSvg) 'Showing SVG source.',
+    if (isSvg) _l10n.previewSvgSource,
     if (truncated)
-      'Showing the first ${_formatSize(maxTextPreviewBytes)} of '
-          '${_formatSize(bytes.length)}.',
+      _l10n.previewFirstOf(
+        _formatSize(maxTextPreviewBytes),
+        _formatSize(bytes.length),
+      ),
   ];
   if (text.length > maxExtractedChars) {
     text = text.substring(0, maxExtractedChars);
-    notices.add('Preview truncated at $maxExtractedChars characters.');
+    notices.add(_l10n.previewTruncated(maxExtractedChars));
   }
   return DocumentPreview(
     badge: badge,
@@ -780,23 +812,24 @@ DocumentPreview _extractUnknown(
   String badge,
   Uint8List bytes,
 ) {
-  final type =
-      extension.isEmpty || extension == '.' ? 'File' : extension.toUpperCase();
+  final type = extension.isEmpty || extension == '.'
+      ? _l10n.commonFile
+      : extension.toUpperCase();
   final detail = '$type · ${_formatSize(bytes.length)}';
   if (bytes.isEmpty) {
     return DocumentPreview(
       badge: badge,
-      message: 'Preview not available for this format',
-      detail: '$detail · This file is empty.',
+      message: _l10n.previewUnavailable,
+      detail: '$detail · ${_l10n.previewFileEmpty}',
     );
   }
   return DocumentPreview(
     badge: badge,
-    message: 'Preview not available for this format',
+    message: _l10n.previewUnavailable,
     detail: detail,
     notice: bytes.length > maxHexPreviewBytes
-        ? 'Showing the first $maxHexPreviewBytes bytes as hex.'
-        : 'Hex preview of the file header.',
+        ? _l10n.previewHexFirst(maxHexPreviewBytes)
+        : _l10n.previewHexHeader,
     text: hexDump(bytes),
     monospace: true,
   );
@@ -828,18 +861,18 @@ String hexDump(Uint8List bytes, {int maxBytes = maxHexPreviewBytes}) {
 
 Archive _openArchive(Uint8List bytes) {
   if (bytes.length > maxArchiveBytes) {
-    throw const _PreviewFailure('This file is too large to preview.');
+    throw _PreviewFailure(_l10n.previewFileTooLarge);
   }
   final Archive archive;
   try {
     archive = ZipDecoder().decodeBytes(bytes, verify: true);
   } on Object {
-    throw const _PreviewFailure(
-      'Could not read this document. It may be damaged.',
+    throw _PreviewFailure(
+      _l10n.previewDamaged,
     );
   }
   if (archive.files.length > maxArchiveEntries) {
-    throw const _PreviewFailure('This file has too many parts to preview.');
+    throw _PreviewFailure(_l10n.previewTooManyParts);
   }
   return archive;
 }
@@ -875,8 +908,7 @@ class _BoundedOutputStream extends OutputStream {
   final int maxBytes;
   final OutputMemoryStream _inner;
 
-  Never _fail() =>
-      throw const _PreviewFailure('This document is too large to preview.');
+  Never _fail() => throw _PreviewFailure(_l10n.previewDocumentTooLarge);
 
   void _checkAdd(int count) {
     if (count < 0 || _inner.length + count > maxBytes) _fail();
@@ -947,7 +979,7 @@ class _BoundedOutputStream extends OutputStream {
 Uint8List _readEntry(ArchiveFile file, {int? maxBytes}) {
   final limit = maxBytes ?? maxArchiveEntryBytes;
   if (file.size > limit) {
-    throw const _PreviewFailure('This document is too large to preview.');
+    throw _PreviewFailure(_l10n.previewDocumentTooLarge);
   }
   final output = _BoundedOutputStream(limit);
   try {
@@ -955,13 +987,13 @@ Uint8List _readEntry(ArchiveFile file, {int? maxBytes}) {
   } on _PreviewFailure {
     rethrow;
   } on Object {
-    throw const _PreviewFailure(
-      'Could not read this document. It may be damaged.',
+    throw _PreviewFailure(
+      _l10n.previewDamaged,
     );
   }
   final data = output.getBytes();
   if (data.length > limit) {
-    throw const _PreviewFailure('This document is too large to preview.');
+    throw _PreviewFailure(_l10n.previewDocumentTooLarge);
   }
   return data;
 }
@@ -988,13 +1020,13 @@ DocumentPreview _finish(
   final text = sink.take();
   final notices = <String>[
     if (extraNotice != null) extraNotice,
-    if (sink.clipped) 'Preview truncated at $maxExtractedChars characters.',
+    if (sink.clipped) _l10n.previewTruncated(maxExtractedChars),
   ];
   final notice = notices.isEmpty ? null : notices.join(' ');
   if (text.isEmpty) {
     return DocumentPreview(
       badge: badge,
-      message: 'No readable text found.',
+      message: _l10n.previewNoText,
       detail: notice,
     );
   }
@@ -1012,8 +1044,8 @@ XmlDocument _parseXml(Uint8List bytes, {bool htmlEntities = false}) {
           htmlEntities ? const XmlDefaultEntityMapping.html5() : null,
     );
   } on Object {
-    throw const _PreviewFailure(
-      'Could not read this document. It may be damaged.',
+    throw _PreviewFailure(
+      _l10n.previewDamaged,
     );
   }
 }
@@ -1164,7 +1196,7 @@ DocumentPreview _extractDocx(
   final mainPath = _findMainPart(resolved, 'word/document.xml');
   final entry = mainPath == null ? null : _findEntry(resolved, mainPath);
   if (mainPath == null || entry == null) {
-    throw const _PreviewFailure('Could not read this Word document.');
+    throw _PreviewFailure(_l10n.previewReadWordFailed);
   }
   final document = _parseXml(_readEntry(entry));
   final body =
@@ -1308,7 +1340,7 @@ DocumentPreview _extractXlsx(
   final shared = _xlsxSharedStrings(resolved, workbookPath);
   final sheets = _xlsxSheetRefs(resolved, workbookPath);
   if (sheets.isEmpty) {
-    throw const _PreviewFailure('Could not read this spreadsheet.');
+    throw _PreviewFailure(_l10n.previewReadSpreadsheetFailed);
   }
   final sink = _TextSink();
   var omitted = false;
@@ -1350,7 +1382,7 @@ DocumentPreview _extractXlsx(
   return _finish(
     badge,
     sink,
-    extraNotice: omitted ? 'Some sheets, rows, or cells were omitted.' : null,
+    extraNotice: omitted ? _l10n.previewCellsOmitted : null,
   );
 }
 
@@ -1418,7 +1450,8 @@ List<_SheetRef> _xlsxSheetRefs(Archive archive, String? workbookPath) {
     try {
       final document = _parseXml(_readEntry(workbook));
       for (final sheet in _descendantsByLocal(document.rootElement, 'sheet')) {
-        final name = _attrLocal(sheet, 'name') ?? 'Sheet ${refs.length + 1}';
+        final name = _attrLocal(sheet, 'name') ??
+            _l10n.previewSheetName(refs.length + 1);
         final id = _relIdAttr(sheet) ?? _attrLocal(sheet, 'id');
         final rel = id == null ? null : rels[id];
         if (rel != null && _findEntry(archive, rel.target) != null) {
@@ -1461,7 +1494,7 @@ List<_SheetRef> _xlsxFallbackSheetRefs(Archive archive, String workbookPath) {
     ..sort((a, b) => a.$1.compareTo(b.$1));
   return [
     for (final candidate in ordered)
-      _SheetRef('Sheet ${candidate.$1}', candidate.$2),
+      _SheetRef(_l10n.previewSheetName(candidate.$1), candidate.$2),
   ];
 }
 
@@ -1548,7 +1581,7 @@ DocumentPreview _extractXlsb(
     }
   }
   if (candidates.isEmpty) {
-    throw const _PreviewFailure('Could not read this spreadsheet.');
+    throw _PreviewFailure(_l10n.previewReadSpreadsheetFailed);
   }
   candidates.sort(_naturalCompare);
   final sink = _TextSink();
@@ -1567,13 +1600,12 @@ DocumentPreview _extractXlsb(
     }
   }
   if (!found) {
-    throw const _PreviewFailure('Could not read this spreadsheet.');
+    throw _PreviewFailure(_l10n.previewReadSpreadsheetFailed);
   }
   return _finish(
     badge,
     sink,
-    extraNotice:
-        'Binary workbook text extraction. Some content may be missing.',
+    extraNotice: _l10n.previewBinaryWorkbook,
   );
 }
 
@@ -1588,7 +1620,7 @@ DocumentPreview _extractPptx(
   final presentationPath = _findMainPart(resolved, 'ppt/presentation.xml');
   final slides = _pptxSlidePaths(resolved, presentationPath);
   if (slides.isEmpty) {
-    throw const _PreviewFailure('Could not read this presentation.');
+    throw _PreviewFailure(_l10n.previewReadPresentationFailed);
   }
   final sink = _TextSink();
   var omitted = false;
@@ -1617,7 +1649,7 @@ DocumentPreview _extractPptx(
     }
   }
   final notices = <String>[
-    if (omitted) 'Only the first $maxSlides slides were extracted.',
+    if (omitted) _l10n.previewSlidesLimit(maxSlides),
     if (skipped > 0)
       '$skipped slide${skipped == 1 ? '' : 's'} could not be read.',
   ];
@@ -1796,7 +1828,7 @@ DocumentPreview _extractOdf(
     final resolved = archive ?? _openArchive(bytes);
     final entry = _findEntry(resolved, 'content.xml');
     if (entry == null) {
-      throw const _PreviewFailure('Could not read this document.');
+      throw _PreviewFailure(_l10n.previewReadDocumentFailed);
     }
     document = _parseXml(_readEntry(entry));
   }
@@ -1813,7 +1845,7 @@ DocumentPreview _extractOdf(
   return _finish(
     badge,
     sink,
-    extraNotice: state.omitted ? 'Some content was omitted.' : null,
+    extraNotice: state.omitted ? _l10n.previewContentOmitted : null,
   );
 }
 
@@ -2242,7 +2274,7 @@ DocumentPreview _extractEpub(
   final resolved = archive ?? _openArchive(bytes);
   final chapters = _epubChapterPaths(resolved);
   if (chapters.isEmpty) {
-    throw const _PreviewFailure('Could not read this book.');
+    throw _PreviewFailure(_l10n.previewReadBookFailed);
   }
   final sink = _TextSink();
   var omitted = false;
@@ -2269,9 +2301,7 @@ DocumentPreview _extractEpub(
   return _finish(
     badge,
     sink,
-    extraNotice: omitted
-        ? 'Only the first $maxEpubChapters sections were extracted.'
-        : null,
+    extraNotice: omitted ? _l10n.previewSectionsLimit(maxEpubChapters) : null,
   );
 }
 

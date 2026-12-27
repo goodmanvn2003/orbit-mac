@@ -8,8 +8,9 @@ import 'tokens.dart';
 /// Bundled Plus Jakarta Sans (static 400/500/600/700, OFL).
 const String orbitFontFamily = 'OrbitSans';
 
-/// Hindi and other scripts the bundled font lacks fall through to these.
-const List<String> orbitFontFallback = ['Noto Sans Devanagari', 'sans-serif'];
+/// Scripts the bundled font lacks, such as Chinese and Japanese, fall through
+/// to the system fonts.
+const List<String> orbitFontFallback = ['sans-serif'];
 
 /// Tabular figures for sizes, counts, clocks, and progress so digits do not
 /// jitter as values change.

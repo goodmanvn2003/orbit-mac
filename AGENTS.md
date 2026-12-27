@@ -25,7 +25,7 @@ right subsystem.
   tests and e2e in the same PR.
 - Destructive actions confirm first with `OrbitConfirmDialog`. Waiting actions
   show a busy state and ignore double taps.
-- New strings land in English, Spanish, and Hindi in the same PR, followed by
+- New strings land in English, Spanish, Vietnamese, Simplified and Traditional Chinese, and Japanese in the same PR, followed by
   `flutter gen-l10n`. Commit `app/lib/l10n/gen/` with the ARB files.
 - No secrets in git. No analytics, telemetry, or hosted backend without an ADR.
   Android backup stays off.
@@ -115,7 +115,7 @@ the same Dart SDK.
 | Restore or Telegram open | `docs/DATA_FORMAT.md`, ADR-002, ADR-007 | `vault_environment.dart`, `metadata_sync.dart`, `onboarding_screen.dart`, `main.dart` | `metadata_restore_test.dart`, `vault_discovery_test.dart`, `onboarding_test.dart` |
 | Database schema | `docs/DATA_FORMAT.md` | `app/lib/db/database.dart` | Migration tests plus `database_test.dart` |
 | Crypto, parts, or bundles | `SECURITY.md`, `THREAT_MODEL.md`, `docs/DATA_FORMAT.md` | `app/lib/core_crypto/`, `core_transfer/`, `part_envelope.dart` | The matching crypto, transfer, and bundle tests |
-| New UI string | `docs/AGENT_GUIDE.md` | `app/lib/l10n/app_en.arb`, `app_es.arb`, `app_hi.arb` | `l10n_test.dart` when placeholders change |
+| New UI string | `docs/AGENT_GUIDE.md` | every `app/lib/l10n/app_*.arb` | `l10n_test.dart` when placeholders change |
 | Settings, updates, sharing | relevant ADR or doc | `app/lib/settings/`, `updates/`, `sharing/`, `security/` | Matching feature test |
 | README, site, screenshots | `docs/RELEASE.md` | `README.md`, `docs/index.html`, `docs/img/` | Eyeball every refresh |
 

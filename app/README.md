@@ -37,7 +37,7 @@ in `Download/`. See `e2e/README.md`.
   persistent transfer queue, foreground service.
 - `lib/library/`, `lib/viewer/`, `lib/onboarding/`, `lib/settings/`: screens.
 - `lib/ui/`: tokens, theme, shared widgets, masonry grid, feedback widgets.
-- `lib/l10n/`: English, Spanish, and Hindi ARB sources plus generated code.
+- `lib/l10n/`: English, Spanish, Vietnamese, Simplified and Traditional Chinese, and Japanese ARB sources plus generated code.
 - `android/app/src/main/kotlin/com/sachind6/orbit/`: native bridges.
 
 Release signing requires `android/key.properties` and the release keystore.

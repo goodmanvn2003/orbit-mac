@@ -22,6 +22,7 @@ import 'archive_screen.dart';
 import 'archive_service.dart';
 import 'favorites_store.dart';
 import 'node_history_screen.dart';
+import 'save_copy_dialog.dart';
 
 final shareServiceProvider = Provider<ShareService>((ref) => ShareService());
 
@@ -527,7 +528,9 @@ Future<void> renameNodeWithDialog(
   } on VaultServiceException catch (error) {
     _toast(
       messenger,
-      error.message.isEmpty ? l10n.libraryRenameFailed : error.message,
+      error.message.isEmpty
+          ? l10n.libraryRenameFailed
+          : localizeMessage(l10n, error.message),
       bottomOffset: bottomOffset,
     );
   } on Object {
@@ -676,7 +679,9 @@ Future<bool> batchRenameNodes(
   } on VaultServiceException catch (error) {
     _toast(
       messenger,
-      error.message.isEmpty ? l10n.batchRenameFailed : error.message,
+      error.message.isEmpty
+          ? l10n.batchRenameFailed
+          : localizeMessage(l10n, error.message),
       bottomOffset: bottomOffset,
     );
   } on Object {
@@ -882,6 +887,7 @@ Future<bool> saveCopyNode(
   double bottomOffset = 0,
 }) async {
   final l10n = context.l10n;
+  final navigator = Navigator.of(context, rootNavigator: true);
   String? target;
   try {
     target = await FilePicker.platform.getDirectoryPath(
@@ -903,10 +909,13 @@ Future<bool> saveCopyNode(
       destination = File(p.join(target, '$stem ($suffix)$ext'));
       suffix++;
     }
-    await ref.read(vaultServiceProvider).exportNodeToFile(
-          row.id,
-          destination,
-        );
+    final saved = await exportWithProgress(
+      navigator,
+      ref.read(vaultServiceProvider),
+      row.id,
+      destination,
+    );
+    if (!saved) return false;
     _toast(
       messenger,
       l10n.librarySaved(p.basename(destination.path)),
@@ -916,7 +925,9 @@ Future<bool> saveCopyNode(
   } on VaultServiceException catch (error) {
     _toast(
       messenger,
-      error.message.isEmpty ? l10n.librarySaveFailed : error.message,
+      error.message.isEmpty
+          ? l10n.librarySaveFailed
+          : localizeMessage(l10n, error.message),
       bottomOffset: bottomOffset,
     );
   } on Object {
@@ -1042,7 +1053,9 @@ Future<void> _undoRestore(
   } on VaultServiceException catch (error) {
     _toast(
       messenger,
-      error.message.isEmpty ? l10n.libraryRestoreFailed : error.message,
+      error.message.isEmpty
+          ? l10n.libraryRestoreFailed
+          : localizeMessage(l10n, error.message),
     );
   } on Object {
     _toast(messenger, l10n.libraryRestoreFailed);
@@ -1412,7 +1425,9 @@ class _NewFolderDialogState extends State<_NewFolderDialog> {
       final fallback = context.l10n.libraryFolderCreateFailed;
       setState(() {
         _busy = false;
-        _error = error.message.isEmpty ? fallback : error.message;
+        _error = error.message.isEmpty
+            ? fallback
+            : localizeMessage(context.l10n, error.message);
       });
     } on Object {
       if (!mounted) return;
@@ -1489,7 +1504,9 @@ Future<bool> compressNodes(
   } on VaultServiceException catch (error) {
     _toast(
       messenger,
-      error.message.isEmpty ? l10n.compressFailed : error.message,
+      error.message.isEmpty
+          ? l10n.compressFailed
+          : localizeMessage(l10n, error.message),
       bottomOffset: bottomOffset,
     );
   } on Object {

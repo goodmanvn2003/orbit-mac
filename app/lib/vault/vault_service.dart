@@ -110,6 +110,32 @@ class MediaStreamHandle {
   Future<void> stop() => _stop();
 }
 
+/// Thrown by [VaultService.exportNodeToFile] when the user cancels.
+class ExportCancelledException implements Exception {
+  const ExportCancelledException();
+}
+
+/// Stops one export, even while it waits on a slow download.
+class ExportCancellation {
+  final Completer<void> _cancelled = Completer<void>();
+
+  void cancel() {
+    if (!_cancelled.isCompleted) _cancelled.complete();
+  }
+
+  /// Completes with [work], or throws as soon as [cancel] is called.
+  Future<T> guard<T>(Future<T> work) {
+    if (_cancelled.isCompleted) {
+      work.ignore();
+      throw const ExportCancelledException();
+    }
+    return Future.any([
+      work,
+      _cancelled.future.then<T>((_) => throw const ExportCancelledException()),
+    ]);
+  }
+}
+
 class VaultServiceException implements Exception {
   const VaultServiceException(this.message);
 
@@ -2169,6 +2195,43 @@ class VaultService {
     }
   }
 
+  /// Size of the current version, known without downloading it.
+  Future<int?> fileSize(String nodeId) async =>
+      (await _currentVersion(nodeId))?.version.size;
+
+  /// Decrypts only the first block, so a large file stays remote.
+  Future<Uint8List> readFileHead(String nodeId) async {
+    final entry = await _currentVersion(nodeId);
+    if (entry == null) {
+      throw const VaultServiceException('This file has no stored content.');
+    }
+    final version = entry.version;
+    if (version.size == 0) return Uint8List(0);
+    final bundled = await _bundledSourceFor(version);
+    if (bundled != null) {
+      return bundled.readPlaintextRange(
+        0,
+        version.size < importBlockSize ? version.size : importBlockSize,
+      );
+    }
+    final fileKey = unwrapFileKey(_session.filewrapKey, version.wrappedFileKey);
+    final BlockSource source = _isPendingUploadParts(entry.parts)
+        ? _localSourceFor(entry, fileKey, cacheBlocks: 1)
+        : GatewayBlockSource(
+            parts: entry.parts,
+            version: version,
+            fileKey: fileKey,
+            gateway: _gateway,
+            cacheBlocks: 1,
+          );
+    return decryptBlock(
+      fileKey,
+      0,
+      version.totalBlocks,
+      await source.readCipherBlock(0),
+    );
+  }
+
   Future<Uint8List> readFileBytes(String nodeId) async {
     final entry = await _currentVersion(nodeId);
     if (entry == null) {
@@ -2433,7 +2496,13 @@ class VaultService {
 
   /// Streams one decrypted file block by block into [destination]. Any
   /// existing destination is replaced only after all blocks authenticate.
-  Future<void> exportNodeToFile(String nodeId, File destination) async {
+  /// Cancelling throws [ExportCancelledException] and removes the partial file.
+  Future<void> exportNodeToFile(
+    String nodeId,
+    File destination, {
+    void Function(int done, int total)? onProgress,
+    ExportCancellation? cancellation,
+  }) async {
     final entry = await _currentVersion(nodeId);
     if (entry == null) {
       throw const VaultServiceException('This file has no stored content.');
@@ -2448,7 +2517,12 @@ class VaultService {
     IOSink? sink;
     try {
       sink = temp.openWrite();
-      await _writeVersionPlaintext(entry, sink);
+      await _writeVersionPlaintext(
+        entry,
+        sink,
+        onProgress: onProgress,
+        cancellation: cancellation,
+      );
       await sink.flush();
       await sink.close();
       sink = null;
@@ -2473,9 +2547,19 @@ class VaultService {
 
   Future<void> _writeVersionPlaintext(
     VersionWithParts entry,
-    IOSink sink,
-  ) async {
-    final bundled = await _bundledSourceFor(entry.version);
+    IOSink sink, {
+    void Function(int done, int total)? onProgress,
+    ExportCancellation? cancellation,
+  }) async {
+    Future<T> guard<T>(Future<T> work) => cancellation?.guard(work) ?? work;
+    var written = 0;
+    void report(int bytes) {
+      written += bytes;
+      onProgress?.call(written, entry.version.size);
+    }
+
+    report(0);
+    final bundled = await guard(_bundledSourceFor(entry.version));
     if (bundled != null) {
       final total = entry.version.size;
       final chunkSize = entry.version.blockSize > 0
@@ -2485,12 +2569,13 @@ class VaultService {
       while (offset < total) {
         final remaining = total - offset;
         final take = remaining < chunkSize ? remaining : chunkSize;
-        final chunk = await bundled.readPlaintextRange(offset, take);
+        final chunk = await guard(bundled.readPlaintextRange(offset, take));
         if (chunk.length != take) {
           throw StateError('short plaintext read for ${entry.version.id}');
         }
         sink.add(chunk);
         await sink.flush();
+        report(chunk.length);
         offset += take;
       }
       return;
@@ -2509,7 +2594,7 @@ class VaultService {
             cacheBlocks: 1,
           );
     for (var index = 0; index < entry.version.totalBlocks; index++) {
-      final cipher = await source.readCipherBlock(index);
+      final cipher = await guard(source.readCipherBlock(index));
       final plain = decryptBlock(
         fileKey,
         index,
@@ -2518,6 +2603,7 @@ class VaultService {
       );
       sink.add(plain);
       await sink.flush();
+      report(plain.length);
     }
   }
 

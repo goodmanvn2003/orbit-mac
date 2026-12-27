@@ -189,9 +189,19 @@ String weekdayShort(AppLocalizations l10n, int weekday) => switch (weekday) {
 String formatTimelineDate(int millis, {AppLocalizations? l10n}) {
   final strings = l10n ?? fallbackLocalizations();
   final date = DateTime.fromMillisecondsSinceEpoch(millis);
-  return '${weekdayShort(strings, date.weekday)}, ${date.day} '
-      '${monthShort(strings, date.month)}';
+  return strings.dateDayMonth(
+    weekdayShort(strings, date.weekday),
+    date.day,
+    monthShort(strings, date.month),
+  );
 }
+
+String _shortDate(AppLocalizations strings, DateTime date) =>
+    strings.dateDayMonthYear(
+      date.day,
+      monthShort(strings, date.month),
+      date.year,
+    );
 
 DateTime _dayOf(DateTime time) => DateTime(time.year, time.month, time.day);
 
@@ -204,7 +214,7 @@ String relativeDate(int millis, {DateTime? now, AppLocalizations? l10n}) {
   if (days <= 0) return strings.categoryToday;
   if (days == 1) return strings.categoryYesterday;
   if (days < 7) return strings.daysAgo(days);
-  return '${date.day} ${monthShort(strings, date.month)} ${date.year}';
+  return _shortDate(strings, date);
 }
 
 /// Time of day for labels that already sit under a day heading.
@@ -218,8 +228,7 @@ String formatFullDate(int millis, {AppLocalizations? l10n}) {
   final strings = l10n ?? fallbackLocalizations();
   final time = DateTime.fromMillisecondsSinceEpoch(millis);
   final minute = time.minute.toString().padLeft(2, '0');
-  return '${time.day} ${monthShort(strings, time.month)} ${time.year}, '
-      '${time.hour}:$minute';
+  return '${_shortDate(strings, time)}, ${time.hour}:$minute';
 }
 
 String formatCheckedAt(

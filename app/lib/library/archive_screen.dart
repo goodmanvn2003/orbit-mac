@@ -318,7 +318,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
           Padding(
             padding: const EdgeInsets.only(top: OrbitSpacing.one),
             child: Text(
-              error,
+              localizeMessage(l10n, error),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: OrbitColors.danger,
               ),
@@ -494,9 +494,11 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
 
 String _describeError(Object error, AppLocalizations l10n) {
   if (error is FormatException && error.message.isNotEmpty) {
-    return error.message;
+    return localizeMessage(l10n, error.message);
   }
-  if (error is VaultServiceException) return error.message;
+  if (error is VaultServiceException) {
+    return localizeMessage(l10n, error.message);
+  }
   return l10n.archiveReadFailed;
 }
 
@@ -509,7 +511,7 @@ String _extractSummary(ArchiveExtractResult result, AppLocalizations l10n) {
     buffer.write(' ${l10n.archiveSkippedSummary(entries)}');
   }
   if (result.errors.isNotEmpty) {
-    buffer.write(' ${result.errors.first}');
+    buffer.write(' ${localizeMessage(l10n, result.errors.first)}');
     if (result.errors.length > 1) {
       buffer.write(l10n.archiveMoreErrorsInline(result.errors.length - 1));
     }

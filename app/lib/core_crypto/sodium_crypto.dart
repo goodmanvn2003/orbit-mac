@@ -1,7 +1,7 @@
 import 'dart:ffi';
 import 'dart:typed_data';
 
-import 'sodium_library.dart';
+import '../core_models/native_library.dart';
 import '../core_models/models.dart';
 import 'block_cipher.dart';
 

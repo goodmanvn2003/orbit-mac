@@ -1,13 +1,13 @@
 import 'dart:typed_data';
 
+import '../l10n/l10n.dart';
+
 const int maxLegacyChars = 200000;
 const int maxLegacySlides = 200;
 const int maxLegacyStreamBytes = 64 * 1024 * 1024;
 
-const String legacyParsedNotice =
-    'Legacy format. Showing extracted text. Formatting and media may be missing.';
-const String legacyRecoveredNotice =
-    'Legacy format. Showing recovered text. Formatting and some content may be missing.';
+/// Strings for the file being read; set at the start of [readLegacyOffice].
+AppLocalizations _l10n = fallbackLocalizations();
 
 const List<int> _cp1252High = [
   0x20AC,
@@ -98,15 +98,20 @@ String? sniffCompoundFileFormat(Uint8List bytes) {
   }
 }
 
-LegacyOfficeResult readLegacyOffice(String extensionOrKind, Uint8List bytes) {
+LegacyOfficeResult readLegacyOffice(
+  String extensionOrKind,
+  Uint8List bytes, {
+  AppLocalizations? l10n,
+}) {
+  _l10n = l10n ?? fallbackLocalizations();
   final hint = _legacyHint(extensionOrKind);
   if (hasCompoundFileSignature(bytes)) {
     try {
       final cfb = _CompoundFile.parse(bytes);
       if (cfb.encrypted) {
-        return const LegacyOfficeResult(
-          message: 'This document is password-protected',
-          detail: 'Remove the password to preview it.',
+        return LegacyOfficeResult(
+          message: _l10n.previewPasswordTitle,
+          detail: _l10n.previewPasswordBody,
           format: 'encrypted',
         );
       }
@@ -141,14 +146,14 @@ LegacyOfficeResult _fallbackLegacy(Uint8List bytes, String hint) {
   final lines = _recoverTextRuns(bytes);
   if (lines.isEmpty) {
     return LegacyOfficeResult(
-      message: 'No readable text was found in this legacy file.',
-      detail: 'Legacy formats can only be partially previewed.',
+      message: _l10n.previewNoTextLegacy,
+      detail: _l10n.previewLegacyPartial,
       format: hint,
     );
   }
   return _resultFromText(
     lines.join('\n'),
-    notice: legacyRecoveredNotice,
+    notice: _l10n.previewLegacyRecovered,
     format: hint,
   );
 }
@@ -160,7 +165,7 @@ LegacyOfficeResult _resultFromText(
 }) {
   final capped = _capLegacyText(text);
   final fullNotice = capped.truncated
-      ? '$notice Preview truncated at $maxLegacyChars characters.'
+      ? '$notice ${_l10n.previewTruncated(maxLegacyChars)}'
       : notice;
   return LegacyOfficeResult(
     text: capped.text,
@@ -187,17 +192,16 @@ LegacyOfficeResult _extractLegacyPpt(_CompoundFile cfb, Uint8List raw) {
     final parsed = _parsePptStream(stream);
     final slides = _selectPptSlides(parsed);
     if (slides.isEmpty) {
-      return const LegacyOfficeResult(
-        message: 'No readable text was found in this presentation.',
-        detail: 'Legacy formats can only be partially previewed.',
+      return LegacyOfficeResult(
+        message: _l10n.previewNoTextPresentation,
+        detail: _l10n.previewLegacyPartial,
         format: 'ppt',
       );
     }
     final formatted = _formatPptSlides(slides);
     final notices = <String>[
-      legacyParsedNotice,
-      if (parsed.omitted)
-        'Only the first $maxLegacySlides slides were extracted.',
+      _l10n.previewLegacyParsed,
+      if (parsed.omitted) _l10n.previewSlidesLimit(maxLegacySlides),
     ];
     return _resultFromText(
       formatted,
@@ -209,7 +213,7 @@ LegacyOfficeResult _extractLegacyPpt(_CompoundFile cfb, Uint8List raw) {
     if (lines.isNotEmpty) {
       return _resultFromText(
         lines.join('\n'),
-        notice: legacyRecoveredNotice,
+        notice: _l10n.previewLegacyRecovered,
         format: 'ppt',
       );
     }
@@ -230,21 +234,21 @@ LegacyOfficeResult _extractLegacyDoc(_CompoundFile cfb, Uint8List raw) {
   if (pieceLines != null && pieceLines.isNotEmpty) {
     return _resultFromText(
       pieceLines.join('\n'),
-      notice: legacyParsedNotice,
+      notice: _l10n.previewLegacyParsed,
       format: 'doc',
     );
   }
   final lines = _recoverTextRuns(wordDoc);
   if (lines.isEmpty) {
-    return const LegacyOfficeResult(
-      message: 'No readable text was found in this legacy file.',
-      detail: 'Legacy formats can only be partially previewed.',
+    return LegacyOfficeResult(
+      message: _l10n.previewNoTextLegacy,
+      detail: _l10n.previewLegacyPartial,
       format: 'doc',
     );
   }
   return _resultFromText(
     lines.join('\n'),
-    notice: legacyRecoveredNotice,
+    notice: _l10n.previewLegacyRecovered,
     format: 'doc',
   );
 }
@@ -255,15 +259,15 @@ LegacyOfficeResult _extractLegacyXls(_CompoundFile cfb, Uint8List raw) {
   final stream = cfb.readStream(entry);
   final lines = _recoverTextRuns(stream);
   if (lines.isEmpty) {
-    return const LegacyOfficeResult(
-      message: 'No readable text was found in this legacy file.',
-      detail: 'Legacy formats can only be partially previewed.',
+    return LegacyOfficeResult(
+      message: _l10n.previewNoTextLegacy,
+      detail: _l10n.previewLegacyPartial,
       format: 'xls',
     );
   }
   return _resultFromText(
     lines.join('\n'),
-    notice: legacyParsedNotice,
+    notice: _l10n.previewLegacyParsed,
     format: 'xls',
   );
 }

@@ -362,7 +362,7 @@ class _OcrSheetState extends ConsumerState<OcrSheet> {
               const SizedBox(width: OrbitSpacing.three),
               Expanded(
                 child: Text(
-                  l10n.ocrNotice,
+                  l10n.ocrNotice(deviceKind),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: OrbitColors.textSecondary,
                     height: 1.4,
@@ -385,7 +385,7 @@ class _OcrSheetState extends ConsumerState<OcrSheet> {
         if (failure != null) _failureStatus(l10n, theme, failure),
         if (_saveFailed) ...[
           Text(
-            l10n.ocrSaveFailed,
+            l10n.ocrSaveFailed(deviceKind),
             key: const ValueKey('ocr-save-failed'),
             style: theme.textTheme.bodySmall?.copyWith(
               color: OrbitColors.danger,
@@ -600,7 +600,7 @@ class _OcrSheetState extends ConsumerState<OcrSheet> {
                   if (_saved) ...[
                     const SizedBox(height: OrbitSpacing.two),
                     Text(
-                      l10n.ocrSaved,
+                      l10n.ocrSaved(deviceKind),
                       key: const ValueKey('ocr-saved'),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(

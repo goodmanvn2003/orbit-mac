@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orbit/l10n/l10n.dart';
 import 'package:orbit/viewer/media_tracks.dart';
 import 'package:orbit/viewer/orbit_player.dart';
 
@@ -272,7 +273,8 @@ void main() {
     expect(calls.last.method, 'getTracks');
     expect(tracks.audioTracks, hasLength(2));
     expect(tracks.audioTracks.first.label, 'English');
-    expect(tracks.audioTracks.first.displayName, 'English');
+    expect(tracks.audioTracks.first.displayName(fallbackLocalizations()),
+        'English');
     expect(tracks.audioTracks[1].language, 'es');
     expect(tracks.subtitleTracks, hasLength(1));
     expect(
@@ -395,7 +397,8 @@ void main() {
     expect(state.cues, <String>['Hello']);
     expect(state.audioTracks, hasLength(2));
     expect(state.subtitleTracks, hasLength(1));
-    expect(state.audioTracks.first.displayName, 'English');
+    expect(state.audioTracks.first.displayName(fallbackLocalizations()),
+        'English');
     expect(state.selectedAudio,
         const MediaTrackSelection(groupIndex: 2, trackIndex: 0));
     expect(state.selectedText,

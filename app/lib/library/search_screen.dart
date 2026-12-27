@@ -816,7 +816,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
               key: const ValueKey('search-empty'),
               glyph: OrbitGlyph.search,
               title: l10n.searchEmptyTitle,
-              body: l10n.searchEmptyBody,
+              body: l10n.searchEmptyBody(deviceKind),
             ),
           ),
         ],

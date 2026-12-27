@@ -1797,7 +1797,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             key: const ValueKey('library-summary-error'),
             glyph: OrbitGlyph.alert,
             title: l10n.libraryLoadFailed,
-            body: l10n.categoryLoadFailedBody,
+            body: l10n.categoryLoadFailedBody(deviceKind),
             primaryLabel: l10n.actionRetry,
             primaryKey: const ValueKey('library-summary-retry'),
             onPrimary: () => _loadSummary(retry: true),
@@ -2438,7 +2438,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             child: OrbitEmptyState(
               glyph: OrbitGlyph.folder,
               title: l10n.libraryEmptyTitle,
-              body: l10n.libraryEmptyBody,
+              body: l10n.libraryEmptyBody(deviceKind),
               secondaryLabel: l10n.libraryNewFolder,
               onSecondary: _newFolder,
             ),
@@ -3818,7 +3818,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             : l10n.libraryAddedSomeFiles(added, total);
     final combined = firstFailure == null
         ? message
-        : '$message ${firstFailure.isEmpty ? l10n.shareAddFailed : firstFailure}';
+        : '$message ${firstFailure.isEmpty ? l10n.shareAddFailed : localizeMessage(l10n, firstFailure)}';
     _toast(
       combined,
       actionLabel: l10n.actionView,

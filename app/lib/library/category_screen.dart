@@ -1243,7 +1243,7 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
                 onJumpToMonth: (bucket) => unawaited(_jumpToMonth(bucket)),
                 topOffset: pinnedExtent + timelineDateHeaderExtent(context),
                 labelFor: (date) =>
-                    '${monthShort(l10n, date.month)} ${date.year}',
+                    l10n.dateMonthYear(monthShort(l10n, date.month), date.year),
                 child: NotificationListener<UserScrollNotification>(
                   onNotification: (notification) {
                     if (notification.direction != ScrollDirection.idle &&
@@ -1781,7 +1781,7 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
             glyph: OrbitGlyph.alert,
             iconColor: OrbitColors.danger,
             title: l10n.categoryLoadFailedTitle,
-            body: l10n.categoryLoadFailedBody,
+            body: l10n.categoryLoadFailedBody(deviceKind),
             primaryLabel: l10n.actionTryAgain,
             onPrimary: () {
               setState(() {

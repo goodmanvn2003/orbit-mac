@@ -268,10 +268,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   slivers: [
                     SliverPadding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: OrbitSpacing.five,
-                        vertical: OrbitSpacing.five,
-                      ),
+                      padding: orbitOnboardingPadding(constraints.maxWidth),
                       sliver: SliverFillRemaining(
                         hasScrollBody: false,
                         child: Align(
@@ -282,7 +279,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 0.0,
                                 constraints.maxHeight - OrbitSpacing.five * 2,
                               ),
-                              maxWidth: 520,
                             ),
                             child: AnimatedSwitcher(
                               duration: OrbitMotion.duration(

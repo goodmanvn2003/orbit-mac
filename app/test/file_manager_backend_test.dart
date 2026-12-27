@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -9,6 +10,7 @@ import 'package:orbit/core_transfer/transfer.dart';
 import 'package:orbit/db/database.dart';
 import 'package:orbit/library/favorites_store.dart';
 import 'package:orbit/library/search_history_store.dart';
+import 'package:orbit/telegram_gateway/gateway.dart';
 import 'package:orbit/telegram_gateway/local_gateway.dart';
 import 'package:orbit/vault/local_metadata_gateway.dart';
 import 'package:orbit/vault/playback_store.dart';
@@ -86,6 +88,20 @@ Future<_Harness> _harness() async {
       vaultRoot: dataDirectory,
     ),
   );
+}
+
+/// A download that never answers, like a dropped connection.
+class _StalledGateway implements TelegramGateway {
+  final Completer<void> started = Completer<void>();
+
+  @override
+  Future<Uint8List> downloadRange(String remoteFileId, int offset, int limit) {
+    if (!started.isCompleted) started.complete();
+    return Completer<Uint8List>().future;
+  }
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Uint8List _pattern(int length, [int seed = 1]) => Uint8List.fromList(
@@ -669,6 +685,88 @@ void main() {
     expect(group.files.map((file) => file.row.id).toSet(), {a, b});
     expect(group.wastedBytes, 120);
     expect(await harness.db.storageSummary().then((s) => s.trashBytes), 100);
+  });
+
+  test('export reports progress and cancelling leaves no partial file',
+      () async {
+    final harness = await _harness();
+    final bytes = _pattern(600 * 1024 + 100, 8);
+    final id = await harness.service.importFile(null, 'movie.bin', bytes);
+    final out = Directory(p.join(harness.root.path, 'out'))..createSync();
+    final file = File(p.join(out.path, 'movie.bin'));
+
+    final seen = <int>[];
+    await harness.service.exportNodeToFile(
+      id,
+      file,
+      onProgress: (done, total) {
+        expect(total, bytes.length);
+        seen.add(done);
+      },
+    );
+    expect(seen.first, 0);
+    expect(seen.length, greaterThan(2));
+    expect(seen, orderedEquals([...seen]..sort()));
+    expect(seen.last, bytes.length);
+
+    file.writeAsStringSync('keep me');
+    final cancellation = ExportCancellation();
+    await expectLater(
+      harness.service.exportNodeToFile(
+        id,
+        file,
+        cancellation: cancellation,
+        onProgress: (done, _) {
+          if (done > 0) cancellation.cancel();
+        },
+      ),
+      throwsA(isA<ExportCancelledException>()),
+    );
+    expect(out.listSync().map((e) => p.basename(e.path)), ['movie.bin']);
+    expect(file.readAsStringSync(), 'keep me');
+  });
+
+  test('size and first block are read without the whole file', () async {
+    final harness = await _harness();
+    final service = harness.service;
+    final bytes = _pattern(600 * 1024 + 100, 8);
+    final big = await service.importFile(null, 'movie.bin', bytes);
+    expect(await service.fileSize(big), bytes.length);
+    expect(
+      await service.readFileHead(big),
+      Uint8List.sublistView(bytes, 0, importBlockSize),
+    );
+    final small = await service.importFile(null, 'a', utf8.encode('hello'));
+    expect(await service.readFileHead(small), utf8.encode('hello'));
+    final empty = await service.importFile(null, 'empty', Uint8List(0));
+    expect(await service.readFileHead(empty), isEmpty);
+  });
+
+  test('cancelling does not wait for a stalled download', () async {
+    final harness = await _harness();
+    final id = await harness.service.importFile(null, 'a.bin', _pattern(5000));
+    final gateway = _StalledGateway();
+    final service = VaultService(
+      db: harness.db,
+      gateway: gateway,
+      metadataGateway: harness.metadataGateway,
+      session: harness.session,
+      clockFactory: harness.clock,
+      appDirectory: harness.appDirectory,
+    );
+    final out = Directory(p.join(harness.root.path, 'out'))..createSync();
+    final cancellation = ExportCancellation();
+    final export = service.exportNodeToFile(
+      id,
+      File(p.join(out.path, 'a.bin')),
+      cancellation: cancellation,
+    );
+    unawaited(gateway.started.future.then((_) => cancellation.cancel()));
+    await expectLater(
+      export.timeout(const Duration(seconds: 5)),
+      throwsA(isA<ExportCancelledException>()),
+    );
+    expect(out.listSync(), isEmpty);
   });
 
   test('streaming export and temp names stay byte exact and sanitized',

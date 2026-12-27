@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import '../core_models/models.dart';
 import '../db/database.dart';
+import '../l10n/l10n.dart';
 import '../ui/format.dart';
 import 'transfer_queue.dart';
 
@@ -180,12 +181,13 @@ String formatTransferSpeed(double bytesPerSecond) {
   return '${formatBytes(bytesPerSecond.round())}/s';
 }
 
-String formatTransferEta(int seconds) {
-  if (seconds < 60) return '${seconds}s';
+String formatTransferEta(int seconds, {AppLocalizations? l10n}) {
+  final strings = l10n ?? fallbackLocalizations();
+  if (seconds < 60) return strings.durationSeconds(seconds);
   final minutes = seconds ~/ 60;
   final remSeconds = seconds % 60;
-  if (minutes < 60) return '${minutes}m ${remSeconds}s';
+  if (minutes < 60) return strings.durationMinutes(minutes, remSeconds);
   final hours = minutes ~/ 60;
   final remMinutes = minutes % 60;
-  return '${hours}h ${remMinutes}m';
+  return strings.durationHours(hours, remMinutes);
 }

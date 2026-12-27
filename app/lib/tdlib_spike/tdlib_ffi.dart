@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 
+import '../core_models/native_library.dart';
+
 typedef _CreateNative = Pointer<Void> Function();
 typedef _Create = Pointer<Void> Function();
 
@@ -30,8 +32,8 @@ typedef _Memchr = Pointer<Void> Function(Pointer<Void>, int, int);
 ///
 /// The five exports are declared in `td/telegram/td_json_client.h`.
 class TdJsonClient {
-  TdJsonClient({String libraryPath = 'libtdjson.so'}) {
-    final library = DynamicLibrary.open(libraryPath);
+  TdJsonClient({String? libraryPath}) {
+    final library = DynamicLibrary.open(libraryPath ?? tdjsonLibraryPath);
     final libc = DynamicLibrary.process();
     _create = library.lookupFunction<_CreateNative, _Create>(
       'td_json_client_create',

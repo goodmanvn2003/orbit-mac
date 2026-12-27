@@ -8,7 +8,7 @@ Spacing follows a 4-point grid: `space1=4, space2=8, space3=12, space4=16, space
 
 Radii (`OrbitRadii`): `small=12`, `tile=12`, `gridTile=10`, `medium=18`, `large=26`, `dialog=28`, `xl=28`, `sheet=28`, `toast=16`, `nav=32`, `full=999`. Calm grouped cards (`CleanGroupCard`, `CleanSliverCard`, `CleanSliverList`) use `CleanMetrics.cardRadius=24`.
 
-Typography (`OrbitSans`): Bundled static **Plus Jakarta Sans** (`400`, `500`, `600`, `700`, OFL) in `app/assets/fonts/` with `Noto Sans Devanagari` / `sans-serif` fallback for Hindi. `displayMedium=36`, `displaySmall=30`, `headlineMedium=24`, `headlineSmall=21`, `titleLarge=19`, `titleMedium=16`, `titleSmall=14.5`, `bodyLarge=16`, `bodyMedium=14.5`, `bodySmall=13`, `labelLarge=14.5`, `labelMedium=13`, `labelSmall=12` (uppercase section labels only). Sizes, counts, clocks, percentages, speeds, and ETAs use `orbitTabularStyle` (`FontFeature.tabularFigures()`). Dynamic text scaling is supported to 200 percent.
+Typography (`OrbitSans`): Bundled static **Plus Jakarta Sans** (`400`, `500`, `600`, `700`, OFL) in `app/assets/fonts/` with a `sans-serif` system fallback for Chinese and Japanese. `displayMedium=36`, `displaySmall=30`, `headlineMedium=24`, `headlineSmall=21`, `titleLarge=19`, `titleMedium=16`, `titleSmall=14.5`, `bodyLarge=16`, `bodyMedium=14.5`, `bodySmall=13`, `labelLarge=14.5`, `labelMedium=13`, `labelSmall=12` (uppercase section labels only). Sizes, counts, clocks, percentages, speeds, and ETAs use `orbitTabularStyle` (`FontFeature.tabularFigures()`). Dynamic text scaling is supported to 200 percent.
 
 Color light (default Orbit blue fallback):
 - Canvas `background` / `settingsBackground`: `#F3F5F9`

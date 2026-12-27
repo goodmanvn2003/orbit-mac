@@ -143,6 +143,20 @@ SQLCipher tests skipped, and large imports leave the UI responsive.
 
 ## Phase 3: Telegram
 
+**Results so far:**
+
+- TDLib 1.8.72 builds for Apple silicon with `tool/build_tdlib_macos.sh`, and
+  starts, answers, and closes inside the app.
+- The app finds it by platform and uses the background session on macOS.
+- Users enter their own Telegram API credentials on the sign-in screen.
+- Checked by hand: sign-in, upload, and a restore on a clean install. A 1 GB file
+  came back from Telegram with an identical SHA-256.
+- **Save a copy** shows progress and can be cancelled.
+- Binary files over 10 MB show a notice instead of downloading for a preview.
+- Still to check: moving a vault between Android and Mac. No Intel build yet.
+
+**Scope:**
+
 - Build TDLib for macOS at the commit pinned in
   [`TDLIB_FFI_SPIKE.md`](app/docs/TDLIB_FFI_SPIKE.md), then bundle and sign it.
 - Load it by platform. `libtdjson.so` is hardcoded in
@@ -235,7 +249,7 @@ asks whether to keep or delete the Telegram copy.
 - Account limits still apply. See
   [Telegram constraints](docs/TELEGRAM_CONSTRAINTS.md) and
   [ADR-005](docs/adr/ADR-005-telegram-terms-risk.md).
-- New text is needed in English, Spanish, and Hindi.
+- New text is needed in English, Spanish, Vietnamese, Simplified and Traditional Chinese, and Japanese.
 
 **Done when:**
 
@@ -538,7 +552,7 @@ the encrypted database.
   still applies on Android, so record the exception there.
 - Check light and dark themes, reduced motion, VoiceOver, 200 percent text, and
   using the app with only a keyboard.
-- New text is needed in English, Spanish, and Hindi.
+- New text is needed in English, Spanish, Vietnamese, Simplified and Traditional Chinese, and Japanese.
 
 Optional later work: Touch ID for app lock, Apple's Vision framework for OCR, and
 sharing to other apps.
