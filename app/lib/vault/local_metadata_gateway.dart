@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import '../core_models/background_work.dart';
 import 'metadata_sync.dart';
 
 const String _metadataDirectoryName = 'metadata';
@@ -21,7 +22,7 @@ class LocalMetadataGateway implements MetadataGateway, MutableMetadataGateway {
 
   @override
   Future<void> postMessage(List<int> bytes) async {
-    if (Platform.isAndroid) {
+    if (runsWorkInBackground) {
       await _postMessageAsync(bytes);
       return;
     }
@@ -61,7 +62,7 @@ class LocalMetadataGateway implements MetadataGateway, MutableMetadataGateway {
 
   @override
   Future<List<StoredMetadataMessage>> loadStoredMessages() async {
-    if (Platform.isAndroid) {
+    if (runsWorkInBackground) {
       if (!await _directory.exists()) return [];
       final names = <String>[];
       await for (final entity in _directory.list()) {
@@ -96,7 +97,7 @@ class LocalMetadataGateway implements MetadataGateway, MutableMetadataGateway {
       for (final id in ids) {
         if (p.basename(id) != id || _sequenceOf(id) == null) continue;
         final file = File(p.join(_directory.path, id));
-        if (Platform.isAndroid) {
+        if (runsWorkInBackground) {
           try {
             await file.delete();
             deleted = true;

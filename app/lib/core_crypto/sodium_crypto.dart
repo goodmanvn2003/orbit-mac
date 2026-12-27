@@ -1,6 +1,7 @@
 import 'dart:ffi';
 import 'dart:typed_data';
 
+import 'sodium_library.dart';
 import '../core_models/models.dart';
 import 'block_cipher.dart';
 
@@ -207,8 +208,8 @@ final Finalizer<_SodiumArena> _arenaFinalizer =
 /// copies its inputs in and its result out, so callers keep owning Dart
 /// lists and no native memory escapes the call.
 class SodiumCrypto implements BlockCipher {
-  SodiumCrypto({String libraryPath = 'libsodium.so'}) {
-    final library = DynamicLibrary.open(libraryPath);
+  SodiumCrypto({String? libraryPath}) {
+    final library = DynamicLibrary.open(libraryPath ?? sodiumLibraryPath);
     _init = library.lookupFunction<_SodiumInitNative, _SodiumInit>(
       'sodium_init',
     );

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit/ui/components.dart';
@@ -101,5 +103,7 @@ void main() {
       find.byType(DesignGalleryScreen),
       matchesGoldenFile('goldens/design_gallery_light.png'),
     );
-  });
+  },
+      // The golden is rendered on Linux. macOS rasterizes text differently.
+      skip: Platform.isMacOS);
 }

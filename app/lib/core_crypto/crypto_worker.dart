@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import '../core_models/background_work.dart';
 import '../core_models/models.dart';
 import '../core_transfer/transfer.dart' show PartVerificationFailure;
 import '../vault/parity.dart';
@@ -35,8 +36,8 @@ const String _errState = 'state';
 /// verification, Reed-Solomon parity encoding, metadata snapshot sealing,
 /// thumbnail file decryption, and streaming file encryption.
 ///
-/// Small payloads and non-Android hosts (including `flutter_test` FakeAsync
-/// widget tests) execute inline via [shouldOffload] so tests never stall on
+/// Small payloads and hosts without [runsWorkInBackground] (including
+/// `flutter_test` FakeAsync widget tests) execute inline via [shouldOffload] so tests never stall on
 /// isolate ports and small calls skip message-passing overhead.
 class CryptoWorker {
   CryptoWorker._({bool forceIsolate = false, int? poolSize})
@@ -93,7 +94,7 @@ class CryptoWorker {
   /// isolate.
   bool shouldOffload(int byteLength) =>
       _forceIsolate ||
-      (Platform.isAndroid && byteLength >= _defaultIsolateThresholdBytes);
+      (runsWorkInBackground && byteLength >= _defaultIsolateThresholdBytes);
 
   /// Encrypts one contiguous part's [plaintext] into concatenated
   /// `nonce(24) || ciphertext || tag(16)` blocks starting at [firstBlockIndex].
@@ -327,7 +328,7 @@ class CryptoWorker {
     required Uint8List aad,
     bool forceOffload = false,
   }) async {
-    if (!(forceOffload || _forceIsolate || Platform.isAndroid)) {
+    if (!(forceOffload || _forceIsolate || runsWorkInBackground)) {
       return _readAndDecryptThumbnailSync(
         primaryPath: primaryPath,
         fallbackPath: fallbackPath,
@@ -363,7 +364,7 @@ class CryptoWorker {
     required int totalBlocks,
     bool forceOffload = false,
   }) async {
-    if (!(forceOffload || _forceIsolate || Platform.isAndroid)) {
+    if (!(forceOffload || _forceIsolate || runsWorkInBackground)) {
       _encryptPlaintextFileToCipherFileSync(
         sourcePath: sourcePath,
         destinationPath: destinationPath,

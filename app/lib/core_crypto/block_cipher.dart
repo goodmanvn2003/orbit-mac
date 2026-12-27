@@ -111,7 +111,7 @@ BlockCipher selectBlockCipher(
 }
 
 BlockCipher selectDefaultBlockCipher() {
-  if (!Platform.isAndroid && !Platform.isLinux) {
+  if (!Platform.isAndroid && !Platform.isLinux && !Platform.isMacOS) {
     return const DartBlockCipher();
   }
   return selectBlockCipher(

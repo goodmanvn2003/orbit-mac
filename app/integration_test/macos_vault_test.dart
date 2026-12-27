@@ -4,6 +4,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:orbit/core_crypto/block_cipher.dart';
+import 'package:orbit/core_crypto/crypto_worker.dart';
+import 'package:orbit/core_models/background_work.dart';
 import 'package:orbit/core_models/models.dart';
 import 'package:orbit/db/database.dart';
 import 'package:orbit/telegram_gateway/local_gateway.dart';
@@ -90,6 +93,9 @@ void main() {
       });
 
       expect(await original.readAsBytes(), bytes);
+      expect(runsWorkInBackground, isTrue);
+      expect(defaultBlockCipher.name, 'libsodium');
+      expect(CryptoWorker.instance.spawnedWorkerCount, greaterThan(0));
       final header = String.fromCharCodes(
         (await dbFile.readAsBytes()).take(15),
       );

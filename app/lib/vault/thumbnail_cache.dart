@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import '../core_models/background_work.dart';
 import '../core_crypto/block_cipher.dart';
 import '../core_crypto/crypto_worker.dart';
 import '../core_models/file_kinds.dart';
@@ -220,7 +221,7 @@ class ThumbnailCache {
       final target = shardedFileFor(nodeId);
       final legacy = legacyFileFor(nodeId);
       final temp = File('${target.path}.tmp-${_randomHex()}');
-      if (Platform.isAndroid) {
+      if (runsWorkInBackground) {
         if (!await target.parent.exists()) {
           await target.parent.create(recursive: true);
         }
@@ -294,7 +295,7 @@ class ThumbnailCache {
       }
       final sharded = shardedFileFor(nodeId);
       final legacy = legacyFileFor(nodeId);
-      if (_cipher == null && (Platform.isAndroid || _useWorkerPool)) {
+      if (_cipher == null && (runsWorkInBackground || _useWorkerPool)) {
         final decoded =
             await (_worker ?? CryptoWorker.instance).readAndDecryptThumbnail(
           primaryPath: sharded.path,
@@ -315,7 +316,7 @@ class ThumbnailCache {
       }
       final Uint8List stored;
       try {
-        if (Platform.isAndroid) {
+        if (runsWorkInBackground) {
           final file = await sharded.exists()
               ? sharded
               : (await legacy.exists() ? legacy : null);
@@ -444,7 +445,7 @@ class ThumbnailCache {
     _fingerprints.remove(nodeId);
     final sharded = shardedFileFor(nodeId);
     final legacy = legacyFileFor(nodeId);
-    if (Platform.isAndroid) {
+    if (runsWorkInBackground) {
       await _deleteBestEffortAsync(sharded);
       await _deleteBestEffortAsync(legacy);
     } else {

@@ -102,6 +102,20 @@ hand through the file picker is not tested yet.
 
 ## Phase 2: Mac foundations
 
+**Results so far:**
+
+- libsodium 1.0.22 is bundled. On an Apple silicon Mac it encrypts at about
+  794 MB/s, against about 75 MB/s for the Dart cipher.
+  `tool/build_libsodium_macos.sh` rebuilds it from the official release.
+- Crypto, the database, and vault file access run off the UI thread in the app.
+- Host tests on a Mac use SQLCipher and libsodium.
+- A signed release build can use the data protection keychain.
+- A macOS CI job is added. It has not run yet.
+- A 1 GB file imported by hand in a few seconds. The original was unchanged and
+  the saved copy matched it exactly.
+
+**Scope:**
+
 - **Bundle libsodium.** macOS always uses the pure Dart cipher today
   ([`block_cipher.dart`](app/lib/core_crypto/block_cipher.dart)). The repo's
   desktop benchmarks show about 17 MB/s for Dart and 257 to 298 MB/s for
@@ -117,6 +131,12 @@ hand through the file picker is not tested yet.
   [SQLCipher test helper](app/test/sqlcipher_host.dart) only supports Linux, so
   database tests would not use SQLCipher on a Mac.
 - **Add a macOS CI job.** All current jobs run on Ubuntu.
+- **Sign with a developer team.** Put `DEVELOPMENT_TEAM` and
+  `CODE_SIGN_IDENTITY = Apple Development` in
+  `app/macos/Runner/Configs/Signing.local.xcconfig`, which git ignores. Debug
+  builds work without it. Release builds need it, because they keep the vault
+  key in the data protection keychain. Tested in a signed release build: a value
+  can be saved, read after a restart, and deleted.
 
 **Done when:** `flutter analyze` and the full test suite pass on macOS with no
 SQLCipher tests skipped, and large imports leave the UI responsive.
