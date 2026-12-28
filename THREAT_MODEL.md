@@ -31,7 +31,7 @@
 
 ## Current implementation notes
 
-- The local demo gateway stores ciphertext under app private storage on the same device and keeps its part index as plaintext metadata in that private folder. It is not a backup. An uninstall destroys it.
+- A local vault stores ciphertext under app private storage on the same device and keeps its part index as plaintext metadata in that private folder. It is not a backup. On a Mac, Telegram sync can keep an encrypted copy in the user's own channel. Until the first sync finishes, losing the device loses the files.
 - Telegram-backed vaults store ciphertext parts and encrypted metadata in the user's own channel. Live proof covers sign-in, channel setup, single-part upload, and read-back. Multi-GB uploads, process-kill resume, FloodWait, second-device restore, background completion, and discovery of an existing vault on a new device still need live proof.
 - The local index is encrypted with SQLCipher. The key is derived from the master key. Plaintext-to-SQLCipher migration renames the verified encrypted file over the original before best-effort sidecar cleanup.
 - PDF preview decrypts to a private temp file that is deleted on close; startup clears `orbit-tmp` and sweeps legacy cache PDFs. Bundle plaintext temp files are deleted on every path out and swept at startup. Android startup sweeps share and picker cache copies older than 24 hours. Import staging stays in app-private storage while a job is queued, running, paused, or failed and is deleted on completion or cancel.

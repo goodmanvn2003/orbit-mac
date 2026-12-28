@@ -285,6 +285,9 @@ class UpdateRouter {
 
   TdlibFileProgress? fileProgressFor(int localId) => _fileProgress[localId];
 
+  /// Drops cached progress that turned out to be wrong.
+  void forgetFileProgress(int localId) => _fileProgress.remove(localId);
+
   /// Sends [request] with a fresh `@extra` and completes when the matching
   /// response arrives. Flood errors complete with [FloodWaitException];
   /// other errors complete with a sanitized [GatewayFailure]. Unanswered

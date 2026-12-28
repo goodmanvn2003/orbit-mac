@@ -291,6 +291,39 @@ class RecentSearchEntries extends Table {
   Set<Column> get primaryKey => {query};
 }
 
+/// What a synced local vault has stored on Telegram, one row per encrypted
+/// part. The part itself stays in the local vault, which remains the main copy.
+@DataClassName('SyncPartRow')
+class SyncParts extends Table {
+  /// The part's id in the local vault, `parts.remote_file_id`.
+  TextColumn get localFileId => text()();
+  TextColumn get uploadId => text()();
+  IntColumn get partNumber => integer()();
+  IntColumn get partCount => integer()();
+
+  /// False from just before sending until Telegram confirms. After a crash
+  /// the channel is searched for such a part before it is sent again.
+  BoolColumn get uploaded => boolean().withDefault(const Constant(false))();
+  TextColumn get chatId => text().withDefault(const Constant(''))();
+  IntColumn get messageId => integer().withDefault(const Constant(0))();
+  TextColumn get remoteFileId => text().withDefault(const Constant(''))();
+  TextColumn get remoteUniqueId => text().withDefault(const Constant(''))();
+
+  @override
+  Set<Column> get primaryKey => {localFileId};
+}
+
+/// What the Telegram backup last said about each file, folder, and bundle, so
+/// the next sync sends only the differences.
+@DataClassName('SyncItemRow')
+class SyncItems extends Table {
+  TextColumn get itemKey => text()();
+  TextColumn get digest => text()();
+
+  @override
+  Set<Column> get primaryKey => {itemKey};
+}
+
 @DataClassName('PlaybackPositionRow')
 class PlaybackPositions extends Table {
   TextColumn get nodeId => text()();
@@ -537,6 +570,8 @@ String categoryPageCursorOf(NodeRow row) => jsonEncode([
     HiddenNodes,
     RecentSearchEntries,
     PlaybackPositions,
+    SyncParts,
+    SyncItems,
   ],
 )
 class OrbitDatabase extends _$OrbitDatabase {
@@ -572,7 +607,7 @@ class OrbitDatabase extends _$OrbitDatabase {
   }
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -632,6 +667,12 @@ class OrbitDatabase extends _$OrbitDatabase {
             }
             await _backfillNodeCategories();
             await _backfillJobColumns();
+          }
+          if (from < 8) {
+            await m.createTable(syncParts);
+          }
+          if (from < 9) {
+            await m.createTable(syncItems);
           }
         },
         beforeOpen: (details) async {

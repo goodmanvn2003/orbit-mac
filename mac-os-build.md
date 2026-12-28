@@ -178,6 +178,19 @@ default**. They can turn it off to keep the vault only on their Mac, and change
 their mind later in Settings. With sync on, changes upload in the background and
 the Mac keeps its own full copy.
 
+**Results so far:**
+
+- Built as described in [ADR-010](docs/adr/ADR-010-local-vaults-and-telegram-sync.md).
+- Vaults that already live in Telegram get **Keep files on this Mac** in
+  Settings > Backup. It downloads and checks every file, then makes the Mac copy
+  the main one with sync on, without uploading the files again.
+- Automated tests with a stand-in for Telegram cover every "Done when" item below.
+- Still to check by hand with a real Telegram account: a first sync, quitting
+  partway through, a restore on a clean install, and **Keep files on this Mac**
+  (use a test vault first).
+- Known limits: sync stops for good if another device changes the vault, if the
+  channel is deleted, or after signing in with a different Telegram account.
+
 ### What exists today
 
 Settings already has a one-time move to Telegram
@@ -242,7 +255,8 @@ asks whether to keep or delete the Telegram copy.
 ### Constraints
 
 - The tracking table changes the local database, so it needs a schema version
-  bump, a migration, and migration tests. The Telegram format stays the same.
+  bump, a migration, and migration tests. The Telegram format gains one optional
+  field for changes, which older versions ignore.
 - It needs a new ADR that replaces
   [ADR-008](docs/adr/ADR-008-local-demo-gateway.md), which describes local
   storage as a demo that should not ship.

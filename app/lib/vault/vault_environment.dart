@@ -17,6 +17,13 @@ import 'vault_location.dart';
 /// timestamp (UTC epoch milliseconds), or empty when cleared.
 const String telegramFloodWaitSettingKey = 'telegram.flood_wait_until_ms_v1';
 
+/// '1' while a local vault backs itself up to Telegram.
+const String syncEnabledSettingKey = 'sync.enabled_v1';
+
+/// '1' once a Telegram-backed vault has moved to this computer, until the next
+/// open has recorded that in the credential store.
+const String mainCopyLocalSettingKey = 'vault.main_copy_local_v1';
+
 /// Gateways opened for a telegram-backed vault. [buildMetadata] runs once
 /// the chat id is known, after provisioning when needed, so both gateways
 /// share the transport the opener built. [onClose] releases that transport.
@@ -134,6 +141,14 @@ class VaultEnvironment {
       final MetadataGateway metadata;
       TelegramGateway? parityGateway;
       String? chatId;
+      if (credentialStore != null &&
+          await db.getSetting(mainCopyLocalSettingKey) == '1') {
+        // Any other intent asks for Telegram's copy, which stays valid.
+        if (intent == VaultOpenIntent.reopen) {
+          await credentialStore.saveBackend(vaultBackendLocal);
+        }
+        await db.setSetting(mainCopyLocalSettingKey, '');
+      }
       final credentials = await _telegramCredentials(
         credentialStore,
         telegramEnvironmentOpener,
@@ -178,6 +193,10 @@ class VaultEnvironment {
       } else {
         if (credentialStore != null) {
           await credentialStore.clearPendingRestore();
+          if (await credentialStore.readPendingSync()) {
+            await db.setSetting(syncEnabledSettingKey, '1');
+            await credentialStore.setPendingSync(false);
+          }
         }
         gateway = await LocalGateway.open(root);
         metadata = LocalMetadataGateway(root);

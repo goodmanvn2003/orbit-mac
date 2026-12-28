@@ -30,6 +30,7 @@ import 'security/lock_screen.dart';
 import 'tdlib_spike/tdlib_ffi.dart';
 import 'telegram_gateway/bundled_telegram_credentials.dart';
 import 'telegram_gateway/gateway.dart';
+import 'telegram_gateway/local_gateway.dart';
 import 'telegram_gateway/metadata_gateway_tdlib.dart';
 import 'telegram_gateway/tdlib_auth.dart';
 import 'telegram_gateway/tdlib_gateway.dart';
@@ -51,6 +52,7 @@ import 'vault/metadata_sync.dart';
 import 'vault/resilient_channel.dart';
 import 'vault/secret_store.dart';
 import 'vault/startup_cleanup.dart';
+import 'vault/telegram_sync.dart';
 import 'vault/vault_environment.dart';
 import 'vault/vault_location.dart';
 import 'vault/vault_service.dart';
@@ -284,7 +286,10 @@ Future<String?> platformBackupBlockReason(
   var wifiAvailable = true;
   if (rules.wifiOnly) {
     try {
-      wifiAvailable = (await check()).contains(ConnectivityResult.wifi);
+      // A cable, common on desktops, costs no mobile data either.
+      final links = await check();
+      wifiAvailable = links.contains(ConnectivityResult.wifi) ||
+          links.contains(ConnectivityResult.ethernet);
     } on Object {
       wifiAvailable = false;
     }
@@ -402,6 +407,39 @@ final transferQueueProvider = Provider<TransferQueue>((ref) {
   });
   return queue;
 });
+
+/// Backs a local vault up to Telegram. Null for Telegram-backed vaults, which
+/// already live there, and on phones, which offer only that kind.
+final telegramSyncProvider = Provider<TelegramSyncEngine?>((ref) {
+  final session = ref.watch(vaultSessionProvider);
+  if (session == null || !orbitIsDesktop) return null;
+  final gateway = ref.watch(telegramGatewayProvider);
+  if (gateway is! LocalGateway) return null;
+  final support = ref.watch(appDirectoryProvider);
+  final gate = PlatformBackupGate(ref.watch(backupRulesStoreProvider));
+  final engine = TelegramSyncEngine(
+    db: ref.watch(databaseProvider),
+    session: session,
+    localGateway: gateway,
+    credentialStore: ref.watch(telegramCredentialStoreProvider),
+    opener: ref.watch(telegramEnvironmentOpenerProvider),
+    support: support,
+    privateRoot: Directory(p.join(support.path, 'orbit', session.vaultId)),
+    canRun: gate.canRun,
+  );
+  unawaited(engine.start());
+  ref.onDispose(() async {
+    await engine.dispose();
+    gate.dispose();
+  });
+  return engine;
+});
+
+final syncStatusProvider = StreamProvider<SyncStatus>(
+  (ref) =>
+      ref.watch(telegramSyncProvider)?.watch() ??
+      Stream.value(const SyncStatus(SyncPhase.off)),
+);
 
 /// The app's strings for work that has no widget context.
 AppLocalizations _currentStrings(String? preference) => lookupAppLocalizations(
@@ -671,6 +709,7 @@ class _OrbitAppState extends ConsumerState<OrbitApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    ref.read(telegramSyncProvider);
     unawaited(
       ref.read(updateControllerProvider.notifier).checkForUpdate(silent: true),
     );

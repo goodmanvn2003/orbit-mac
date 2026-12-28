@@ -169,7 +169,7 @@ void main() {
     raw.dispose();
 
     final migrated = OrbitDatabase.at(file, databaseKeyHex: keyHex);
-    expect(migrated.schemaVersion, 7);
+    expect(migrated.schemaVersion, 9);
 
     final nodesById = {
       for (final node in await migrated.nodesByIds([
@@ -226,7 +226,7 @@ void main() {
     };
     check.dispose();
 
-    expect(version, 7);
+    expect(version, 9);
     expect(
       indexes,
       containsAll([

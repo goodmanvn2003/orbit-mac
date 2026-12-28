@@ -46,6 +46,50 @@ const int maxBundleImportBytes = 36 * 1024 * 1024;
 
 /// Sentinel chat id and remote id prefix for Stage-1 local encrypted files.
 const String pendingUploadChatId = 'pending_upload';
+
+bool _isPendingUploadParts(List<PartRef> parts) =>
+    parts.length == 1 &&
+    parts.single.chatId == pendingUploadChatId &&
+    parts.single.remoteFileId.startsWith(localStagedRemotePrefix);
+
+/// The vault as a snapshot describes it, leaving out files whose upload has
+/// not finished. Read in one transaction so rows and parts always agree.
+Future<VaultSnapshot> readVaultSnapshot(
+  OrbitDatabase db, {
+  int opCount = 0,
+  List<String> appliedOpIds = const <String>[],
+}) =>
+    db.transaction(() async {
+      final allNodes = await db.allNodes();
+      final pendingNodeIds = <String>{};
+      final syncedNodeIds = <String>{};
+      final syncedVersions = <VersionWithParts>[];
+      for (final entry in await db.allVersionsWithParts()) {
+        if (_isPendingUploadParts(entry.parts)) {
+          pendingNodeIds.add(entry.version.nodeId);
+        } else {
+          syncedNodeIds.add(entry.version.nodeId);
+          syncedVersions.add(entry);
+        }
+      }
+      pendingNodeIds.removeAll(syncedNodeIds);
+      return VaultSnapshot(
+        nodes: pendingNodeIds.isEmpty
+            ? allNodes
+            : [
+                for (final node in allNodes)
+                  if (!(node.kind == NodeKind.fileNode &&
+                      pendingNodeIds.contains(node.id)))
+                    node,
+              ],
+        versions: syncedVersions,
+        opCount: opCount,
+        bundles: await db.allBundles(),
+        entries: await db.allBundleEntries(),
+        appliedOpIds: appliedOpIds,
+      );
+    });
+
 const String localStagedRemotePrefix = 'local-staged:';
 const int _opsBatchSize = 200;
 const String _pendingSnapshotSettingKey = 'vault.pending_snapshot';
@@ -2881,35 +2925,10 @@ class VaultService {
   Future<void> _saveSnapshotUnlocked() async {
     await _ensureAppliedOpIdsLoaded();
     final opCount = await _opCount();
-    final allNodes = await _db.allNodes();
-    final allVersions = await _db.allVersionsWithParts();
-    final pendingNodeIds = <String>{};
-    final syncedNodeIds = <String>{};
-    final syncedVersions = <VersionWithParts>[];
-    for (final entry in allVersions) {
-      if (_isPendingUploadParts(entry.parts)) {
-        pendingNodeIds.add(entry.version.nodeId);
-      } else {
-        syncedNodeIds.add(entry.version.nodeId);
-        syncedVersions.add(entry);
-      }
-    }
-    pendingNodeIds.removeAll(syncedNodeIds);
-    final syncedNodes = pendingNodeIds.isEmpty
-        ? allNodes
-        : [
-            for (final node in allNodes)
-              if (!(node.kind == NodeKind.fileNode &&
-                  pendingNodeIds.contains(node.id)))
-                node,
-          ];
     await _sync.saveSnapshot(
-      VaultSnapshot(
-        nodes: syncedNodes,
-        versions: syncedVersions,
+      await readVaultSnapshot(
+        _db,
         opCount: opCount,
-        bundles: await _db.allBundles(),
-        entries: await _db.allBundleEntries(),
         appliedOpIds: List<String>.unmodifiable(_appliedOpIds),
       ),
     );
@@ -2950,11 +2969,6 @@ class VaultService {
     _knownOpCount = ops.length;
     return ops.length;
   }
-
-  bool _isPendingUploadParts(List<PartRef> parts) =>
-      parts.length == 1 &&
-      parts.single.chatId == pendingUploadChatId &&
-      parts.single.remoteFileId.startsWith(localStagedRemotePrefix);
 
   _LocalEncryptedFileBlockSource _localSourceFor(
     VersionWithParts entry,

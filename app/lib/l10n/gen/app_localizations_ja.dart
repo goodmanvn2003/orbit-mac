@@ -3172,4 +3172,271 @@ class AppLocalizationsJa extends AppLocalizations {
   String previewSheetName(int number) {
     return 'シート $number';
   }
+
+  @override
+  String localVaultCreate(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': ' PC ',
+        'other': '端末',
+      },
+    );
+    return 'この$_temp0に保管庫を作成';
+  }
+
+  @override
+  String get localVaultBody => 'ファイルは暗号化され、選んだフォルダに保存されます。';
+
+  @override
+  String get syncTitle => 'Telegram と同期';
+
+  @override
+  String syncSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': ' PC ',
+        'other': '端末',
+      },
+    );
+    return 'ファイルとフォルダの暗号化したコピーを、自分専用の非公開 Telegram チャンネルに保存します。ファイルはこの$_temp0に残ります。';
+  }
+
+  @override
+  String syncOffNote(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': ' PC ',
+        'other': '端末',
+      },
+    );
+    return '同期をオフにすると、コピーはこの$_temp0にしかありません。後で「設定」からオンにできます。';
+  }
+
+  @override
+  String get syncStatusOff => 'オフ';
+
+  @override
+  String get syncStatusNotConnected => 'Telegram 未接続';
+
+  @override
+  String get syncStatusPaused => '一時停止中';
+
+  @override
+  String get syncStatusSyncing => '同期中';
+
+  @override
+  String get syncStatusWaiting => '待機中';
+
+  @override
+  String get syncStatusAttention => '確認が必要';
+
+  @override
+  String get syncStatusUpToDate => '最新の状態';
+
+  @override
+  String syncLast(String when) {
+    return '最終同期: $when';
+  }
+
+  @override
+  String syncFirstWarning(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': ' PC ',
+        'other': '端末',
+      },
+    );
+    return '最初の同期が終わるまでは、この$_temp0を失うとファイルも失われます。リカバリーフレーズだけでは取り戻せません。';
+  }
+
+  @override
+  String get syncWaitingBody => 'Orbit が自動的に再試行します。';
+
+  @override
+  String get syncNotConnectedBody => 'サインインするまで何もアップロードされません。';
+
+  @override
+  String get syncProblemConnection => 'Telegram アカウントに接続できませんでした。接続を確認するか、もう一度サインインしてください。';
+
+  @override
+  String syncProblemElsewhere(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': ' PC ',
+        'other': '端末',
+      },
+    );
+    return 'この保管庫は別のデバイスで変更されました。その変更を失わないよう同期を停止しました。この$_temp0のファイルは安全です。';
+  }
+
+  @override
+  String syncProblemUpload(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': ' PC ',
+        'other': '端末',
+      },
+    );
+    return 'アップロードの失敗が続いています。この$_temp0のファイルは安全です。Orbit は再試行を続けます。';
+  }
+
+  @override
+  String get syncConnect => '接続';
+
+  @override
+  String get syncPause => '一時停止';
+
+  @override
+  String get syncResume => '再開';
+
+  @override
+  String get syncOnConfirmTitle => 'この保管庫を Telegram と同期しますか？';
+
+  @override
+  String get syncOffTitle => '同期をオフにしますか？';
+
+  @override
+  String syncOffBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': ' PC ',
+        'other': '端末',
+      },
+    );
+    return 'ファイルはこの$_temp0に残ります。Telegram のコピーも残りますが、更新されなくなります。';
+  }
+
+  @override
+  String get syncOffKeep => 'コピーを残す';
+
+  @override
+  String get syncOffDelete => 'コピーを削除';
+
+  @override
+  String get syncDeleteTitle => 'Telegram のコピーを削除しますか？';
+
+  @override
+  String syncDeleteBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': ' PC ',
+        'other': '端末',
+      },
+    );
+    return '暗号化したコピーを Telegram から完全に削除します。残るコピーはこの$_temp0にあるものだけです。';
+  }
+
+  @override
+  String get syncDeleted => 'Telegram のコピーを削除しました。';
+
+  @override
+  String get syncDeleteFailed => '同期はオフになりましたが、Telegram のコピーを削除できませんでした。接続を確認して、もう一度お試しください。';
+
+  @override
+  String get syncDeleteCopy => 'Telegram のコピーを削除';
+
+  @override
+  String keepLocalTitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': ' PC ',
+        'other': '端末',
+      },
+    );
+    return 'ファイルをこの$_temp0に保存';
+  }
+
+  @override
+  String keepLocalSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': ' PC ',
+        'other': '端末',
+      },
+    );
+    return 'すべてダウンロードし、メインのコピーをこの$_temp0に置きます。その後、同期をオンまたはオフにできます。';
+  }
+
+  @override
+  String keepLocalConfirmTitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': ' PC ',
+        'other': '端末',
+      },
+    );
+    return 'ファイルをこの$_temp0に保存しますか？';
+  }
+
+  @override
+  String keepLocalConfirmBody(String device, String size) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': ' PC ',
+        'other': '端末',
+      },
+    );
+    return '$size の暗号化ファイルを保管庫フォルダにダウンロードして確認します。リカバリーフレーズと Telegram のコピーはそのまま残り、同期はオンで始まります。\n\nその後は、この$_temp0でのみ保管庫を変更してください。別のデバイスでの変更はここに反映されず、同期が停止します。';
+  }
+
+  @override
+  String get keepLocalAction => 'ダウンロード';
+
+  @override
+  String get keepLocalProgressTitle => '保管庫をダウンロード中';
+
+  @override
+  String get keepLocalProgressBody => 'Orbit を開いたままにしてください。中止しても保管庫はそのままで、後で続行できます。完了すると Orbit が再読み込みされます。';
+
+  @override
+  String get keepLocalPreparing => '保管庫を確認しています...';
+
+  @override
+  String get keepLocalStop => '中止';
+
+  @override
+  String get keepLocalStopped => 'ダウンロードを中止しました。保管庫は変更されていません。';
+
+  @override
+  String get keepLocalUnfinished => '先に「転送」のアップロードを完了またはキャンセルしてから、もう一度お試しください。';
+
+  @override
+  String keepLocalElsewhere(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': ' PC ',
+        'other': '端末',
+      },
+    );
+    return 'Telegram のファイル一覧がこの$_temp0と一致しません。別のデバイスで保管庫が変更された可能性があります。何も変更されていません。';
+  }
+
+  @override
+  String get keepLocalFailed => 'ダウンロードを完了できませんでした。保管庫は変更されていません。接続と空き容量を確認し、もう一度お試しいただくと続行します。';
 }

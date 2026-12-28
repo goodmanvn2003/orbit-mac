@@ -50,17 +50,18 @@ Each part message carries an encrypted header in its caption prefixed with `o1:`
 ## Metadata channel
 
 - Append-only encrypted operation log. New writes may batch multiple operations in a single `"t":"ops"` envelope while remaining backward compatible with single `"t":"op"` messages.
+- Changes. An `"t":"ops"` message with an empty `ops` list can carry `changes` (a snapshot object holding only added or edited rows) and `removed` (keys of deleted rows: `n:<node>`, `v:<version>`, `b:<bundle>`, `e:<version>:<bundle>`). Written by Mac sync. Older readers ignore both fields.
 - Operations. `create_folder`, `put_version`, `rename`, `move`, `delete_tombstone`, `restore`, `purge`.
 - Each operation carries a hybrid logical clock stamp: physical milliseconds, logical counter, and `device_id` as the tiebreak.
 - Periodic compacted snapshots. Snapshots hold full node, version, bundle, bundle-entry, and applied op-id state. New snapshots compress with gzip as single-part `OZ\x01\x00` or multi-chunk `OZ\x02\x00` payloads (encrypted per document); legacy uncompressed plain-JSON snapshots remain readable on restore.
-- Restore. Load the latest snapshot (reassembling chunks if `OZ\x02\x00`), seed the reducer, then replay later operations in clock order.
+- Restore. Load the latest snapshot (reassembling chunks if `OZ\x02\x00`), apply every later `changes` message in channel order, seed the reducer, then replay later operations in clock order.
 - Conflicts. Last write wins per field, decided by the hybrid clock.
 
 ## Local index
 
-SQLCipher through Drift in WAL mode at **schema version 7**. The database is a cache; Telegram holds the durable copy for Telegram-backed vaults.
+SQLCipher through Drift in WAL mode at **schema version 9**. The database is a cache; Telegram holds the durable copy for Telegram-backed vaults. Local vaults keep the main copy on the computer and can sync a backup to Telegram ([ADR-010](adr/ADR-010-local-vaults-and-telegram-sync.md)).
 
-Schema history: v2 added `parity_sets` and `parity_shards`; v4 added `nodes.ext`, tie-break composite indexes, and partial indexes; v5 added `node_ocr` and `node_tags`; v6 added `favorites`, `hidden_nodes`, `recent_searches`, and `playback_positions`; v7 added nullable `nodes.category`, `jobs.priority`, and `jobs.staging` (auto-populated on writes and backfilled on upgrade) plus 7 covering/lookup composite indexes for lakh-scale category keyset pagination, job claiming, dedup lookup, and targeted purge.
+Schema history: v2 added `parity_sets` and `parity_shards`; v4 added `nodes.ext`, tie-break composite indexes, and partial indexes; v5 added `node_ocr` and `node_tags`; v6 added `favorites`, `hidden_nodes`, `recent_searches`, and `playback_positions`; v7 added nullable `nodes.category`, `jobs.priority`, and `jobs.staging` (auto-populated on writes and backfilled on upgrade) plus 7 covering/lookup composite indexes for lakh-scale category keyset pagination, job claiming, dedup lookup, and targeted purge; v8 added `sync_parts`; v9 added `sync_items`.
 
 Tables:
 - `nodes`: `id`, `parent_id`, `name`, `kind`, `created_physical`, `created_counter`, `created_device`, `updated_physical`, `updated_counter`, `updated_device`, `deleted_physical`, `deleted_counter`, `deleted_device`, `ext`, `category` (nullable; `-1` folders, `0..4` file categories).
@@ -72,6 +73,8 @@ Tables:
 - `jobs`: `id`, `kind`, `state`, `payload`, `attempts`, `next_run_at`, `created_at`, `updated_at`, `priority` (nullable), `staging` (nullable; `1` while staging, `0` ready).
 - `cache_blocks`: `part_id`, `block_index`, `file_path`, `size`, `last_accessed_at`.
 - `settings`: `key`, `value` (includes `telegram.flood_wait_until_ms_v1` for persisted FloodWait cooldowns).
+- `sync_parts`: `local_file_id`, `upload_id`, `part_number`, `part_count`, `uploaded`, `chat_id`, `message_id`, `remote_file_id`, `remote_unique_id`. One row per local part sent, or about to be sent, to Telegram. Local only, never uploaded.
+- `sync_items`: `item_key`, `digest`. What the Telegram backup last said about each row, so a sync sends only the differences. Local only.
 - `parity_sets`: `version_id`, `k`, `parity_count`, `shard_size`, `total_size`.
 - `parity_shards`: `version_id`, `shard_index`, `path`.
 - `node_ocr`: `node_id`, `version_id` (nullable), `text`, `updated_at`.

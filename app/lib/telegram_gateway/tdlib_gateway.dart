@@ -60,7 +60,11 @@ class TdlibSentDocument {
 /// captions carry encrypted [PartHeader]s. Only remote file ids, unique ids,
 /// chat ids, and message ids are treated as durable references.
 class TdlibGateway
-    implements TelegramGateway, PartDeletionGateway, StreamingDownloadGateway {
+    implements
+        TelegramGateway,
+        PartDeletionGateway,
+        StreamingDownloadGateway,
+        DownloadCacheGateway {
   TdlibGateway({
     required UpdateRouter router,
     required String vaultId,
@@ -582,6 +586,19 @@ class TdlibGateway
     if (localId == null || localId == 0) return;
     if (_downloadCoordinator.hasActive(localId)) return;
     await _cancelIfActive(_router, localId);
+  }
+
+  @override
+  Future<void> dropDownload(String remoteFileId) async {
+    final localId = _localIdByRemoteId[remoteFileId];
+    if (localId == null || localId == 0) return;
+    if (_downloadCoordinator.hasActive(localId)) return;
+    try {
+      await _router.sendRequest({'@type': 'deleteFile', 'file_id': localId});
+      _router.forgetFileProgress(localId);
+    } on Object {
+      // Only disk space is at stake.
+    }
   }
 
   Future<int?> _refreshLocalIdFromMessage({
@@ -1107,6 +1124,54 @@ Future<Uint8List> downloadTdlibRange({
   int priority = 1,
   int readAheadBytes = 0,
   bool keepWarm = false,
+  bool Function()? isCancelled,
+  Map<int, int>? activeDownloadsByLocalId,
+  TdlibDownloadCoordinator? coordinator,
+  Future<Map<String, dynamic>> Function(Map<String, dynamic> request)?
+      guardDownloadRequest,
+}) async {
+  Future<Uint8List> download() => _downloadTdlibRange(
+        router: router,
+        localFileId: localFileId,
+        offset: offset,
+        limit: limit,
+        expectedSize: expectedSize,
+        timeout: timeout,
+        pollInterval: pollInterval,
+        priority: priority,
+        readAheadBytes: readAheadBytes,
+        keepWarm: keepWarm,
+        isCancelled: isCancelled,
+        activeDownloadsByLocalId: activeDownloadsByLocalId,
+        coordinator: coordinator,
+        guardDownloadRequest: guardDownloadRequest,
+      );
+  try {
+    return await download();
+  } on GatewayFailure catch (error) {
+    // A file sent in this session counts as downloaded at the temporary path
+    // it was sent from, which TDLib refuses to read. Asking for a download
+    // makes TDLib notice that the path is gone and fetch its own copy.
+    if (!error.message.contains(_outsideCacheError)) rethrow;
+    router.forgetFileProgress(localFileId);
+    return download();
+  }
+}
+
+/// TDLib's `readFilePart` error for a file outside its own directory.
+const String _outsideCacheError = 'File is not inside the cache';
+
+Future<Uint8List> _downloadTdlibRange({
+  required UpdateRouter router,
+  required int localFileId,
+  required int offset,
+  required int limit,
+  int? expectedSize,
+  required Duration timeout,
+  required Duration pollInterval,
+  required int priority,
+  required int readAheadBytes,
+  required bool keepWarm,
   bool Function()? isCancelled,
   Map<int, int>? activeDownloadsByLocalId,
   TdlibDownloadCoordinator? coordinator,

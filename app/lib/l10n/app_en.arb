@@ -2016,5 +2016,151 @@
         "type": "int"
       }
     }
-  }
+  },
+  "localVaultCreate": "Create a vault on this {device, select, mac{Mac} pc{PC} other{phone}}",
+  "@localVaultCreate": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "localVaultBody": "Your files are encrypted and kept in a folder you choose.",
+  "syncTitle": "Sync with Telegram",
+  "syncSubtitle": "Keeps an encrypted copy of your files and folders in your own private Telegram channel. Your files stay on this {device, select, mac{Mac} pc{PC} other{phone}}.",
+  "@syncSubtitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncOffNote": "With sync off, the only copy is on this {device, select, mac{Mac} pc{PC} other{phone}}. You can turn it on later in Settings.",
+  "@syncOffNote": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncStatusOff": "Off",
+  "syncStatusNotConnected": "Telegram not connected",
+  "syncStatusPaused": "Paused",
+  "syncStatusSyncing": "Syncing",
+  "syncStatusWaiting": "Waiting",
+  "syncStatusAttention": "Needs attention",
+  "syncStatusUpToDate": "Up to date",
+  "syncLast": "Last synced {when}",
+  "@syncLast": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFirstWarning": "Until the first sync finishes, losing this {device, select, mac{Mac} pc{PC} other{phone}} means losing your files. Your recovery phrase alone cannot bring them back.",
+  "@syncFirstWarning": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncWaitingBody": "Orbit will try again on its own.",
+  "syncNotConnectedBody": "Nothing uploads until you sign in.",
+  "syncProblemConnection": "Orbit could not reach your Telegram account. Check your connection, or sign in again.",
+  "syncProblemElsewhere": "This vault was changed on another device. Sync stopped so those changes are not lost. Your files on this {device, select, mac{Mac} pc{PC} other{phone}} are safe.",
+  "@syncProblemElsewhere": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncProblemUpload": "Uploads keep failing. Your files on this {device, select, mac{Mac} pc{PC} other{phone}} are safe, and Orbit will keep trying.",
+  "@syncProblemUpload": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncConnect": "Connect",
+  "syncPause": "Pause",
+  "syncResume": "Resume",
+  "syncOnConfirmTitle": "Sync this vault with Telegram?",
+  "syncOffTitle": "Turn off sync?",
+  "syncOffBody": "Your files stay on this {device, select, mac{Mac} pc{PC} other{phone}}. The copy on Telegram stays too, but it will no longer be updated.",
+  "@syncOffBody": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncOffKeep": "Keep copy",
+  "syncOffDelete": "Delete copy",
+  "syncDeleteTitle": "Delete the Telegram copy?",
+  "syncDeleteBody": "This permanently removes the encrypted copy from Telegram. The only copy left is on this {device, select, mac{Mac} pc{PC} other{phone}}.",
+  "@syncDeleteBody": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncDeleted": "Telegram copy deleted.",
+  "syncDeleteFailed": "Sync is off, but the Telegram copy could not be deleted. Check your connection and try again.",
+  "syncDeleteCopy": "Delete Telegram copy",
+  "keepLocalTitle": "Keep files on this {device, select, mac{Mac} pc{PC} other{phone}}",
+  "@keepLocalTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepLocalSubtitle": "Download everything, so the main copy is on this {device, select, mac{Mac} pc{PC} other{phone}}. You can then turn sync on or off.",
+  "@keepLocalSubtitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepLocalConfirmTitle": "Keep files on this {device, select, mac{Mac} pc{PC} other{phone}}?",
+  "@keepLocalConfirmTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepLocalConfirmBody": "Orbit will download {size} of encrypted files to your vault folder and check them. Your recovery phrase and the Telegram copy stay, and sync starts turned on.\n\nAfter this, only change the vault on this {device, select, mac{Mac} pc{PC} other{phone}}. Changes made on another device will not come here, and they stop sync.",
+  "@keepLocalConfirmBody": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "keepLocalAction": "Download",
+  "keepLocalProgressTitle": "Downloading your vault",
+  "keepLocalProgressBody": "Keep Orbit open. If you stop, your vault stays as it is and you can continue later. Orbit reloads when it is done.",
+  "keepLocalPreparing": "Checking your vault...",
+  "keepLocalStop": "Stop",
+  "keepLocalStopped": "Download stopped. Your vault is unchanged.",
+  "keepLocalUnfinished": "Finish or cancel the uploads in Transfers first, then try again.",
+  "keepLocalElsewhere": "Telegram's file list does not match this {device, select, mac{Mac} pc{PC} other{phone}}, perhaps because another device changed the vault. Nothing was changed.",
+  "@keepLocalElsewhere": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "keepLocalFailed": "Could not finish the download. Your vault is unchanged. Check your connection and free space, then try again to continue."
 }

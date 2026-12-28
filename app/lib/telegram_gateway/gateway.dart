@@ -62,6 +62,12 @@ abstract interface class StreamingDownloadGateway {
   Future<void> cancelDownload(String remoteFileId);
 }
 
+/// Optional gateway capability for freeing the space a finished download takes
+/// in the transport's own cache. The stored part is not affected.
+abstract interface class DownloadCacheGateway {
+  Future<void> dropDownload(String remoteFileId);
+}
+
 /// Optional gateway capability for removing stored part messages. Gateways
 /// that cannot delete simply do not implement it.
 abstract interface class PartDeletionGateway {
