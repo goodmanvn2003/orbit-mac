@@ -1020,6 +1020,18 @@ abstract class AppLocalizations {
   /// **'Reading...'**
   String get recoveryReading;
 
+  /// No description provided for @recoveryConfirmReason.
+  ///
+  /// In en, this message translates to:
+  /// **'show your recovery phrase'**
+  String get recoveryConfirmReason;
+
+  /// No description provided for @recoveryNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Orbit could not confirm it is you, so the phrase stays hidden.'**
+  String get recoveryNotConfirmed;
+
   /// No description provided for @recoveryShowButton.
   ///
   /// In en, this message translates to:
@@ -5405,6 +5417,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sheet {number}'**
   String previewSheetName(int number);
+
+  /// No description provided for @localVaultCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a vault on this {device, select, mac{Mac} pc{PC} other{phone}}'**
+  String localVaultCreate(String device);
+
+  /// No description provided for @localVaultBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your files are encrypted and kept in a folder you choose.'**
+  String get localVaultBody;
+
+  /// No description provided for @syncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync with Telegram'**
+  String get syncTitle;
+
+  /// No description provided for @syncSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps an encrypted copy of your files and folders in your own private Telegram channel. Your files stay on this {device, select, mac{Mac} pc{PC} other{phone}}.'**
+  String syncSubtitle(String device);
+
+  /// No description provided for @syncOffNote.
+  ///
+  /// In en, this message translates to:
+  /// **'With sync off, the only copy is on this {device, select, mac{Mac} pc{PC} other{phone}}. You can turn it on later in Settings.'**
+  String syncOffNote(String device);
+
+  /// No description provided for @syncStatusOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get syncStatusOff;
+
+  /// No description provided for @syncStatusNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram not connected'**
+  String get syncStatusNotConnected;
+
+  /// No description provided for @syncStatusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get syncStatusPaused;
+
+  /// No description provided for @syncStatusSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing'**
+  String get syncStatusSyncing;
+
+  /// No description provided for @syncStatusWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get syncStatusWaiting;
+
+  /// No description provided for @syncStatusAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get syncStatusAttention;
+
+  /// No description provided for @syncStatusUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date'**
+  String get syncStatusUpToDate;
+
+  /// No description provided for @syncLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {when}'**
+  String syncLast(String when);
+
+  /// No description provided for @syncFirstWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Until the first sync finishes, losing this {device, select, mac{Mac} pc{PC} other{phone}} means losing your files. Your recovery phrase alone cannot bring them back.'**
+  String syncFirstWarning(String device);
+
+  /// No description provided for @syncWaitingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Orbit will try again on its own.'**
+  String get syncWaitingBody;
+
+  /// No description provided for @syncNotConnectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing uploads until you sign in.'**
+  String get syncNotConnectedBody;
+
+  /// No description provided for @syncProblemConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Orbit could not reach your Telegram account. Check your connection, or sign in again.'**
+  String get syncProblemConnection;
+
+  /// No description provided for @syncProblemElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'This vault was changed on another device. Sync stopped so those changes are not lost. Your files on this {device, select, mac{Mac} pc{PC} other{phone}} are safe.'**
+  String syncProblemElsewhere(String device);
+
+  /// No description provided for @syncProblemUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploads keep failing. Your files on this {device, select, mac{Mac} pc{PC} other{phone}} are safe, and Orbit will keep trying.'**
+  String syncProblemUpload(String device);
+
+  /// No description provided for @syncConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get syncConnect;
+
+  /// No description provided for @syncPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get syncPause;
+
+  /// No description provided for @syncResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get syncResume;
+
+  /// No description provided for @syncOnConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync this vault with Telegram?'**
+  String get syncOnConfirmTitle;
+
+  /// No description provided for @syncOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off sync?'**
+  String get syncOffTitle;
+
+  /// No description provided for @syncOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your files stay on this {device, select, mac{Mac} pc{PC} other{phone}}. The copy on Telegram stays too, but it will no longer be updated.'**
+  String syncOffBody(String device);
+
+  /// No description provided for @syncOffKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep copy'**
+  String get syncOffKeep;
+
+  /// No description provided for @syncOffDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete copy'**
+  String get syncOffDelete;
+
+  /// No description provided for @syncDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the Telegram copy?'**
+  String get syncDeleteTitle;
+
+  /// No description provided for @syncDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently removes the encrypted copy from Telegram. The only copy left is on this {device, select, mac{Mac} pc{PC} other{phone}}.'**
+  String syncDeleteBody(String device);
+
+  /// No description provided for @syncDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram copy deleted.'**
+  String get syncDeleted;
+
+  /// No description provided for @syncDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is off, but the Telegram copy could not be deleted. Check your connection and try again.'**
+  String get syncDeleteFailed;
+
+  /// No description provided for @syncDeleteCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Telegram copy'**
+  String get syncDeleteCopy;
+
+  /// No description provided for @keepLocalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep files on this {device, select, mac{Mac} pc{PC} other{phone}}'**
+  String keepLocalTitle(String device);
+
+  /// No description provided for @keepLocalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download everything, so the main copy is on this {device, select, mac{Mac} pc{PC} other{phone}}. You can then turn sync on or off.'**
+  String keepLocalSubtitle(String device);
+
+  /// No description provided for @keepLocalConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep files on this {device, select, mac{Mac} pc{PC} other{phone}}?'**
+  String keepLocalConfirmTitle(String device);
+
+  /// No description provided for @keepLocalConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Orbit will download {size} of encrypted files to your vault folder and check them. Your recovery phrase and the Telegram copy stay, and sync starts turned on.\n\nAfter this, only change the vault on this {device, select, mac{Mac} pc{PC} other{phone}}. Changes made on another device will not come here, and they stop sync.'**
+  String keepLocalConfirmBody(String device, String size);
+
+  /// No description provided for @keepLocalAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get keepLocalAction;
+
+  /// No description provided for @keepLocalProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading your vault'**
+  String get keepLocalProgressTitle;
+
+  /// No description provided for @keepLocalProgressBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Orbit open. If you stop, your vault stays as it is and you can continue later. Orbit reloads when it is done.'**
+  String get keepLocalProgressBody;
+
+  /// No description provided for @keepLocalPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your vault...'**
+  String get keepLocalPreparing;
+
+  /// No description provided for @keepLocalStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get keepLocalStop;
+
+  /// No description provided for @keepLocalStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Download stopped. Your vault is unchanged.'**
+  String get keepLocalStopped;
+
+  /// No description provided for @keepLocalUnfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish or cancel the uploads in Transfers first, then try again.'**
+  String get keepLocalUnfinished;
+
+  /// No description provided for @keepLocalElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram\'s file list does not match this {device, select, mac{Mac} pc{PC} other{phone}}, perhaps because another device changed the vault. Nothing was changed.'**
+  String keepLocalElsewhere(String device);
+
+  /// No description provided for @keepLocalFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finish the download. Your vault is unchanged. Check your connection and free space, then try again to continue.'**
+  String get keepLocalFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

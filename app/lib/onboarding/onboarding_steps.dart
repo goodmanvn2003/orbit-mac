@@ -16,6 +16,7 @@ class WelcomeStep extends StatefulWidget {
     required this.onTelegramSignIn,
     required this.onRestore,
     this.onCreateVault,
+    this.createLabel,
     this.saving = false,
     this.error,
   });
@@ -23,8 +24,10 @@ class WelcomeStep extends StatefulWidget {
   final VoidCallback onTelegramSignIn;
   final VoidCallback onRestore;
 
-  /// E2E builds only. Normal builds never expose local-only vault creation.
+  /// Creates a vault kept on this computer. Null on phones, except in E2E
+  /// builds.
   final VoidCallback? onCreateVault;
+  final String? createLabel;
   final bool saving;
   final String? error;
 
@@ -410,7 +413,7 @@ class _WelcomeStepState extends State<WelcomeStep>
           const SizedBox(height: OrbitSpacing.two),
           _PrimaryButton(
             key: const ValueKey('create-vault'),
-            label: l10n.welcomeCreateVault,
+            label: widget.createLabel ?? l10n.welcomeCreateVault,
             busyLabel: l10n.welcomeCreatingVault,
             busy: widget.saving,
             onPressed: widget.saving ? null : widget.onCreateVault,
@@ -467,6 +470,117 @@ class _WelcomeStepState extends State<WelcomeStep>
           child: slide,
         ),
       ),
+    );
+  }
+}
+
+class LocalCreateStep extends StatelessWidget {
+  const LocalCreateStep({
+    super.key,
+    required this.sync,
+    required this.onSyncChanged,
+    required this.onBack,
+    required this.onCreateVault,
+    this.saving = false,
+    this.error,
+  });
+
+  final bool sync;
+  final ValueChanged<bool> onSyncChanged;
+  final VoidCallback onBack;
+  final VoidCallback onCreateVault;
+  final bool saving;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final l10n = context.l10n;
+    final helper = textTheme.bodySmall?.copyWith(
+      color: OrbitColors.textSecondary,
+      height: 1.4,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: CleanCircleButton(
+            key: const ValueKey('local-create-back'),
+            glyph: OrbitGlyph.back,
+            tooltip: l10n.restoreBackTooltip,
+            onPressed: saving ? null : onBack,
+          ),
+        ),
+        const Spacer(),
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.localVaultCreate(deviceKind),
+            key: const ValueKey('local-create-title'),
+            textAlign: TextAlign.center,
+            style: textTheme.headlineSmall?.copyWith(
+              fontSize: 28,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.7,
+              color: OrbitColors.textPrimary,
+            ),
+          ),
+        ),
+        const SizedBox(height: OrbitSpacing.two),
+        Text(
+          l10n.localVaultBody,
+          textAlign: TextAlign.center,
+          style: textTheme.bodyMedium?.copyWith(
+            color: OrbitColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: OrbitSpacing.five),
+        CleanGroupCard(
+          children: [
+            SwitchListTile(
+              key: const ValueKey('local-create-sync'),
+              value: sync,
+              onChanged: saving ? null : onSyncChanged,
+              activeTrackColor: OrbitColors.settingsCta,
+              activeColor: OrbitColors.settingsCtaForeground,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: CleanMetrics.rowHorizontalPadding,
+                vertical: OrbitSpacing.two,
+              ),
+              title: Text(l10n.syncTitle),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: OrbitSpacing.one),
+                child: Text(
+                  sync
+                      ? l10n.syncSubtitle(deviceKind)
+                      : l10n.syncOffNote(deviceKind),
+                  key: const ValueKey('local-create-sync-note'),
+                  style: helper,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: OrbitSpacing.five),
+        _PrimaryButton(
+          key: const ValueKey('local-create-vault'),
+          label: sync
+              ? l10n.settingsTelegramConfirmAction
+              : l10n.welcomeCreateVault,
+          busyLabel: l10n.welcomeCreatingVault,
+          busy: saving,
+          onPressed: saving ? null : onCreateVault,
+        ),
+        if (error != null) ...[
+          const SizedBox(height: OrbitSpacing.three),
+          CleanInlineError(
+            key: const ValueKey('create-error'),
+            text: error!,
+          ),
+        ],
+        const Spacer(flex: 2),
+      ],
     );
   }
 }

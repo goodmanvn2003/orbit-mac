@@ -142,8 +142,10 @@ npm test
 ### Local index
 
 `app/lib/db/database.dart` is a Drift database using SQLCipher, currently at
-schema version 6. The local database is a cache of encrypted durable state,
-not the only copy.
+schema version 9. For Telegram-backed vaults the local database is a cache of
+encrypted durable state, not the only copy. A local Mac vault is its own main
+copy, and `app/lib/vault/telegram_sync.dart` backs it up.
+`local_conversion.dart` in the same folder turns the first kind into the second.
 
 Important tables:
 
@@ -153,6 +155,7 @@ Important tables:
 - `favorites`, `hidden_nodes`, `node_tags`, `node_ocr`, `playback_positions`,
   `settings`, and search history for local features.
 - `jobs` for the transfer queue.
+- `sync_parts` and `sync_items` for what Telegram sync has already uploaded.
 
 Any schema version bump needs an `onUpgrade` path and migration tests covering
 each step. Existing vaults must stay readable.

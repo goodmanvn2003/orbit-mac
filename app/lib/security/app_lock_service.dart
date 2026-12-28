@@ -12,6 +12,9 @@ abstract class AppLockService {
     String description = '',
   });
 
+  /// Confirms the owner of a Mac before a secret is shown. Only Macs ask.
+  Future<bool> confirmOwner(String reason);
+
   Future<bool> setSecureFlag(bool enabled);
 
   Future<bool> copySensitiveText(String text);
@@ -48,6 +51,9 @@ class MethodChannelAppLockService implements AppLockService {
       return false;
     }
   }
+
+  @override
+  Future<bool> confirmOwner(String reason) async => false;
 
   @override
   Future<bool> setSecureFlag(bool enabled) async {
@@ -97,11 +103,36 @@ class UnavailableAppLockService implements AppLockService {
       false;
 
   @override
+  Future<bool> confirmOwner(String reason) async => false;
+
+  @override
   Future<bool> setSecureFlag(bool enabled) async => false;
 
   @override
   Future<bool> copySensitiveText(String text) async {
     await Clipboard.setData(ClipboardData(text: text));
     return true;
+  }
+}
+
+/// App lock is not available on a Mac yet, but secrets still need the owner.
+class MacAppLockService extends UnavailableAppLockService {
+  const MacAppLockService();
+
+  static const _channel = MethodChannel('orbit/app_lock');
+
+  /// Asks for Touch ID or the login password. macOS shows "Orbit is trying to
+  /// [reason]". True without asking when the account has no password, because
+  /// there is nothing to check.
+  @override
+  Future<bool> confirmOwner(String reason) async {
+    try {
+      return await _channel.invokeMethod<bool>('confirmOwner', {
+            'reason': reason,
+          }) ??
+          false;
+    } on Object {
+      return false;
+    }
   }
 }

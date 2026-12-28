@@ -91,8 +91,13 @@ the same Dart SDK.
   gateway. UI talks to this service, not to raw crypto or TDLib.
 - `app/lib/vault/metadata_sync.dart` encrypts operation logs and snapshots.
   Restore loads the latest snapshot, seeds the reducer, then replays later ops.
-- `app/lib/db/database.dart` is Drift with SQLCipher at schema version 6. The
-  local index is a cache, not the only durable copy.
+- `app/lib/db/database.dart` is Drift with SQLCipher at schema version 9. For
+  Telegram-backed vaults it is a cache, not the only durable copy.
+- `app/lib/vault/telegram_sync.dart` backs a local Mac vault up to Telegram, one
+  way. Files upload before the file list changes that point to them, and Telegram
+  parts are deleted only after a change without them is posted. See ADR-010.
+- `app/lib/vault/local_conversion.dart` turns a Telegram-backed vault into a local
+  synced one. Nothing changes until every part is downloaded and authenticated.
 - `app/lib/streaming_server/` and `app/lib/vault/` serve encrypted range reads
   over a loopback server with a token. Video and audio stream through
   `MediaView` and Android Media3.

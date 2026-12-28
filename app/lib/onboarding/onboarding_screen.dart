@@ -40,7 +40,7 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-enum OnboardingStep { welcome, restore, telegramConfirm }
+enum OnboardingStep { welcome, restore, telegramConfirm, localCreate }
 
 const bool _orbitE2E = bool.fromEnvironment('ORBIT_E2E') ||
     String.fromEnvironment('ORBIT_E2E') == '1';
@@ -51,6 +51,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   var _step = OnboardingStep.welcome;
   var _saving = false;
+  var _sync = true;
   String? _error;
 
   @override
@@ -73,6 +74,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _startLocalCreate() {
     _pendingTelegram = null;
     return _createVault();
+  }
+
+  /// Creates a vault whose main copy is on this computer. Skipping sign-in
+  /// still creates it, and Settings then offers to connect Telegram.
+  Future<void> _createLocalVault() async {
+    if (_saving) return;
+    if (_sync && _pendingTelegram == null) {
+      final result = await _pushTelegramSignIn();
+      if (!mounted) return;
+      _pendingTelegram = result;
+    }
+    await _createVault(local: true);
   }
 
   Future<TelegramSignInResult?> _pushTelegramSignIn() {
@@ -112,6 +125,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         break;
       case OnboardingStep.restore:
       case OnboardingStep.telegramConfirm:
+      case OnboardingStep.localCreate:
         _goTo(OnboardingStep.welcome);
     }
   }
@@ -128,7 +142,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         null;
   }
 
-  Future<void> _createVault() async {
+  Future<void> _createVault({bool local = false}) async {
     if (_saving) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
@@ -142,7 +156,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         return;
       }
       await widget.secretStore.writeMasterKey(masterKey);
-      await _saveBackendForVault(VaultOpenIntent.createNew);
+      if (local) {
+        await _saveLocalBackend();
+      } else {
+        await _saveBackendForVault(VaultOpenIntent.createNew);
+      }
       if (!mounted) return;
       widget.onVaultCreated(
         VaultSession.fromMasterKey(masterKey),
@@ -212,6 +230,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         RecoveryPhraseErrorKind.unknownWord => l10n.restoreErrorUnknownWord,
         RecoveryPhraseErrorKind.badChecksum => l10n.restoreErrorBadChecksum,
       };
+
+  Future<void> _saveLocalBackend() async {
+    final store = widget.telegramCredentialStore ?? TelegramCredentialStore();
+    final telegram = _pendingTelegram;
+    if (_sync && telegram != null) {
+      await store.saveCredentials(
+        apiId: telegram.apiId,
+        apiHash: telegram.apiHash,
+      );
+    }
+    await store.saveBackend(vaultBackendLocal);
+    await store.setPendingSync(_sync);
+  }
 
   Future<void> _saveBackendForVault(VaultOpenIntent intent) async {
     final store = widget.telegramCredentialStore;
@@ -330,7 +361,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         OnboardingStep.welcome => WelcomeStep(
             onTelegramSignIn: _openTelegramSignIn,
             onRestore: () => _goTo(OnboardingStep.restore, forward: true),
-            onCreateVault: _orbitE2E ? _startLocalCreate : null,
+            onCreateVault: widget.vaultLocation != null
+                ? () => _goTo(OnboardingStep.localCreate, forward: true)
+                : _orbitE2E
+                    ? _startLocalCreate
+                    : null,
+            createLabel: widget.vaultLocation != null
+                ? context.l10n.localVaultCreate(deviceKind)
+                : null,
             saving: _saving,
             error: _error,
           ),
@@ -339,6 +377,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             onCreateVault: _createVault,
             onRestoreExisting: () =>
                 _goTo(OnboardingStep.restore, forward: true),
+            saving: _saving,
+            error: _error,
+          ),
+        OnboardingStep.localCreate => LocalCreateStep(
+            sync: _sync,
+            onSyncChanged: (value) => setState(() => _sync = value),
+            onBack: _back,
+            onCreateVault: _createLocalVault,
             saving: _saving,
             error: _error,
           ),

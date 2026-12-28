@@ -554,6 +554,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get recoveryReading => 'Đang đọc...';
 
   @override
+  String get recoveryConfirmReason => 'hiển thị cụm từ khôi phục của bạn';
+
+  @override
+  String get recoveryNotConfirmed => 'Orbit không thể xác nhận đó là bạn nên cụm từ vẫn được ẩn.';
+
+  @override
   String get recoveryShowButton => 'Hiện cụm từ khôi phục';
 
   @override
@@ -3156,4 +3162,271 @@ class AppLocalizationsVi extends AppLocalizations {
   String previewSheetName(int number) {
     return 'Trang tính $number';
   }
+
+  @override
+  String localVaultCreate(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'máy Mac',
+        'pc': 'máy tính',
+        'other': 'điện thoại',
+      },
+    );
+    return 'Tạo kho trên $_temp0 này';
+  }
+
+  @override
+  String get localVaultBody => 'Tệp của bạn được mã hóa và lưu trong thư mục bạn chọn.';
+
+  @override
+  String get syncTitle => 'Đồng bộ với Telegram';
+
+  @override
+  String syncSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'máy Mac',
+        'pc': 'máy tính',
+        'other': 'điện thoại',
+      },
+    );
+    return 'Giữ một bản sao mã hóa của tệp và thư mục trong kênh Telegram riêng tư của bạn. Tệp vẫn nằm trên $_temp0 này.';
+  }
+
+  @override
+  String syncOffNote(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'máy Mac',
+        'pc': 'máy tính',
+        'other': 'điện thoại',
+      },
+    );
+    return 'Khi tắt đồng bộ, bản sao duy nhất nằm trên $_temp0 này. Bạn có thể bật sau trong Cài đặt.';
+  }
+
+  @override
+  String get syncStatusOff => 'Tắt';
+
+  @override
+  String get syncStatusNotConnected => 'Chưa kết nối Telegram';
+
+  @override
+  String get syncStatusPaused => 'Đã tạm dừng';
+
+  @override
+  String get syncStatusSyncing => 'Đang đồng bộ';
+
+  @override
+  String get syncStatusWaiting => 'Đang chờ';
+
+  @override
+  String get syncStatusAttention => 'Cần chú ý';
+
+  @override
+  String get syncStatusUpToDate => 'Đã cập nhật';
+
+  @override
+  String syncLast(String when) {
+    return 'Đồng bộ lần cuối: $when';
+  }
+
+  @override
+  String syncFirstWarning(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'máy Mac',
+        'pc': 'máy tính',
+        'other': 'điện thoại',
+      },
+    );
+    return 'Cho đến khi lần đồng bộ đầu tiên hoàn tất, mất $_temp0 này nghĩa là mất tệp. Chỉ cụm từ khôi phục thì không thể lấy lại chúng.';
+  }
+
+  @override
+  String get syncWaitingBody => 'Orbit sẽ tự thử lại.';
+
+  @override
+  String get syncNotConnectedBody => 'Chưa có gì được tải lên cho đến khi bạn đăng nhập.';
+
+  @override
+  String get syncProblemConnection => 'Orbit không thể kết nối tới tài khoản Telegram của bạn. Hãy kiểm tra kết nối hoặc đăng nhập lại.';
+
+  @override
+  String syncProblemElsewhere(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'máy Mac',
+        'pc': 'máy tính',
+        'other': 'điện thoại',
+      },
+    );
+    return 'Kho này đã được thay đổi trên thiết bị khác. Đồng bộ đã dừng để không làm mất các thay đổi đó. Tệp trên $_temp0 này vẫn an toàn.';
+  }
+
+  @override
+  String syncProblemUpload(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'máy Mac',
+        'pc': 'máy tính',
+        'other': 'điện thoại',
+      },
+    );
+    return 'Tải lên liên tục thất bại. Tệp trên $_temp0 này vẫn an toàn và Orbit sẽ tiếp tục thử.';
+  }
+
+  @override
+  String get syncConnect => 'Kết nối';
+
+  @override
+  String get syncPause => 'Tạm dừng';
+
+  @override
+  String get syncResume => 'Tiếp tục';
+
+  @override
+  String get syncOnConfirmTitle => 'Đồng bộ kho này với Telegram?';
+
+  @override
+  String get syncOffTitle => 'Tắt đồng bộ?';
+
+  @override
+  String syncOffBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'máy Mac',
+        'pc': 'máy tính',
+        'other': 'điện thoại',
+      },
+    );
+    return 'Tệp vẫn nằm trên $_temp0 này. Bản sao trên Telegram cũng được giữ lại nhưng sẽ không còn được cập nhật.';
+  }
+
+  @override
+  String get syncOffKeep => 'Giữ bản sao';
+
+  @override
+  String get syncOffDelete => 'Xóa bản sao';
+
+  @override
+  String get syncDeleteTitle => 'Xóa bản sao trên Telegram?';
+
+  @override
+  String syncDeleteBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'máy Mac',
+        'pc': 'máy tính',
+        'other': 'điện thoại',
+      },
+    );
+    return 'Thao tác này xóa vĩnh viễn bản sao mã hóa khỏi Telegram. Bản sao duy nhất còn lại nằm trên $_temp0 này.';
+  }
+
+  @override
+  String get syncDeleted => 'Đã xóa bản sao trên Telegram.';
+
+  @override
+  String get syncDeleteFailed => 'Đã tắt đồng bộ nhưng không thể xóa bản sao trên Telegram. Hãy kiểm tra kết nối rồi thử lại.';
+
+  @override
+  String get syncDeleteCopy => 'Xóa bản sao trên Telegram';
+
+  @override
+  String keepLocalTitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'máy Mac',
+        'pc': 'máy tính',
+        'other': 'điện thoại',
+      },
+    );
+    return 'Giữ tệp trên $_temp0 này';
+  }
+
+  @override
+  String keepLocalSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'máy Mac',
+        'pc': 'máy tính',
+        'other': 'điện thoại',
+      },
+    );
+    return 'Tải mọi thứ xuống để bản chính nằm trên $_temp0 này. Sau đó bạn có thể bật hoặc tắt đồng bộ.';
+  }
+
+  @override
+  String keepLocalConfirmTitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'máy Mac',
+        'pc': 'máy tính',
+        'other': 'điện thoại',
+      },
+    );
+    return 'Giữ tệp trên $_temp0 này?';
+  }
+
+  @override
+  String keepLocalConfirmBody(String device, String size) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'máy Mac',
+        'pc': 'máy tính',
+        'other': 'điện thoại',
+      },
+    );
+    return 'Orbit sẽ tải $size tệp đã mã hóa về thư mục kho và kiểm tra chúng. Cụm từ khôi phục và bản sao trên Telegram vẫn được giữ, đồng bộ sẽ được bật sẵn.\n\nSau đó, chỉ thay đổi kho trên $_temp0 này. Thay đổi trên thiết bị khác sẽ không về đây và sẽ làm dừng đồng bộ.';
+  }
+
+  @override
+  String get keepLocalAction => 'Tải xuống';
+
+  @override
+  String get keepLocalProgressTitle => 'Đang tải kho của bạn';
+
+  @override
+  String get keepLocalProgressBody => 'Hãy để Orbit mở. Nếu bạn dừng, kho vẫn giữ nguyên và bạn có thể tiếp tục sau. Orbit sẽ tải lại khi hoàn tất.';
+
+  @override
+  String get keepLocalPreparing => 'Đang kiểm tra kho của bạn...';
+
+  @override
+  String get keepLocalStop => 'Dừng';
+
+  @override
+  String get keepLocalStopped => 'Đã dừng tải xuống. Kho của bạn không thay đổi.';
+
+  @override
+  String get keepLocalUnfinished => 'Hãy hoàn tất hoặc hủy các lượt tải lên trong mục Truyền tải trước, rồi thử lại.';
+
+  @override
+  String keepLocalElsewhere(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'máy Mac',
+        'pc': 'máy tính',
+        'other': 'điện thoại',
+      },
+    );
+    return 'Danh sách tệp trên Telegram không khớp với $_temp0 này, có thể do thiết bị khác đã thay đổi kho. Không có gì bị thay đổi.';
+  }
+
+  @override
+  String get keepLocalFailed => 'Không thể hoàn tất tải xuống. Kho của bạn không thay đổi. Hãy kiểm tra kết nối và dung lượng trống, rồi thử lại để tiếp tục.';
 }

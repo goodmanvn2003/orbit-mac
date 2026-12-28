@@ -1,6 +1,6 @@
 # ADR-008 Local demo gateway
 
-Status. Accepted for the pre credential phase. Not the production remote.
+Status. Superseded by [ADR-010](ADR-010-local-vaults-and-telegram-sync.md).
 
 Context. Live Telegram needs an api_id, api_hash, and a throwaway account. None exist yet. The owner chose a usable local demo first. The UI and use cases still must go through the same gateway interface the live path will use.
 

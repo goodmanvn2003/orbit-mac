@@ -554,6 +554,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recoveryReading => '正在读取...';
 
   @override
+  String get recoveryConfirmReason => '显示您的恢复短语';
+
+  @override
+  String get recoveryNotConfirmed => 'Orbit 无法确认是您本人，因此短语保持隐藏。';
+
+  @override
   String get recoveryShowButton => '显示恢复短语';
 
   @override
@@ -3156,6 +3162,273 @@ class AppLocalizationsZh extends AppLocalizations {
   String previewSheetName(int number) {
     return '工作表 $number';
   }
+
+  @override
+  String localVaultCreate(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '电脑',
+        'other': '手机',
+      },
+    );
+    return '在此$_temp0上创建保险库';
+  }
+
+  @override
+  String get localVaultBody => '您的文件会加密并保存在您选择的文件夹中。';
+
+  @override
+  String get syncTitle => '与 Telegram 同步';
+
+  @override
+  String syncSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '电脑',
+        'other': '手机',
+      },
+    );
+    return '在您自己的 Telegram 私人频道中保留文件和文件夹的加密副本。您的文件仍保存在此$_temp0上。';
+  }
+
+  @override
+  String syncOffNote(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '电脑',
+        'other': '手机',
+      },
+    );
+    return '关闭同步时，唯一的副本在此$_temp0上。您可以稍后在“设置”中开启。';
+  }
+
+  @override
+  String get syncStatusOff => '关闭';
+
+  @override
+  String get syncStatusNotConnected => '未连接 Telegram';
+
+  @override
+  String get syncStatusPaused => '已暂停';
+
+  @override
+  String get syncStatusSyncing => '正在同步';
+
+  @override
+  String get syncStatusWaiting => '等待中';
+
+  @override
+  String get syncStatusAttention => '需要处理';
+
+  @override
+  String get syncStatusUpToDate => '已是最新';
+
+  @override
+  String syncLast(String when) {
+    return '上次同步：$when';
+  }
+
+  @override
+  String syncFirstWarning(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '电脑',
+        'other': '手机',
+      },
+    );
+    return '首次同步完成之前，丢失此$_temp0就意味着丢失您的文件。仅凭恢复短语无法找回它们。';
+  }
+
+  @override
+  String get syncWaitingBody => 'Orbit 会自动重试。';
+
+  @override
+  String get syncNotConnectedBody => '登录之前不会上传任何内容。';
+
+  @override
+  String get syncProblemConnection => 'Orbit 无法连接到您的 Telegram 账户。请检查网络连接，或重新登录。';
+
+  @override
+  String syncProblemElsewhere(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '电脑',
+        'other': '手机',
+      },
+    );
+    return '此保险库在其他设备上被更改。同步已停止，以免丢失这些更改。您在此$_temp0上的文件是安全的。';
+  }
+
+  @override
+  String syncProblemUpload(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '电脑',
+        'other': '手机',
+      },
+    );
+    return '上传持续失败。您在此$_temp0上的文件是安全的，Orbit 会继续尝试。';
+  }
+
+  @override
+  String get syncConnect => '连接';
+
+  @override
+  String get syncPause => '暂停';
+
+  @override
+  String get syncResume => '继续';
+
+  @override
+  String get syncOnConfirmTitle => '要将此保险库与 Telegram 同步吗？';
+
+  @override
+  String get syncOffTitle => '要关闭同步吗？';
+
+  @override
+  String syncOffBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '电脑',
+        'other': '手机',
+      },
+    );
+    return '您的文件仍保存在此$_temp0上。Telegram 上的副本也会保留，但不再更新。';
+  }
+
+  @override
+  String get syncOffKeep => '保留副本';
+
+  @override
+  String get syncOffDelete => '删除副本';
+
+  @override
+  String get syncDeleteTitle => '要删除 Telegram 上的副本吗？';
+
+  @override
+  String syncDeleteBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '电脑',
+        'other': '手机',
+      },
+    );
+    return '这会从 Telegram 永久删除加密副本。唯一剩下的副本在此$_temp0上。';
+  }
+
+  @override
+  String get syncDeleted => '已删除 Telegram 上的副本。';
+
+  @override
+  String get syncDeleteFailed => '同步已关闭，但无法删除 Telegram 上的副本。请检查网络连接，然后重试。';
+
+  @override
+  String get syncDeleteCopy => '删除 Telegram 上的副本';
+
+  @override
+  String keepLocalTitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '电脑',
+        'other': '手机',
+      },
+    );
+    return '将文件保存在此$_temp0上';
+  }
+
+  @override
+  String keepLocalSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '电脑',
+        'other': '手机',
+      },
+    );
+    return '下载所有内容，使主副本位于此$_temp0上。之后您可以开启或关闭同步。';
+  }
+
+  @override
+  String keepLocalConfirmTitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '电脑',
+        'other': '手机',
+      },
+    );
+    return '要将文件保存在此$_temp0上吗？';
+  }
+
+  @override
+  String keepLocalConfirmBody(String device, String size) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '电脑',
+        'other': '手机',
+      },
+    );
+    return 'Orbit 会将 $size 的加密文件下载到您的保险库文件夹并进行检查。恢复短语和 Telegram 副本会保留，同步将默认开启。\n\n此后，请只在此$_temp0上更改保险库。其他设备上的更改不会同步到这里，并会使同步停止。';
+  }
+
+  @override
+  String get keepLocalAction => '下载';
+
+  @override
+  String get keepLocalProgressTitle => '正在下载您的保险库';
+
+  @override
+  String get keepLocalProgressBody => '请保持 Orbit 打开。如果停止，保险库会保持原样，您可以稍后继续。完成后 Orbit 会重新加载。';
+
+  @override
+  String get keepLocalPreparing => '正在检查您的保险库…';
+
+  @override
+  String get keepLocalStop => '停止';
+
+  @override
+  String get keepLocalStopped => '下载已停止。您的保险库没有变化。';
+
+  @override
+  String get keepLocalUnfinished => '请先完成或取消“传输”中的上传，然后重试。';
+
+  @override
+  String keepLocalElsewhere(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '电脑',
+        'other': '手机',
+      },
+    );
+    return 'Telegram 上的文件列表与此$_temp0不一致，可能是其他设备更改了保险库。未做任何更改。';
+  }
+
+  @override
+  String get keepLocalFailed => '无法完成下载。您的保险库没有变化。请检查网络连接和可用空间，然后重试以继续。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -3706,6 +3979,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get recoveryReading => '正在讀取...';
+
+  @override
+  String get recoveryConfirmReason => '顯示您的復原短語';
+
+  @override
+  String get recoveryNotConfirmed => 'Orbit 無法確認是您本人，因此短語保持隱藏。';
 
   @override
   String get recoveryShowButton => '顯示復原短語';
@@ -6310,4 +6589,271 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String previewSheetName(int number) {
     return '工作表 $number';
   }
+
+  @override
+  String localVaultCreate(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '電腦',
+        'other': '手機',
+      },
+    );
+    return '在此$_temp0上建立保險庫';
+  }
+
+  @override
+  String get localVaultBody => '您的檔案會加密並儲存在您選擇的資料夾中。';
+
+  @override
+  String get syncTitle => '與 Telegram 同步';
+
+  @override
+  String syncSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '電腦',
+        'other': '手機',
+      },
+    );
+    return '在您自己的 Telegram 私人頻道中保留檔案和資料夾的加密副本。您的檔案仍儲存在此$_temp0上。';
+  }
+
+  @override
+  String syncOffNote(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '電腦',
+        'other': '手機',
+      },
+    );
+    return '關閉同步時，唯一的副本在此$_temp0上。您可以稍後在「設定」中開啟。';
+  }
+
+  @override
+  String get syncStatusOff => '關閉';
+
+  @override
+  String get syncStatusNotConnected => '未連接 Telegram';
+
+  @override
+  String get syncStatusPaused => '已暫停';
+
+  @override
+  String get syncStatusSyncing => '正在同步';
+
+  @override
+  String get syncStatusWaiting => '等待中';
+
+  @override
+  String get syncStatusAttention => '需要處理';
+
+  @override
+  String get syncStatusUpToDate => '已是最新';
+
+  @override
+  String syncLast(String when) {
+    return '上次同步：$when';
+  }
+
+  @override
+  String syncFirstWarning(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '電腦',
+        'other': '手機',
+      },
+    );
+    return '首次同步完成之前，遺失此$_temp0就代表遺失您的檔案。僅憑復原短語無法找回它們。';
+  }
+
+  @override
+  String get syncWaitingBody => 'Orbit 會自動重試。';
+
+  @override
+  String get syncNotConnectedBody => '登入之前不會上傳任何內容。';
+
+  @override
+  String get syncProblemConnection => 'Orbit 無法連接到您的 Telegram 帳號。請檢查網路連線，或重新登入。';
+
+  @override
+  String syncProblemElsewhere(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '電腦',
+        'other': '手機',
+      },
+    );
+    return '此保險庫在其他裝置上被變更。同步已停止，以免遺失這些變更。您在此$_temp0上的檔案是安全的。';
+  }
+
+  @override
+  String syncProblemUpload(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '電腦',
+        'other': '手機',
+      },
+    );
+    return '上傳持續失敗。您在此$_temp0上的檔案是安全的，Orbit 會繼續嘗試。';
+  }
+
+  @override
+  String get syncConnect => '連接';
+
+  @override
+  String get syncPause => '暫停';
+
+  @override
+  String get syncResume => '繼續';
+
+  @override
+  String get syncOnConfirmTitle => '要將此保險庫與 Telegram 同步嗎？';
+
+  @override
+  String get syncOffTitle => '要關閉同步嗎？';
+
+  @override
+  String syncOffBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '電腦',
+        'other': '手機',
+      },
+    );
+    return '您的檔案仍儲存在此$_temp0上。Telegram 上的副本也會保留，但不再更新。';
+  }
+
+  @override
+  String get syncOffKeep => '保留副本';
+
+  @override
+  String get syncOffDelete => '刪除副本';
+
+  @override
+  String get syncDeleteTitle => '要刪除 Telegram 上的副本嗎？';
+
+  @override
+  String syncDeleteBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '電腦',
+        'other': '手機',
+      },
+    );
+    return '這會從 Telegram 永久刪除加密副本。唯一剩下的副本在此$_temp0上。';
+  }
+
+  @override
+  String get syncDeleted => '已刪除 Telegram 上的副本。';
+
+  @override
+  String get syncDeleteFailed => '同步已關閉，但無法刪除 Telegram 上的副本。請檢查網路連線，然後再試一次。';
+
+  @override
+  String get syncDeleteCopy => '刪除 Telegram 上的副本';
+
+  @override
+  String keepLocalTitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '電腦',
+        'other': '手機',
+      },
+    );
+    return '將檔案保存在此$_temp0上';
+  }
+
+  @override
+  String keepLocalSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '電腦',
+        'other': '手機',
+      },
+    );
+    return '下載所有內容，使主要副本位於此$_temp0上。之後您可以開啟或關閉同步。';
+  }
+
+  @override
+  String keepLocalConfirmTitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '電腦',
+        'other': '手機',
+      },
+    );
+    return '要將檔案保存在此$_temp0上嗎？';
+  }
+
+  @override
+  String keepLocalConfirmBody(String device, String size) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '電腦',
+        'other': '手機',
+      },
+    );
+    return 'Orbit 會將 $size 的加密檔案下載到您的保險庫資料夾並進行檢查。復原短語和 Telegram 副本會保留，同步將預設開啟。\n\n此後，請只在此$_temp0上變更保險庫。其他裝置上的變更不會同步到這裡，並會使同步停止。';
+  }
+
+  @override
+  String get keepLocalAction => '下載';
+
+  @override
+  String get keepLocalProgressTitle => '正在下載您的保險庫';
+
+  @override
+  String get keepLocalProgressBody => '請保持 Orbit 開啟。如果停止，保險庫會保持原樣，您可以稍後繼續。完成後 Orbit 會重新載入。';
+
+  @override
+  String get keepLocalPreparing => '正在檢查您的保險庫…';
+
+  @override
+  String get keepLocalStop => '停止';
+
+  @override
+  String get keepLocalStopped => '下載已停止。您的保險庫沒有變化。';
+
+  @override
+  String get keepLocalUnfinished => '請先完成或取消「傳輸」中的上傳，然後再試一次。';
+
+  @override
+  String keepLocalElsewhere(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac ',
+        'pc': '電腦',
+        'other': '手機',
+      },
+    );
+    return 'Telegram 上的檔案清單與此$_temp0不一致，可能是其他裝置變更了保險庫。未做任何變更。';
+  }
+
+  @override
+  String get keepLocalFailed => '無法完成下載。您的保險庫沒有變化。請檢查網路連線和可用空間，然後再試一次以繼續。';
 }

@@ -558,6 +558,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recoveryReading => 'Reading...';
 
   @override
+  String get recoveryConfirmReason => 'show your recovery phrase';
+
+  @override
+  String get recoveryNotConfirmed => 'Orbit could not confirm it is you, so the phrase stays hidden.';
+
+  @override
   String get recoveryShowButton => 'Show recovery phrase';
 
   @override
@@ -3165,4 +3171,271 @@ class AppLocalizationsEn extends AppLocalizations {
   String previewSheetName(int number) {
     return 'Sheet $number';
   }
+
+  @override
+  String localVaultCreate(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Create a vault on this $_temp0';
+  }
+
+  @override
+  String get localVaultBody => 'Your files are encrypted and kept in a folder you choose.';
+
+  @override
+  String get syncTitle => 'Sync with Telegram';
+
+  @override
+  String syncSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Keeps an encrypted copy of your files and folders in your own private Telegram channel. Your files stay on this $_temp0.';
+  }
+
+  @override
+  String syncOffNote(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'With sync off, the only copy is on this $_temp0. You can turn it on later in Settings.';
+  }
+
+  @override
+  String get syncStatusOff => 'Off';
+
+  @override
+  String get syncStatusNotConnected => 'Telegram not connected';
+
+  @override
+  String get syncStatusPaused => 'Paused';
+
+  @override
+  String get syncStatusSyncing => 'Syncing';
+
+  @override
+  String get syncStatusWaiting => 'Waiting';
+
+  @override
+  String get syncStatusAttention => 'Needs attention';
+
+  @override
+  String get syncStatusUpToDate => 'Up to date';
+
+  @override
+  String syncLast(String when) {
+    return 'Last synced $when';
+  }
+
+  @override
+  String syncFirstWarning(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Until the first sync finishes, losing this $_temp0 means losing your files. Your recovery phrase alone cannot bring them back.';
+  }
+
+  @override
+  String get syncWaitingBody => 'Orbit will try again on its own.';
+
+  @override
+  String get syncNotConnectedBody => 'Nothing uploads until you sign in.';
+
+  @override
+  String get syncProblemConnection => 'Orbit could not reach your Telegram account. Check your connection, or sign in again.';
+
+  @override
+  String syncProblemElsewhere(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'This vault was changed on another device. Sync stopped so those changes are not lost. Your files on this $_temp0 are safe.';
+  }
+
+  @override
+  String syncProblemUpload(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Uploads keep failing. Your files on this $_temp0 are safe, and Orbit will keep trying.';
+  }
+
+  @override
+  String get syncConnect => 'Connect';
+
+  @override
+  String get syncPause => 'Pause';
+
+  @override
+  String get syncResume => 'Resume';
+
+  @override
+  String get syncOnConfirmTitle => 'Sync this vault with Telegram?';
+
+  @override
+  String get syncOffTitle => 'Turn off sync?';
+
+  @override
+  String syncOffBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Your files stay on this $_temp0. The copy on Telegram stays too, but it will no longer be updated.';
+  }
+
+  @override
+  String get syncOffKeep => 'Keep copy';
+
+  @override
+  String get syncOffDelete => 'Delete copy';
+
+  @override
+  String get syncDeleteTitle => 'Delete the Telegram copy?';
+
+  @override
+  String syncDeleteBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'This permanently removes the encrypted copy from Telegram. The only copy left is on this $_temp0.';
+  }
+
+  @override
+  String get syncDeleted => 'Telegram copy deleted.';
+
+  @override
+  String get syncDeleteFailed => 'Sync is off, but the Telegram copy could not be deleted. Check your connection and try again.';
+
+  @override
+  String get syncDeleteCopy => 'Delete Telegram copy';
+
+  @override
+  String keepLocalTitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Keep files on this $_temp0';
+  }
+
+  @override
+  String keepLocalSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Download everything, so the main copy is on this $_temp0. You can then turn sync on or off.';
+  }
+
+  @override
+  String keepLocalConfirmTitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Keep files on this $_temp0?';
+  }
+
+  @override
+  String keepLocalConfirmBody(String device, String size) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Orbit will download $size of encrypted files to your vault folder and check them. Your recovery phrase and the Telegram copy stay, and sync starts turned on.\n\nAfter this, only change the vault on this $_temp0. Changes made on another device will not come here, and they stop sync.';
+  }
+
+  @override
+  String get keepLocalAction => 'Download';
+
+  @override
+  String get keepLocalProgressTitle => 'Downloading your vault';
+
+  @override
+  String get keepLocalProgressBody => 'Keep Orbit open. If you stop, your vault stays as it is and you can continue later. Orbit reloads when it is done.';
+
+  @override
+  String get keepLocalPreparing => 'Checking your vault...';
+
+  @override
+  String get keepLocalStop => 'Stop';
+
+  @override
+  String get keepLocalStopped => 'Download stopped. Your vault is unchanged.';
+
+  @override
+  String get keepLocalUnfinished => 'Finish or cancel the uploads in Transfers first, then try again.';
+
+  @override
+  String keepLocalElsewhere(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Telegram\'s file list does not match this $_temp0, perhaps because another device changed the vault. Nothing was changed.';
+  }
+
+  @override
+  String get keepLocalFailed => 'Could not finish the download. Your vault is unchanged. Check your connection and free space, then try again to continue.';
 }

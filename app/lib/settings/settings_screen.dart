@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,8 +29,10 @@ import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import '../updates/update_controller.dart';
 import '../updates/update_sheet.dart';
+import '../vault/local_conversion.dart';
 import '../vault/secret_store.dart';
 import '../vault/telegram_migration.dart';
+import '../vault/telegram_sync.dart';
 import '../vault/vault_service.dart';
 import 'backup_rules.dart';
 import 'recovery_phrase_screen.dart';
@@ -121,11 +124,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ref.watch(telegramBackendProvider).valueOrNull == vaultBackendTelegram;
     final storage = ref.watch(_settingsStorageSummaryProvider).valueOrNull;
     final update = ref.watch(updateControllerProvider);
+    final syncing = ref.watch(telegramSyncProvider) != null;
+    final syncStatus = ref.watch(syncStatusProvider).valueOrNull;
     final backupValue = telegramConnected
         ? l10n.settingsBackupStatusConnected
-        : backupRules.wifiOnly
-            ? l10n.settingsBackupStatusWifi
-            : l10n.settingsBackupStatusLocal;
+        : syncing && syncStatus != null && syncStatus.phase != SyncPhase.off
+            ? syncPhaseLabel(l10n, syncStatus.phase)
+            : backupRules.wifiOnly
+                ? l10n.settingsBackupStatusWifi
+                : l10n.settingsBackupStatusLocal;
 
     return ColoredBox(
       color: OrbitColors.settingsBackground,
@@ -1011,6 +1018,92 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
     }
   }
 
+  /// Moves a Telegram-backed vault to this computer, with sync turned on.
+  Future<void> _keepLocal() async {
+    if (_busy) return;
+    final l10n = context.l10n;
+    final db = ref.read(databaseProvider);
+    final sizes = {
+      for (final entry in await db.allVersionsWithParts())
+        for (final part in entry.parts) part.remoteFileId: part.size,
+    };
+    if (!mounted) return;
+    final confirmed = await OrbitConfirmDialog.show(
+      context,
+      key: const ValueKey('settings-keep-local-dialog'),
+      confirmKey: const ValueKey('settings-keep-local-confirm'),
+      title: l10n.keepLocalConfirmTitle(deviceKind),
+      body: l10n.keepLocalConfirmBody(
+        deviceKind,
+        formatBytes(sizes.values.fold(0, (sum, size) => sum + size)),
+      ),
+      confirmLabel: l10n.keepLocalAction,
+    );
+    if (!confirmed || !mounted) return;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final session = ref.read(vaultSessionProvider);
+    final vaultRoot = ref.read(vaultServiceProvider).vaultRoot;
+    final gateway = ref.read(telegramGatewayProvider);
+    final metadata = ref.read(metadataGatewayProvider);
+    final store = ref.read(telegramCredentialStoreProvider);
+    final reopen = ref.read(vaultReopenProvider);
+    final queue = ref.read(transferQueueProvider);
+    setState(() => _migrating = true);
+    final progress = ValueNotifier<({int done, int total})?>(null);
+    var stopped = false;
+    var dialogOpen = true;
+    final dialogClosed = showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: _KeepLocalDialog(
+          progress: progress,
+          onStop: () => stopped = true,
+        ),
+      ),
+    ).whenComplete(() => dialogOpen = false);
+    var converted = false;
+    String? message;
+    try {
+      final chatId = await store.readChatId();
+      if (session == null || vaultRoot == null || chatId == null) {
+        throw StateError('no Telegram vault is open');
+      }
+      await queue.freezeForMigration();
+      await convertToLocalVault(
+        session: session,
+        db: db,
+        vaultRoot: vaultRoot,
+        telegram: gateway,
+        telegramMetadata: metadata,
+        chatId: chatId,
+        isCancelled: () => stopped,
+        onProgress: (done, total) =>
+            progress.value = (done: done, total: total),
+      );
+      converted = true;
+    } on LocalConversionCancelled {
+      message = l10n.keepLocalStopped;
+    } on LocalConversionException catch (error) {
+      message = switch (error.problem) {
+        LocalConversionProblem.unfinishedTransfers => l10n.keepLocalUnfinished,
+        LocalConversionProblem.changedElsewhere =>
+          l10n.keepLocalElsewhere(deviceKind),
+      };
+    } on Object {
+      message = l10n.keepLocalFailed;
+    } finally {
+      if (!converted) queue.thaw();
+      if (dialogOpen && navigator.mounted) navigator.pop();
+      unawaited(dialogClosed.whenComplete(progress.dispose));
+      if (mounted) setState(() => _migrating = false);
+    }
+    if (message != null && mounted) OrbitToast.show(context, message);
+    // The old transfer queue stays frozen: it still points at Telegram.
+    if (converted) await reopen();
+  }
+
   Future<void> _switchTelegramKey() async {
     if (_busy) return;
     final l10n = context.l10n;
@@ -1240,34 +1333,47 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
     return CleanPageScaffold(
       title: l10n.settingsBackupSection,
       children: [
-        CleanGroupCard(
-          children: [
-            _SettingsRow(
-              key: const ValueKey('settings-telegram-backup'),
-              glyph:
-                  telegramConnected ? OrbitGlyph.cloudCheck : OrbitGlyph.cloud,
-              title: telegramConnected
-                  ? l10n.settingsTelegramConnectedTitle
-                  : l10n.settingsTelegramBackupTitle,
-              subtitle: telegramConnected
-                  ? l10n.settingsTelegramConnectedSubtitle
-                  : l10n.settingsTelegramBackupSubtitle,
-              trailing: telegramConnected
-                  ? OrbitIcon(
-                      OrbitGlyph.checkCircle,
-                      size: 20,
-                      filled: true,
-                      color: OrbitColors.success,
-                    )
-                  : null,
-              showChevron: !telegramConnected,
-              busy: _migrating,
-              onTap: !telegramAvailable || _migrating
-                  ? null
-                  : _connectTelegramBackup,
-            ),
-          ],
-        ),
+        if (ref.watch(telegramSyncProvider) case final engine?)
+          _SyncCard(engine: engine)
+        else
+          CleanGroupCard(
+            children: [
+              _SettingsRow(
+                key: const ValueKey('settings-telegram-backup'),
+                glyph: telegramConnected
+                    ? OrbitGlyph.cloudCheck
+                    : OrbitGlyph.cloud,
+                title: telegramConnected
+                    ? l10n.settingsTelegramConnectedTitle
+                    : l10n.settingsTelegramBackupTitle,
+                subtitle: telegramConnected
+                    ? l10n.settingsTelegramConnectedSubtitle
+                    : l10n.settingsTelegramBackupSubtitle,
+                trailing: telegramConnected
+                    ? OrbitIcon(
+                        OrbitGlyph.checkCircle,
+                        size: 20,
+                        filled: true,
+                        color: OrbitColors.success,
+                      )
+                    : null,
+                showChevron: !telegramConnected,
+                busy: _migrating,
+                onTap: !telegramAvailable || _migrating
+                    ? null
+                    : _connectTelegramBackup,
+              ),
+              if (telegramConnected && orbitIsDesktop)
+                _SettingsRow(
+                  key: const ValueKey('settings-keep-local'),
+                  glyph: OrbitGlyph.download,
+                  title: l10n.keepLocalTitle(deviceKind),
+                  subtitle: l10n.keepLocalSubtitle(deviceKind),
+                  busy: _migrating,
+                  onTap: _busy ? null : _keepLocal,
+                ),
+            ],
+          ),
         if (telegramConnected) ...[
           const SizedBox(height: _settingsCardGap),
           CleanGroupCard(
@@ -1649,6 +1755,374 @@ class AboutSettingsScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+String syncPhaseLabel(AppLocalizations l10n, SyncPhase phase) =>
+    switch (phase) {
+      SyncPhase.off => l10n.syncStatusOff,
+      SyncPhase.notConnected => l10n.syncStatusNotConnected,
+      SyncPhase.paused => l10n.syncStatusPaused,
+      SyncPhase.syncing => l10n.syncStatusSyncing,
+      SyncPhase.waiting => l10n.syncStatusWaiting,
+      SyncPhase.needsAttention => l10n.syncStatusAttention,
+      SyncPhase.upToDate => l10n.syncStatusUpToDate,
+    };
+
+class _KeepLocalDialog extends StatefulWidget {
+  const _KeepLocalDialog({required this.progress, required this.onStop});
+
+  final ValueListenable<({int done, int total})?> progress;
+  final VoidCallback onStop;
+
+  @override
+  State<_KeepLocalDialog> createState() => _KeepLocalDialogState();
+}
+
+class _KeepLocalDialogState extends State<_KeepLocalDialog> {
+  var _stopping = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      key: const ValueKey('settings-keep-local-progress'),
+      title: Text(l10n.keepLocalProgressTitle),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: ValueListenableBuilder<({int done, int total})?>(
+          valueListenable: widget.progress,
+          builder: (context, value, _) {
+            final counted = value != null && value.total > 0;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l10n.keepLocalProgressBody),
+                const SizedBox(height: OrbitSpacing.three),
+                LinearProgressIndicator(
+                  value: counted ? value.done / value.total : null,
+                ),
+                const SizedBox(height: OrbitSpacing.two),
+                Text(
+                  counted
+                      ? l10n.settingsTelegramProgressCount(
+                          value.done,
+                          value.total,
+                        )
+                      : l10n.keepLocalPreparing,
+                  style:
+                      orbitTabularStyle(Theme.of(context).textTheme.bodySmall),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('settings-keep-local-stop'),
+          onPressed: _stopping
+              ? null
+              : () {
+                  widget.onStop();
+                  setState(() => _stopping = true);
+                },
+          child: Text(l10n.keepLocalStop),
+        ),
+      ],
+    );
+  }
+}
+
+enum _SyncOffChoice { keep, delete }
+
+/// Sync switch, live status, and the one action that status calls for.
+class _SyncCard extends ConsumerStatefulWidget {
+  const _SyncCard({required this.engine});
+
+  final TelegramSyncEngine engine;
+
+  @override
+  ConsumerState<_SyncCard> createState() => _SyncCardState();
+}
+
+class _SyncCardState extends ConsumerState<_SyncCard> {
+  var _busy = false;
+  var _hasCopy = false;
+
+  TelegramSyncEngine get _engine => widget.engine;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_checkCopy());
+  }
+
+  Future<void> _checkCopy() async {
+    final hasCopy = await _engine.hasRemoteCopy();
+    if (mounted) setState(() => _hasCopy = hasCopy);
+  }
+
+  Future<void> _guard(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } finally {
+      await _checkCopy();
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// False when sign-in was cancelled.
+  Future<bool> _signIn() async {
+    final store = ref.read(telegramCredentialStoreProvider);
+    final navigator = Navigator.of(context, rootNavigator: true);
+    // TDLib allows one user of its files, and the sign-in screen is next.
+    await _engine.release();
+    final result = await navigator.push<TelegramSignInResult>(
+      OrbitPageRoute<TelegramSignInResult>(
+        builder: (_) => TelegramSignInScreen(
+          credentialStore: store,
+          authFactory: ref.read(telegramAuthFactoryProvider),
+          transportFactory: ref.read(telegramTransportFactoryProvider),
+          supportDirectory: ref.read(appDirectoryProvider),
+          persistOnReady: false,
+        ),
+      ),
+    );
+    if (result == null) return false;
+    await store.saveCredentials(apiId: result.apiId, apiHash: result.apiHash);
+    return true;
+  }
+
+  Future<void> _connect() => _guard(() async {
+        await _signIn();
+        unawaited(_engine.syncNow());
+      });
+
+  Future<void> _turnOn() async {
+    final l10n = context.l10n;
+    final confirmed = await OrbitConfirmDialog.show(
+      context,
+      key: const ValueKey('settings-sync-on-dialog'),
+      confirmKey: const ValueKey('settings-sync-on-confirm'),
+      title: l10n.syncOnConfirmTitle,
+      body: l10n.syncSubtitle(deviceKind),
+      confirmLabel: l10n.settingsTelegramConfirmAction,
+    );
+    if (!confirmed || !mounted) return;
+    await _guard(() async {
+      final store = ref.read(telegramCredentialStoreProvider);
+      if (await store.readCredentials() == null) {
+        if (!mounted || !await _signIn()) return;
+      }
+      // The first upload can take hours, so the switch does not wait for it.
+      unawaited(_engine.setEnabled(true));
+    });
+  }
+
+  Future<void> _turnOff() async {
+    final l10n = context.l10n;
+    // The first upload may have created the copy since this card opened.
+    await _checkCopy();
+    if (!mounted) return;
+    final choice = await showDialog<_SyncOffChoice>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const ValueKey('settings-sync-off-dialog'),
+        title: Text(l10n.syncOffTitle),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Text(l10n.syncOffBody(deviceKind)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.actionCancel),
+          ),
+          if (_hasCopy)
+            TextButton(
+              key: const ValueKey('settings-sync-off-delete'),
+              style: TextButton.styleFrom(
+                foregroundColor: OrbitColors.danger,
+              ),
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(_SyncOffChoice.delete),
+              child: Text(l10n.syncOffDelete),
+            ),
+          FilledButton(
+            key: const ValueKey('settings-sync-off-keep'),
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(_SyncOffChoice.keep),
+            child: Text(l10n.syncOffKeep),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice == _SyncOffChoice.delete && !await _confirmDelete()) return;
+    await _guard(() async {
+      await _engine.setEnabled(false);
+      if (choice == _SyncOffChoice.delete) await _deleteCopy();
+    });
+  }
+
+  Future<bool> _confirmDelete() => OrbitConfirmDialog.show(
+        context,
+        key: const ValueKey('settings-sync-delete-dialog'),
+        confirmKey: const ValueKey('settings-sync-delete-confirm'),
+        title: context.l10n.syncDeleteTitle,
+        body: context.l10n.syncDeleteBody(deviceKind),
+        confirmLabel: context.l10n.actionDelete,
+        destructive: true,
+      );
+
+  Future<void> _deleteCopy() async {
+    final l10n = context.l10n;
+    String message;
+    try {
+      await _engine.deleteRemoteCopy();
+      message = l10n.syncDeleted;
+    } on SyncConflictException {
+      message = l10n.syncProblemElsewhere(deviceKind);
+    } on Object {
+      message = l10n.syncDeleteFailed;
+    }
+    if (mounted) OrbitToast.show(context, message);
+  }
+
+  Future<void> _deleteLeftCopy() async {
+    if (await _confirmDelete()) await _guard(_deleteCopy);
+  }
+
+  String? _detail(AppLocalizations l10n, SyncStatus status) =>
+      switch (status.phase) {
+        SyncPhase.off => null,
+        SyncPhase.notConnected => l10n.syncNotConnectedBody,
+        SyncPhase.syncing when status.total > 0 =>
+          l10n.settingsTelegramProgressCount(status.done, status.total),
+        SyncPhase.waiting => l10n.syncWaitingBody,
+        SyncPhase.needsAttention => switch (status.problem) {
+            SyncProblem.changedElsewhere =>
+              l10n.syncProblemElsewhere(deviceKind),
+            SyncProblem.upload => l10n.syncProblemUpload(deviceKind),
+            _ => l10n.syncProblemConnection,
+          },
+        _ => null,
+      };
+
+  Widget _action(String key, String label, VoidCallback onPressed) =>
+      TextButton(
+        key: ValueKey(key),
+        onPressed: _busy ? null : onPressed,
+        style: TextButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          foregroundColor: OrbitColors.accent,
+        ),
+        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final status = ref.watch(syncStatusProvider).valueOrNull ?? _engine.status;
+    final on = status.phase != SyncPhase.off;
+    final last = status.lastSuccess;
+    final detail = _detail(l10n, status);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CleanGroupCard(
+          children: [
+            _SettingsSwitchRow(
+              switchKey: const ValueKey('settings-sync-toggle'),
+              glyph: OrbitGlyph.cloud,
+              title: l10n.syncTitle,
+              semanticsLabel: l10n.syncTitle,
+              value: on,
+              busy: _busy,
+              onChanged: (value) => value ? _turnOn() : _turnOff(),
+            ),
+            if (on)
+              _SettingsRow(
+                key: const ValueKey('settings-sync-status'),
+                glyph: status.phase == SyncPhase.upToDate
+                    ? OrbitGlyph.cloudCheck
+                    : OrbitGlyph.info,
+                title: syncPhaseLabel(l10n, status.phase),
+                subtitle: [
+                  if (detail != null) detail,
+                  if (last != null)
+                    l10n.syncLast(formatCheckedAt(last, l10n: l10n)),
+                ].join('\n').nullIfEmpty,
+                trailing: switch (status.phase) {
+                  SyncPhase.notConnected => _action(
+                      'settings-sync-connect',
+                      l10n.syncConnect,
+                      _connect,
+                    ),
+                  SyncPhase.paused => _action(
+                      'settings-sync-resume',
+                      l10n.syncResume,
+                      () => unawaited(_engine.setPaused(false)),
+                    ),
+                  SyncPhase.needsAttention
+                      when status.problem == SyncProblem.connection =>
+                    _action(
+                      'settings-sync-connect',
+                      l10n.syncConnect,
+                      _connect,
+                    ),
+                  SyncPhase.needsAttention => _action(
+                      'settings-sync-retry',
+                      l10n.actionTryAgain,
+                      () => unawaited(_engine.syncNow()),
+                    ),
+                  _ => _action(
+                      'settings-sync-pause',
+                      l10n.syncPause,
+                      () => _guard(() => _engine.setPaused(true)),
+                    ),
+                },
+              )
+            else if (_hasCopy)
+              _SettingsRow(
+                key: const ValueKey('settings-sync-delete-copy'),
+                glyph: OrbitGlyph.trash,
+                title: l10n.syncDeleteCopy,
+                showChevron: false,
+                onTap: _busy ? null : _deleteLeftCopy,
+              ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            CleanMetrics.rowHorizontalPadding,
+            OrbitSpacing.two,
+            CleanMetrics.rowHorizontalPadding,
+            0,
+          ),
+          child: Text(
+            !on
+                ? l10n.syncSubtitle(deviceKind)
+                : last == null
+                    ? l10n.syncFirstWarning(deviceKind)
+                    : l10n.syncSubtitle(deviceKind),
+            key: const ValueKey('settings-sync-note'),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: OrbitColors.textSecondary,
+                  height: 1.38,
+                ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+extension on String {
+  String? get nullIfEmpty => isEmpty ? null : this;
 }
 
 class _SettingsRow extends StatelessWidget {

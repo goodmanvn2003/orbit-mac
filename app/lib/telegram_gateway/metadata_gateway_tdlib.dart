@@ -20,7 +20,7 @@ const String orbitMetadataCaption = 'orbit-meta-v1';
 /// with the metadata caption marker, or legacy documents with an empty
 /// caption and an `orbit-meta-*.bin` file name. Part captions and unrelated
 /// documents are skipped.
-class TdlibMetadataGateway implements MetadataGateway, MutableMetadataGateway {
+class TdlibMetadataGateway implements MetadataGateway, TrackedMetadataGateway {
   TdlibMetadataGateway({
     required UpdateRouter router,
     required String vaultChatId,
@@ -90,22 +90,45 @@ class TdlibMetadataGateway implements MetadataGateway, MutableMetadataGateway {
   }
 
   @override
-  Future<void> postMessage(List<int> bytes) async {
+  Future<void> postMessage(List<int> bytes) => postTracked(bytes);
+
+  @override
+  Future<String> postTracked(List<int> bytes) {
     final chatId = _requireChatId();
-    await _runWrite(() async {
+    return _runWrite(() async {
       final file = await _writeTemp(bytes);
       try {
-        await sendTdlibDocument(
+        final sent = await sendTdlibDocument(
           router: _router,
           chatId: chatId,
           path: file.path,
           caption: orbitMetadataCaption,
           timeout: _uploadTimeout,
         );
+        return '${sent.messageId}';
       } finally {
         _deleteQuietly(file);
       }
     });
+  }
+
+  @override
+  Future<List<String>> messageIdsFrom(String? first) async {
+    // Message ids in a channel only grow, so paging back can stop at [first].
+    final oldest = first == null ? 0 : int.parse(first);
+    final messages = await fetchTdlibChatHistory(
+      router: _router,
+      chatId: _requireChatId(),
+      maxPages: _historyMaxPages,
+      maxMessages: _historyMaxMessages,
+      guardPageRequest: _runRead,
+      stopWhen: (message) => tdlibAsInt(message['id']) <= oldest,
+    );
+    return [
+      for (final message in messages.reversed)
+        if (tdlibAsInt(message['id']) >= oldest && _isMetadataDocument(message))
+          '${tdlibAsInt(message['id'])}',
+    ];
   }
 
   @override

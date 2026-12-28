@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show sha256;
+
 import '../core_crypto/block_cipher.dart';
 import '../core_crypto/crypto_worker.dart';
 import '../core_models/models.dart';
@@ -89,21 +91,44 @@ abstract interface class MutableMetadataGateway implements MetadataGateway {
   Future<void> deleteMessages(Iterable<String> ids);
 }
 
+/// A [MutableMetadataGateway] that reports message ids without downloading
+/// anything, which makes noticing another writer cheap.
+abstract interface class TrackedMetadataGateway
+    implements MutableMetadataGateway {
+  /// Posts like [postMessage] and returns the new message's id.
+  Future<String> postTracked(List<int> bytes);
+
+  /// Ids from [first] on, or every id when null, oldest first. [first] itself
+  /// is missing from the result when its message no longer exists.
+  Future<List<String>> messageIdsFrom(String? first);
+}
+
 class InMemoryMetadataGateway
-    implements MetadataGateway, MutableMetadataGateway {
+    implements MetadataGateway, TrackedMetadataGateway {
   final List<StoredMetadataMessage> _messages = [];
   var _nextId = 0;
 
   int get messageCount => _messages.length;
 
   @override
-  Future<void> postMessage(List<int> bytes) async {
+  Future<void> postMessage(List<int> bytes) => postTracked(bytes);
+
+  @override
+  Future<String> postTracked(List<int> bytes) async {
+    final id = 'memory-${_nextId++}';
     _messages.add(
-      StoredMetadataMessage(
-        id: 'memory-${_nextId++}',
-        bytes: Uint8List.fromList(bytes),
-      ),
+      StoredMetadataMessage(id: id, bytes: Uint8List.fromList(bytes)),
     );
+    return id;
+  }
+
+  @override
+  Future<List<String>> messageIdsFrom(String? first) async {
+    int number(String id) => int.parse(id.substring('memory-'.length));
+    return [
+      for (final message in _messages)
+        if (first == null || number(message.id!) >= number(first)) message.id!,
+    ];
   }
 
   @override
@@ -149,6 +174,22 @@ class VaultSnapshot {
   /// ops from a mutable gateway, never a concurrent op it might not have
   /// seen.
   final List<String> appliedOpIds;
+}
+
+/// Differences between two snapshots of one vault.
+class VaultChanges {
+  const VaultChanges({required this.changed, required this.removed});
+
+  /// Added and edited items only.
+  final VaultSnapshot changed;
+
+  /// Keys, as in [snapshotItems], of items that no longer exist.
+  final List<String> removed;
+}
+
+/// Changes were found without the full snapshot they build on.
+class MissingSnapshotError extends MetadataFormatError {
+  const MissingSnapshotError() : super('the full file list is missing');
 }
 
 class RestoreResult {
@@ -239,6 +280,37 @@ class MetadataSync {
       plaintext: plaintext,
     );
     await _gateway.postMessage(message);
+  }
+
+  /// Appends [changes] to the latest snapshot. Returns false, posting nothing,
+  /// when they encode to more than [maxBytes].
+  ///
+  /// They travel in an `"t":"ops"` message with no ops, so versions of Orbit
+  /// that predate them skip the message and restore the snapshot before it.
+  Future<bool> appendChanges(
+    VaultChanges changes, {
+    required int maxBytes,
+  }) async {
+    final plaintext = Uint8List.fromList(
+      utf8.encode(
+        jsonEncode({
+          't': 'ops',
+          'ops': const <Object>[],
+          'changes': _snapshotToJson(changes.changed),
+          'removed': changes.removed,
+        }),
+      ),
+    );
+    if (plaintext.length > maxBytes) return false;
+    await _gateway.postMessage(
+      await CryptoWorker.instance.sealMetadataPayload(
+        key: _metadataKey,
+        nonce: _nextNonce(),
+        aad: _aad,
+        plaintext: plaintext,
+      ),
+    );
+    return true;
   }
 
   Future<List<OrbitOp>> loadOps() async =>
@@ -342,6 +414,7 @@ class MetadataSync {
     }
     final stored = await gateway.loadStoredMessages();
     final opMessages = <({StoredMetadataMessage message, List<OrbitOp> ops})>[];
+    final changeMessages = <({int index, String? id})>[];
     final snapshotDecoder = _SnapshotLogDecoder(parseSnapshots: true);
     for (var i = 0; i < stored.length; i++) {
       final message = stored[i];
@@ -349,6 +422,9 @@ class MetadataSync {
       if (metadataBytes != null) {
         final metadata = _decodeJsonObject(metadataBytes);
         opMessages.add((message: message, ops: _parseMetadataOps(metadata)));
+        if (metadata.containsKey('changes')) {
+          changeMessages.add((index: i, id: message.id));
+        }
         continue;
       }
       final snapshotBytes = _tryDecryptBytes(message.bytes, _snapshotKey);
@@ -389,6 +465,11 @@ class MetadataSync {
             !entry.snapshot.appliedOpIds.any(unseenOpIds.contains) &&
             !(unseenOpIds.isNotEmpty && entry.snapshot.appliedOpIds.isEmpty))
           ...entry.messageIds,
+      for (final change in changeMessages)
+        if (change.id != null &&
+            change.index < latest.completionIndex &&
+            unseenOpIds.isEmpty)
+          change.id!,
       for (final id in snapshotDecoder.orphanedIncompleteMessageIds(
         olderThanIndex: latest.completionIndex,
       ))
@@ -441,6 +522,7 @@ class MetadataSync {
   }) async {
     final messages = await _gateway.loadMessages();
     final ops = <OrbitOp>[];
+    final changes = <({int index, VaultChanges changes})>[];
     final snapshotDecoder = _SnapshotLogDecoder(parseSnapshots: parseSnapshots);
     for (var i = 0; i < messages.length; i++) {
       final message = messages[i];
@@ -451,6 +533,9 @@ class MetadataSync {
           ops.addAll(_parseMetadataOps(metadata));
         } else {
           _validateMetadataOpType(metadata);
+        }
+        if (parseSnapshots && metadata.containsKey('changes')) {
+          changes.add((index: i, changes: _changesFromJson(metadata)));
         }
         continue;
       }
@@ -464,9 +549,17 @@ class MetadataSync {
     // is the newest even after compaction resets opCount to the smaller
     // remaining-log length.
     final snapshots = snapshotDecoder.completeSnapshots;
+    if (snapshots.isEmpty) {
+      if (changes.isNotEmpty) throw const MissingSnapshotError();
+      return _LoadedMetadata(ops: ops);
+    }
+    final latest = snapshots.last;
     return _LoadedMetadata(
       ops: ops,
-      latestSnapshot: snapshots.isEmpty ? null : snapshots.last.snapshot,
+      latestSnapshot: _withChanges(latest.snapshot, [
+        for (final entry in changes)
+          if (entry.index > latest.completionIndex) entry.changes,
+      ]),
     );
   }
 
@@ -752,6 +845,129 @@ OrbitOp _opFromJson(Map<String, Object?> json) {
     name: _optionalString(json, 'name'),
     parentId: _optionalString(json, 'parent'),
     versionId: _optionalString(json, 'version'),
+  );
+}
+
+/// Identifies what a snapshot describes, whichever device encrypted it.
+String snapshotDigest(VaultSnapshot snapshot) => sha256
+    .convert(utf8.encode(jsonEncode(_snapshotToJson(snapshot))))
+    .toString();
+
+const String _nodeKey = 'n:';
+const String _versionKey = 'v:';
+const String _bundleKey = 'b:';
+const String _entryKey = 'e:';
+
+String _entryKeyOf(BundleEntryRow entry) =>
+    '$_entryKey${entry.versionId}:${entry.bundleId}';
+
+/// A short digest of every item in [snapshot] by key, for finding differences.
+Map<String, String> snapshotItems(VaultSnapshot snapshot) {
+  String digest(Map<String, Object?> json) => base64Encode(
+        sha256.convert(utf8.encode(jsonEncode(json))).bytes.sublist(0, 16),
+      );
+  return {
+    for (final node in snapshot.nodes)
+      '$_nodeKey${node.id}': digest(_nodeToJson(node)),
+    for (final entry in snapshot.versions)
+      '$_versionKey${entry.version.id}': digest(_versionToJson(entry)),
+    for (final bundle in snapshot.bundles)
+      '$_bundleKey${bundle.id}': digest(_bundleToJson(bundle)),
+    for (final entry in snapshot.entries)
+      _entryKeyOf(entry): digest(_entryToJson(entry)),
+  };
+}
+
+/// One digest for a whole [snapshotItems] result, whatever its order.
+String snapshotItemsDigest(Map<String, String> items) {
+  final lines = [for (final item in items.entries) '${item.key} ${item.value}']
+    ..sort();
+  return sha256.convert(utf8.encode(lines.join('\n'))).toString();
+}
+
+/// The part of [snapshot] whose [items] differ from [published].
+VaultChanges snapshotChanges(
+  VaultSnapshot snapshot, {
+  required Map<String, String> items,
+  required Map<String, String> published,
+}) {
+  bool differs(String key) => items[key] != published[key];
+  return VaultChanges(
+    changed: VaultSnapshot(
+      opCount: 0,
+      nodes: [
+        for (final node in snapshot.nodes)
+          if (differs('$_nodeKey${node.id}')) node,
+      ],
+      versions: [
+        for (final entry in snapshot.versions)
+          if (differs('$_versionKey${entry.version.id}')) entry,
+      ],
+      bundles: [
+        for (final bundle in snapshot.bundles)
+          if (differs('$_bundleKey${bundle.id}')) bundle,
+      ],
+      entries: [
+        for (final entry in snapshot.entries)
+          if (differs(_entryKeyOf(entry))) entry,
+      ],
+    ),
+    removed: [
+      for (final key in published.keys)
+        if (!items.containsKey(key)) key,
+    ],
+  );
+}
+
+VaultChanges _changesFromJson(Map<String, Object?> json) => VaultChanges(
+      changed: _snapshotFromJson(_object(json['changes'], 'changes')),
+      removed: [
+        for (final raw in _list(json, 'removed'))
+          raw is String
+              ? raw
+              : throw const MetadataFormatError('removed key is not text'),
+      ],
+    );
+
+VaultSnapshot _withChanges(VaultSnapshot base, List<VaultChanges> changes) {
+  if (changes.isEmpty) return base;
+  final nodes = {for (final node in base.nodes) '$_nodeKey${node.id}': node};
+  final versions = {
+    for (final entry in base.versions) '$_versionKey${entry.version.id}': entry,
+  };
+  final bundles = {
+    for (final bundle in base.bundles) '$_bundleKey${bundle.id}': bundle,
+  };
+  final entries = {
+    for (final entry in base.entries) _entryKeyOf(entry): entry,
+  };
+  for (final change in changes) {
+    for (final key in change.removed) {
+      nodes.remove(key);
+      versions.remove(key);
+      bundles.remove(key);
+      entries.remove(key);
+    }
+    for (final node in change.changed.nodes) {
+      nodes['$_nodeKey${node.id}'] = node;
+    }
+    for (final entry in change.changed.versions) {
+      versions['$_versionKey${entry.version.id}'] = entry;
+    }
+    for (final bundle in change.changed.bundles) {
+      bundles['$_bundleKey${bundle.id}'] = bundle;
+    }
+    for (final entry in change.changed.entries) {
+      entries[_entryKeyOf(entry)] = entry;
+    }
+  }
+  return VaultSnapshot(
+    nodes: nodes.values.toList(),
+    versions: versions.values.toList(),
+    bundles: bundles.values.toList(),
+    entries: entries.values.toList(),
+    opCount: base.opCount,
+    appliedOpIds: base.appliedOpIds,
   );
 }
 

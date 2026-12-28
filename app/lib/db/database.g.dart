@@ -5695,6 +5695,680 @@ class PlaybackPositionsCompanion extends UpdateCompanion<PlaybackPositionRow> {
   }
 }
 
+class $SyncPartsTable extends SyncParts
+    with TableInfo<$SyncPartsTable, SyncPartRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncPartsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _localFileIdMeta =
+      const VerificationMeta('localFileId');
+  @override
+  late final GeneratedColumn<String> localFileId = GeneratedColumn<String>(
+      'local_file_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _uploadIdMeta =
+      const VerificationMeta('uploadId');
+  @override
+  late final GeneratedColumn<String> uploadId = GeneratedColumn<String>(
+      'upload_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _partNumberMeta =
+      const VerificationMeta('partNumber');
+  @override
+  late final GeneratedColumn<int> partNumber = GeneratedColumn<int>(
+      'part_number', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _partCountMeta =
+      const VerificationMeta('partCount');
+  @override
+  late final GeneratedColumn<int> partCount = GeneratedColumn<int>(
+      'part_count', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _uploadedMeta =
+      const VerificationMeta('uploaded');
+  @override
+  late final GeneratedColumn<bool> uploaded = GeneratedColumn<bool>(
+      'uploaded', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("uploaded" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _chatIdMeta = const VerificationMeta('chatId');
+  @override
+  late final GeneratedColumn<String> chatId = GeneratedColumn<String>(
+      'chat_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _messageIdMeta =
+      const VerificationMeta('messageId');
+  @override
+  late final GeneratedColumn<int> messageId = GeneratedColumn<int>(
+      'message_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _remoteFileIdMeta =
+      const VerificationMeta('remoteFileId');
+  @override
+  late final GeneratedColumn<String> remoteFileId = GeneratedColumn<String>(
+      'remote_file_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _remoteUniqueIdMeta =
+      const VerificationMeta('remoteUniqueId');
+  @override
+  late final GeneratedColumn<String> remoteUniqueId = GeneratedColumn<String>(
+      'remote_unique_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  @override
+  List<GeneratedColumn> get $columns => [
+        localFileId,
+        uploadId,
+        partNumber,
+        partCount,
+        uploaded,
+        chatId,
+        messageId,
+        remoteFileId,
+        remoteUniqueId
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_parts';
+  @override
+  VerificationContext validateIntegrity(Insertable<SyncPartRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('local_file_id')) {
+      context.handle(
+          _localFileIdMeta,
+          localFileId.isAcceptableOrUnknown(
+              data['local_file_id']!, _localFileIdMeta));
+    } else if (isInserting) {
+      context.missing(_localFileIdMeta);
+    }
+    if (data.containsKey('upload_id')) {
+      context.handle(_uploadIdMeta,
+          uploadId.isAcceptableOrUnknown(data['upload_id']!, _uploadIdMeta));
+    } else if (isInserting) {
+      context.missing(_uploadIdMeta);
+    }
+    if (data.containsKey('part_number')) {
+      context.handle(
+          _partNumberMeta,
+          partNumber.isAcceptableOrUnknown(
+              data['part_number']!, _partNumberMeta));
+    } else if (isInserting) {
+      context.missing(_partNumberMeta);
+    }
+    if (data.containsKey('part_count')) {
+      context.handle(_partCountMeta,
+          partCount.isAcceptableOrUnknown(data['part_count']!, _partCountMeta));
+    } else if (isInserting) {
+      context.missing(_partCountMeta);
+    }
+    if (data.containsKey('uploaded')) {
+      context.handle(_uploadedMeta,
+          uploaded.isAcceptableOrUnknown(data['uploaded']!, _uploadedMeta));
+    }
+    if (data.containsKey('chat_id')) {
+      context.handle(_chatIdMeta,
+          chatId.isAcceptableOrUnknown(data['chat_id']!, _chatIdMeta));
+    }
+    if (data.containsKey('message_id')) {
+      context.handle(_messageIdMeta,
+          messageId.isAcceptableOrUnknown(data['message_id']!, _messageIdMeta));
+    }
+    if (data.containsKey('remote_file_id')) {
+      context.handle(
+          _remoteFileIdMeta,
+          remoteFileId.isAcceptableOrUnknown(
+              data['remote_file_id']!, _remoteFileIdMeta));
+    }
+    if (data.containsKey('remote_unique_id')) {
+      context.handle(
+          _remoteUniqueIdMeta,
+          remoteUniqueId.isAcceptableOrUnknown(
+              data['remote_unique_id']!, _remoteUniqueIdMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {localFileId};
+  @override
+  SyncPartRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncPartRow(
+      localFileId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}local_file_id'])!,
+      uploadId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}upload_id'])!,
+      partNumber: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}part_number'])!,
+      partCount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}part_count'])!,
+      uploaded: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}uploaded'])!,
+      chatId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}chat_id'])!,
+      messageId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}message_id'])!,
+      remoteFileId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}remote_file_id'])!,
+      remoteUniqueId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}remote_unique_id'])!,
+    );
+  }
+
+  @override
+  $SyncPartsTable createAlias(String alias) {
+    return $SyncPartsTable(attachedDatabase, alias);
+  }
+}
+
+class SyncPartRow extends DataClass implements Insertable<SyncPartRow> {
+  /// The part's id in the local vault, `parts.remote_file_id`.
+  final String localFileId;
+  final String uploadId;
+  final int partNumber;
+  final int partCount;
+
+  /// False from just before sending until Telegram confirms. After a crash
+  /// the channel is searched for such a part before it is sent again.
+  final bool uploaded;
+  final String chatId;
+  final int messageId;
+  final String remoteFileId;
+  final String remoteUniqueId;
+  const SyncPartRow(
+      {required this.localFileId,
+      required this.uploadId,
+      required this.partNumber,
+      required this.partCount,
+      required this.uploaded,
+      required this.chatId,
+      required this.messageId,
+      required this.remoteFileId,
+      required this.remoteUniqueId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['local_file_id'] = Variable<String>(localFileId);
+    map['upload_id'] = Variable<String>(uploadId);
+    map['part_number'] = Variable<int>(partNumber);
+    map['part_count'] = Variable<int>(partCount);
+    map['uploaded'] = Variable<bool>(uploaded);
+    map['chat_id'] = Variable<String>(chatId);
+    map['message_id'] = Variable<int>(messageId);
+    map['remote_file_id'] = Variable<String>(remoteFileId);
+    map['remote_unique_id'] = Variable<String>(remoteUniqueId);
+    return map;
+  }
+
+  SyncPartsCompanion toCompanion(bool nullToAbsent) {
+    return SyncPartsCompanion(
+      localFileId: Value(localFileId),
+      uploadId: Value(uploadId),
+      partNumber: Value(partNumber),
+      partCount: Value(partCount),
+      uploaded: Value(uploaded),
+      chatId: Value(chatId),
+      messageId: Value(messageId),
+      remoteFileId: Value(remoteFileId),
+      remoteUniqueId: Value(remoteUniqueId),
+    );
+  }
+
+  factory SyncPartRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncPartRow(
+      localFileId: serializer.fromJson<String>(json['localFileId']),
+      uploadId: serializer.fromJson<String>(json['uploadId']),
+      partNumber: serializer.fromJson<int>(json['partNumber']),
+      partCount: serializer.fromJson<int>(json['partCount']),
+      uploaded: serializer.fromJson<bool>(json['uploaded']),
+      chatId: serializer.fromJson<String>(json['chatId']),
+      messageId: serializer.fromJson<int>(json['messageId']),
+      remoteFileId: serializer.fromJson<String>(json['remoteFileId']),
+      remoteUniqueId: serializer.fromJson<String>(json['remoteUniqueId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'localFileId': serializer.toJson<String>(localFileId),
+      'uploadId': serializer.toJson<String>(uploadId),
+      'partNumber': serializer.toJson<int>(partNumber),
+      'partCount': serializer.toJson<int>(partCount),
+      'uploaded': serializer.toJson<bool>(uploaded),
+      'chatId': serializer.toJson<String>(chatId),
+      'messageId': serializer.toJson<int>(messageId),
+      'remoteFileId': serializer.toJson<String>(remoteFileId),
+      'remoteUniqueId': serializer.toJson<String>(remoteUniqueId),
+    };
+  }
+
+  SyncPartRow copyWith(
+          {String? localFileId,
+          String? uploadId,
+          int? partNumber,
+          int? partCount,
+          bool? uploaded,
+          String? chatId,
+          int? messageId,
+          String? remoteFileId,
+          String? remoteUniqueId}) =>
+      SyncPartRow(
+        localFileId: localFileId ?? this.localFileId,
+        uploadId: uploadId ?? this.uploadId,
+        partNumber: partNumber ?? this.partNumber,
+        partCount: partCount ?? this.partCount,
+        uploaded: uploaded ?? this.uploaded,
+        chatId: chatId ?? this.chatId,
+        messageId: messageId ?? this.messageId,
+        remoteFileId: remoteFileId ?? this.remoteFileId,
+        remoteUniqueId: remoteUniqueId ?? this.remoteUniqueId,
+      );
+  SyncPartRow copyWithCompanion(SyncPartsCompanion data) {
+    return SyncPartRow(
+      localFileId:
+          data.localFileId.present ? data.localFileId.value : this.localFileId,
+      uploadId: data.uploadId.present ? data.uploadId.value : this.uploadId,
+      partNumber:
+          data.partNumber.present ? data.partNumber.value : this.partNumber,
+      partCount: data.partCount.present ? data.partCount.value : this.partCount,
+      uploaded: data.uploaded.present ? data.uploaded.value : this.uploaded,
+      chatId: data.chatId.present ? data.chatId.value : this.chatId,
+      messageId: data.messageId.present ? data.messageId.value : this.messageId,
+      remoteFileId: data.remoteFileId.present
+          ? data.remoteFileId.value
+          : this.remoteFileId,
+      remoteUniqueId: data.remoteUniqueId.present
+          ? data.remoteUniqueId.value
+          : this.remoteUniqueId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncPartRow(')
+          ..write('localFileId: $localFileId, ')
+          ..write('uploadId: $uploadId, ')
+          ..write('partNumber: $partNumber, ')
+          ..write('partCount: $partCount, ')
+          ..write('uploaded: $uploaded, ')
+          ..write('chatId: $chatId, ')
+          ..write('messageId: $messageId, ')
+          ..write('remoteFileId: $remoteFileId, ')
+          ..write('remoteUniqueId: $remoteUniqueId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(localFileId, uploadId, partNumber, partCount,
+      uploaded, chatId, messageId, remoteFileId, remoteUniqueId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncPartRow &&
+          other.localFileId == this.localFileId &&
+          other.uploadId == this.uploadId &&
+          other.partNumber == this.partNumber &&
+          other.partCount == this.partCount &&
+          other.uploaded == this.uploaded &&
+          other.chatId == this.chatId &&
+          other.messageId == this.messageId &&
+          other.remoteFileId == this.remoteFileId &&
+          other.remoteUniqueId == this.remoteUniqueId);
+}
+
+class SyncPartsCompanion extends UpdateCompanion<SyncPartRow> {
+  final Value<String> localFileId;
+  final Value<String> uploadId;
+  final Value<int> partNumber;
+  final Value<int> partCount;
+  final Value<bool> uploaded;
+  final Value<String> chatId;
+  final Value<int> messageId;
+  final Value<String> remoteFileId;
+  final Value<String> remoteUniqueId;
+  final Value<int> rowid;
+  const SyncPartsCompanion({
+    this.localFileId = const Value.absent(),
+    this.uploadId = const Value.absent(),
+    this.partNumber = const Value.absent(),
+    this.partCount = const Value.absent(),
+    this.uploaded = const Value.absent(),
+    this.chatId = const Value.absent(),
+    this.messageId = const Value.absent(),
+    this.remoteFileId = const Value.absent(),
+    this.remoteUniqueId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncPartsCompanion.insert({
+    required String localFileId,
+    required String uploadId,
+    required int partNumber,
+    required int partCount,
+    this.uploaded = const Value.absent(),
+    this.chatId = const Value.absent(),
+    this.messageId = const Value.absent(),
+    this.remoteFileId = const Value.absent(),
+    this.remoteUniqueId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : localFileId = Value(localFileId),
+        uploadId = Value(uploadId),
+        partNumber = Value(partNumber),
+        partCount = Value(partCount);
+  static Insertable<SyncPartRow> custom({
+    Expression<String>? localFileId,
+    Expression<String>? uploadId,
+    Expression<int>? partNumber,
+    Expression<int>? partCount,
+    Expression<bool>? uploaded,
+    Expression<String>? chatId,
+    Expression<int>? messageId,
+    Expression<String>? remoteFileId,
+    Expression<String>? remoteUniqueId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (localFileId != null) 'local_file_id': localFileId,
+      if (uploadId != null) 'upload_id': uploadId,
+      if (partNumber != null) 'part_number': partNumber,
+      if (partCount != null) 'part_count': partCount,
+      if (uploaded != null) 'uploaded': uploaded,
+      if (chatId != null) 'chat_id': chatId,
+      if (messageId != null) 'message_id': messageId,
+      if (remoteFileId != null) 'remote_file_id': remoteFileId,
+      if (remoteUniqueId != null) 'remote_unique_id': remoteUniqueId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncPartsCompanion copyWith(
+      {Value<String>? localFileId,
+      Value<String>? uploadId,
+      Value<int>? partNumber,
+      Value<int>? partCount,
+      Value<bool>? uploaded,
+      Value<String>? chatId,
+      Value<int>? messageId,
+      Value<String>? remoteFileId,
+      Value<String>? remoteUniqueId,
+      Value<int>? rowid}) {
+    return SyncPartsCompanion(
+      localFileId: localFileId ?? this.localFileId,
+      uploadId: uploadId ?? this.uploadId,
+      partNumber: partNumber ?? this.partNumber,
+      partCount: partCount ?? this.partCount,
+      uploaded: uploaded ?? this.uploaded,
+      chatId: chatId ?? this.chatId,
+      messageId: messageId ?? this.messageId,
+      remoteFileId: remoteFileId ?? this.remoteFileId,
+      remoteUniqueId: remoteUniqueId ?? this.remoteUniqueId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (localFileId.present) {
+      map['local_file_id'] = Variable<String>(localFileId.value);
+    }
+    if (uploadId.present) {
+      map['upload_id'] = Variable<String>(uploadId.value);
+    }
+    if (partNumber.present) {
+      map['part_number'] = Variable<int>(partNumber.value);
+    }
+    if (partCount.present) {
+      map['part_count'] = Variable<int>(partCount.value);
+    }
+    if (uploaded.present) {
+      map['uploaded'] = Variable<bool>(uploaded.value);
+    }
+    if (chatId.present) {
+      map['chat_id'] = Variable<String>(chatId.value);
+    }
+    if (messageId.present) {
+      map['message_id'] = Variable<int>(messageId.value);
+    }
+    if (remoteFileId.present) {
+      map['remote_file_id'] = Variable<String>(remoteFileId.value);
+    }
+    if (remoteUniqueId.present) {
+      map['remote_unique_id'] = Variable<String>(remoteUniqueId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncPartsCompanion(')
+          ..write('localFileId: $localFileId, ')
+          ..write('uploadId: $uploadId, ')
+          ..write('partNumber: $partNumber, ')
+          ..write('partCount: $partCount, ')
+          ..write('uploaded: $uploaded, ')
+          ..write('chatId: $chatId, ')
+          ..write('messageId: $messageId, ')
+          ..write('remoteFileId: $remoteFileId, ')
+          ..write('remoteUniqueId: $remoteUniqueId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncItemsTable extends SyncItems
+    with TableInfo<$SyncItemsTable, SyncItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _itemKeyMeta =
+      const VerificationMeta('itemKey');
+  @override
+  late final GeneratedColumn<String> itemKey = GeneratedColumn<String>(
+      'item_key', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _digestMeta = const VerificationMeta('digest');
+  @override
+  late final GeneratedColumn<String> digest = GeneratedColumn<String>(
+      'digest', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [itemKey, digest];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_items';
+  @override
+  VerificationContext validateIntegrity(Insertable<SyncItemRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('item_key')) {
+      context.handle(_itemKeyMeta,
+          itemKey.isAcceptableOrUnknown(data['item_key']!, _itemKeyMeta));
+    } else if (isInserting) {
+      context.missing(_itemKeyMeta);
+    }
+    if (data.containsKey('digest')) {
+      context.handle(_digestMeta,
+          digest.isAcceptableOrUnknown(data['digest']!, _digestMeta));
+    } else if (isInserting) {
+      context.missing(_digestMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {itemKey};
+  @override
+  SyncItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncItemRow(
+      itemKey: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}item_key'])!,
+      digest: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}digest'])!,
+    );
+  }
+
+  @override
+  $SyncItemsTable createAlias(String alias) {
+    return $SyncItemsTable(attachedDatabase, alias);
+  }
+}
+
+class SyncItemRow extends DataClass implements Insertable<SyncItemRow> {
+  final String itemKey;
+  final String digest;
+  const SyncItemRow({required this.itemKey, required this.digest});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['item_key'] = Variable<String>(itemKey);
+    map['digest'] = Variable<String>(digest);
+    return map;
+  }
+
+  SyncItemsCompanion toCompanion(bool nullToAbsent) {
+    return SyncItemsCompanion(
+      itemKey: Value(itemKey),
+      digest: Value(digest),
+    );
+  }
+
+  factory SyncItemRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncItemRow(
+      itemKey: serializer.fromJson<String>(json['itemKey']),
+      digest: serializer.fromJson<String>(json['digest']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'itemKey': serializer.toJson<String>(itemKey),
+      'digest': serializer.toJson<String>(digest),
+    };
+  }
+
+  SyncItemRow copyWith({String? itemKey, String? digest}) => SyncItemRow(
+        itemKey: itemKey ?? this.itemKey,
+        digest: digest ?? this.digest,
+      );
+  SyncItemRow copyWithCompanion(SyncItemsCompanion data) {
+    return SyncItemRow(
+      itemKey: data.itemKey.present ? data.itemKey.value : this.itemKey,
+      digest: data.digest.present ? data.digest.value : this.digest,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncItemRow(')
+          ..write('itemKey: $itemKey, ')
+          ..write('digest: $digest')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(itemKey, digest);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncItemRow &&
+          other.itemKey == this.itemKey &&
+          other.digest == this.digest);
+}
+
+class SyncItemsCompanion extends UpdateCompanion<SyncItemRow> {
+  final Value<String> itemKey;
+  final Value<String> digest;
+  final Value<int> rowid;
+  const SyncItemsCompanion({
+    this.itemKey = const Value.absent(),
+    this.digest = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncItemsCompanion.insert({
+    required String itemKey,
+    required String digest,
+    this.rowid = const Value.absent(),
+  })  : itemKey = Value(itemKey),
+        digest = Value(digest);
+  static Insertable<SyncItemRow> custom({
+    Expression<String>? itemKey,
+    Expression<String>? digest,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (itemKey != null) 'item_key': itemKey,
+      if (digest != null) 'digest': digest,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncItemsCompanion copyWith(
+      {Value<String>? itemKey, Value<String>? digest, Value<int>? rowid}) {
+    return SyncItemsCompanion(
+      itemKey: itemKey ?? this.itemKey,
+      digest: digest ?? this.digest,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (itemKey.present) {
+      map['item_key'] = Variable<String>(itemKey.value);
+    }
+    if (digest.present) {
+      map['digest'] = Variable<String>(digest.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncItemsCompanion(')
+          ..write('itemKey: $itemKey, ')
+          ..write('digest: $digest, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$OrbitDatabase extends GeneratedDatabase {
   _$OrbitDatabase(QueryExecutor e) : super(e);
   $OrbitDatabaseManager get managers => $OrbitDatabaseManager(this);
@@ -5717,6 +6391,8 @@ abstract class _$OrbitDatabase extends GeneratedDatabase {
       $RecentSearchEntriesTable(this);
   late final $PlaybackPositionsTable playbackPositions =
       $PlaybackPositionsTable(this);
+  late final $SyncPartsTable syncParts = $SyncPartsTable(this);
+  late final $SyncItemsTable syncItems = $SyncItemsTable(this);
   late final Index nodesParentId = Index(
       'nodes_parent_id', 'CREATE INDEX nodes_parent_id ON nodes (parent_id)');
   late final Index nodesName =
@@ -5753,6 +6429,8 @@ abstract class _$OrbitDatabase extends GeneratedDatabase {
         hiddenNodes,
         recentSearchEntries,
         playbackPositions,
+        syncParts,
+        syncItems,
         nodesParentId,
         nodesName,
         nodesParentKindName,
@@ -8793,6 +9471,366 @@ typedef $$PlaybackPositionsTableProcessedTableManager = ProcessedTableManager<
     ),
     PlaybackPositionRow,
     PrefetchHooks Function()>;
+typedef $$SyncPartsTableCreateCompanionBuilder = SyncPartsCompanion Function({
+  required String localFileId,
+  required String uploadId,
+  required int partNumber,
+  required int partCount,
+  Value<bool> uploaded,
+  Value<String> chatId,
+  Value<int> messageId,
+  Value<String> remoteFileId,
+  Value<String> remoteUniqueId,
+  Value<int> rowid,
+});
+typedef $$SyncPartsTableUpdateCompanionBuilder = SyncPartsCompanion Function({
+  Value<String> localFileId,
+  Value<String> uploadId,
+  Value<int> partNumber,
+  Value<int> partCount,
+  Value<bool> uploaded,
+  Value<String> chatId,
+  Value<int> messageId,
+  Value<String> remoteFileId,
+  Value<String> remoteUniqueId,
+  Value<int> rowid,
+});
+
+class $$SyncPartsTableFilterComposer
+    extends Composer<_$OrbitDatabase, $SyncPartsTable> {
+  $$SyncPartsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get localFileId => $composableBuilder(
+      column: $table.localFileId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get uploadId => $composableBuilder(
+      column: $table.uploadId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get partNumber => $composableBuilder(
+      column: $table.partNumber, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get partCount => $composableBuilder(
+      column: $table.partCount, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get uploaded => $composableBuilder(
+      column: $table.uploaded, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get chatId => $composableBuilder(
+      column: $table.chatId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get messageId => $composableBuilder(
+      column: $table.messageId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get remoteFileId => $composableBuilder(
+      column: $table.remoteFileId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get remoteUniqueId => $composableBuilder(
+      column: $table.remoteUniqueId,
+      builder: (column) => ColumnFilters(column));
+}
+
+class $$SyncPartsTableOrderingComposer
+    extends Composer<_$OrbitDatabase, $SyncPartsTable> {
+  $$SyncPartsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get localFileId => $composableBuilder(
+      column: $table.localFileId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get uploadId => $composableBuilder(
+      column: $table.uploadId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get partNumber => $composableBuilder(
+      column: $table.partNumber, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get partCount => $composableBuilder(
+      column: $table.partCount, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get uploaded => $composableBuilder(
+      column: $table.uploaded, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get chatId => $composableBuilder(
+      column: $table.chatId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get messageId => $composableBuilder(
+      column: $table.messageId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get remoteFileId => $composableBuilder(
+      column: $table.remoteFileId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get remoteUniqueId => $composableBuilder(
+      column: $table.remoteUniqueId,
+      builder: (column) => ColumnOrderings(column));
+}
+
+class $$SyncPartsTableAnnotationComposer
+    extends Composer<_$OrbitDatabase, $SyncPartsTable> {
+  $$SyncPartsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get localFileId => $composableBuilder(
+      column: $table.localFileId, builder: (column) => column);
+
+  GeneratedColumn<String> get uploadId =>
+      $composableBuilder(column: $table.uploadId, builder: (column) => column);
+
+  GeneratedColumn<int> get partNumber => $composableBuilder(
+      column: $table.partNumber, builder: (column) => column);
+
+  GeneratedColumn<int> get partCount =>
+      $composableBuilder(column: $table.partCount, builder: (column) => column);
+
+  GeneratedColumn<bool> get uploaded =>
+      $composableBuilder(column: $table.uploaded, builder: (column) => column);
+
+  GeneratedColumn<String> get chatId =>
+      $composableBuilder(column: $table.chatId, builder: (column) => column);
+
+  GeneratedColumn<int> get messageId =>
+      $composableBuilder(column: $table.messageId, builder: (column) => column);
+
+  GeneratedColumn<String> get remoteFileId => $composableBuilder(
+      column: $table.remoteFileId, builder: (column) => column);
+
+  GeneratedColumn<String> get remoteUniqueId => $composableBuilder(
+      column: $table.remoteUniqueId, builder: (column) => column);
+}
+
+class $$SyncPartsTableTableManager extends RootTableManager<
+    _$OrbitDatabase,
+    $SyncPartsTable,
+    SyncPartRow,
+    $$SyncPartsTableFilterComposer,
+    $$SyncPartsTableOrderingComposer,
+    $$SyncPartsTableAnnotationComposer,
+    $$SyncPartsTableCreateCompanionBuilder,
+    $$SyncPartsTableUpdateCompanionBuilder,
+    (
+      SyncPartRow,
+      BaseReferences<_$OrbitDatabase, $SyncPartsTable, SyncPartRow>
+    ),
+    SyncPartRow,
+    PrefetchHooks Function()> {
+  $$SyncPartsTableTableManager(_$OrbitDatabase db, $SyncPartsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncPartsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncPartsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncPartsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> localFileId = const Value.absent(),
+            Value<String> uploadId = const Value.absent(),
+            Value<int> partNumber = const Value.absent(),
+            Value<int> partCount = const Value.absent(),
+            Value<bool> uploaded = const Value.absent(),
+            Value<String> chatId = const Value.absent(),
+            Value<int> messageId = const Value.absent(),
+            Value<String> remoteFileId = const Value.absent(),
+            Value<String> remoteUniqueId = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SyncPartsCompanion(
+            localFileId: localFileId,
+            uploadId: uploadId,
+            partNumber: partNumber,
+            partCount: partCount,
+            uploaded: uploaded,
+            chatId: chatId,
+            messageId: messageId,
+            remoteFileId: remoteFileId,
+            remoteUniqueId: remoteUniqueId,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String localFileId,
+            required String uploadId,
+            required int partNumber,
+            required int partCount,
+            Value<bool> uploaded = const Value.absent(),
+            Value<String> chatId = const Value.absent(),
+            Value<int> messageId = const Value.absent(),
+            Value<String> remoteFileId = const Value.absent(),
+            Value<String> remoteUniqueId = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SyncPartsCompanion.insert(
+            localFileId: localFileId,
+            uploadId: uploadId,
+            partNumber: partNumber,
+            partCount: partCount,
+            uploaded: uploaded,
+            chatId: chatId,
+            messageId: messageId,
+            remoteFileId: remoteFileId,
+            remoteUniqueId: remoteUniqueId,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$SyncPartsTableProcessedTableManager = ProcessedTableManager<
+    _$OrbitDatabase,
+    $SyncPartsTable,
+    SyncPartRow,
+    $$SyncPartsTableFilterComposer,
+    $$SyncPartsTableOrderingComposer,
+    $$SyncPartsTableAnnotationComposer,
+    $$SyncPartsTableCreateCompanionBuilder,
+    $$SyncPartsTableUpdateCompanionBuilder,
+    (
+      SyncPartRow,
+      BaseReferences<_$OrbitDatabase, $SyncPartsTable, SyncPartRow>
+    ),
+    SyncPartRow,
+    PrefetchHooks Function()>;
+typedef $$SyncItemsTableCreateCompanionBuilder = SyncItemsCompanion Function({
+  required String itemKey,
+  required String digest,
+  Value<int> rowid,
+});
+typedef $$SyncItemsTableUpdateCompanionBuilder = SyncItemsCompanion Function({
+  Value<String> itemKey,
+  Value<String> digest,
+  Value<int> rowid,
+});
+
+class $$SyncItemsTableFilterComposer
+    extends Composer<_$OrbitDatabase, $SyncItemsTable> {
+  $$SyncItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get itemKey => $composableBuilder(
+      column: $table.itemKey, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get digest => $composableBuilder(
+      column: $table.digest, builder: (column) => ColumnFilters(column));
+}
+
+class $$SyncItemsTableOrderingComposer
+    extends Composer<_$OrbitDatabase, $SyncItemsTable> {
+  $$SyncItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get itemKey => $composableBuilder(
+      column: $table.itemKey, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get digest => $composableBuilder(
+      column: $table.digest, builder: (column) => ColumnOrderings(column));
+}
+
+class $$SyncItemsTableAnnotationComposer
+    extends Composer<_$OrbitDatabase, $SyncItemsTable> {
+  $$SyncItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get itemKey =>
+      $composableBuilder(column: $table.itemKey, builder: (column) => column);
+
+  GeneratedColumn<String> get digest =>
+      $composableBuilder(column: $table.digest, builder: (column) => column);
+}
+
+class $$SyncItemsTableTableManager extends RootTableManager<
+    _$OrbitDatabase,
+    $SyncItemsTable,
+    SyncItemRow,
+    $$SyncItemsTableFilterComposer,
+    $$SyncItemsTableOrderingComposer,
+    $$SyncItemsTableAnnotationComposer,
+    $$SyncItemsTableCreateCompanionBuilder,
+    $$SyncItemsTableUpdateCompanionBuilder,
+    (
+      SyncItemRow,
+      BaseReferences<_$OrbitDatabase, $SyncItemsTable, SyncItemRow>
+    ),
+    SyncItemRow,
+    PrefetchHooks Function()> {
+  $$SyncItemsTableTableManager(_$OrbitDatabase db, $SyncItemsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> itemKey = const Value.absent(),
+            Value<String> digest = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SyncItemsCompanion(
+            itemKey: itemKey,
+            digest: digest,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String itemKey,
+            required String digest,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SyncItemsCompanion.insert(
+            itemKey: itemKey,
+            digest: digest,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$SyncItemsTableProcessedTableManager = ProcessedTableManager<
+    _$OrbitDatabase,
+    $SyncItemsTable,
+    SyncItemRow,
+    $$SyncItemsTableFilterComposer,
+    $$SyncItemsTableOrderingComposer,
+    $$SyncItemsTableAnnotationComposer,
+    $$SyncItemsTableCreateCompanionBuilder,
+    $$SyncItemsTableUpdateCompanionBuilder,
+    (
+      SyncItemRow,
+      BaseReferences<_$OrbitDatabase, $SyncItemsTable, SyncItemRow>
+    ),
+    SyncItemRow,
+    PrefetchHooks Function()>;
 
 class $OrbitDatabaseManager {
   final _$OrbitDatabase _db;
@@ -8829,4 +9867,8 @@ class $OrbitDatabaseManager {
       $$RecentSearchEntriesTableTableManager(_db, _db.recentSearchEntries);
   $$PlaybackPositionsTableTableManager get playbackPositions =>
       $$PlaybackPositionsTableTableManager(_db, _db.playbackPositions);
+  $$SyncPartsTableTableManager get syncParts =>
+      $$SyncPartsTableTableManager(_db, _db.syncParts);
+  $$SyncItemsTableTableManager get syncItems =>
+      $$SyncItemsTableTableManager(_db, _db.syncItems);
 }

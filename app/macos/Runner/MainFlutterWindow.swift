@@ -1,8 +1,10 @@
 import Cocoa
 import FlutterMacOS
+import LocalAuthentication
 
 class MainFlutterWindow: NSWindow {
   private var vaultLocation: VaultLocationChannel?
+  private var ownerCheck: OwnerCheckChannel?
 
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
@@ -24,8 +26,34 @@ class MainFlutterWindow: NSWindow {
     RegisterGeneratedPlugins(registry: flutterViewController)
     vaultLocation = VaultLocationChannel(
       messenger: flutterViewController.engine.binaryMessenger, window: self)
+    ownerCheck = OwnerCheckChannel(messenger: flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
+  }
+}
+
+/// Confirms the Mac's owner with Touch ID or the login password before a secret
+/// is shown. The rest of `orbit/app_lock` is not implemented here, so app lock
+/// stays unavailable on the Mac.
+final class OwnerCheckChannel {
+  private let channel: FlutterMethodChannel
+
+  init(messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(name: "orbit/app_lock", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "confirmOwner",
+        let reason = (call.arguments as? [String: String])?["reason"], !reason.isEmpty
+      else { return result(FlutterMethodNotImplemented) }
+      let context = LAContext()
+      var error: NSError?
+      guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
+        // Without a login password there is nothing to check against.
+        return result((error as? LAError)?.code == .passcodeNotSet)
+      }
+      context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { ok, _ in
+        DispatchQueue.main.async { result(ok) }
+      }
+    }
   }
 }
 

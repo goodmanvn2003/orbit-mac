@@ -665,6 +665,48 @@ void main() {
       expect(await harness.gateway.captionLengthMax(), 1024);
     });
 
+    test('dropDownload deletes the cached file and later reads fetch it again',
+        () async {
+      final stored = [1, 2, 3, 4, 5];
+      final requests = <String>[];
+      final harness = _Harness.make((request) {
+        requests.add(request['@type'] as String);
+        switch (request['@type']) {
+          case 'getRemoteFile':
+            return [
+              _file(
+                  id: 77, remoteId: 'remote-9', uniqueId: 'unique-9', size: 5),
+            ];
+          case 'downloadFile':
+            return [
+              _file(id: 77, size: 5, downloadingActive: true),
+              _updateFile(
+                  _file(id: 77, size: 5, prefix: 5, downloadingDone: true)),
+            ];
+          case 'readFilePart':
+            final offset = request['offset'] as int;
+            final count = request['count'] as int;
+            return [_filePart(stored.sublist(offset, offset + count))];
+          case 'deleteFile':
+            expect(request['file_id'], 77);
+            return [
+              {'@type': 'ok'},
+            ];
+          default:
+            return const [];
+        }
+      });
+      addTearDown(harness.dispose);
+
+      await harness.gateway.dropDownload('never-read');
+      expect(requests, isEmpty);
+      expect(await harness.gateway.downloadRange('remote-9', 0, 5), stored);
+      await harness.gateway.dropDownload('remote-9');
+      expect(requests.where((type) => type == 'deleteFile'), hasLength(1));
+      expect(await harness.gateway.downloadRange('remote-9', 0, 5), stored);
+      expect(requests.where((type) => type == 'downloadFile'), hasLength(2));
+    });
+
     test('downloadRange resolves, waits for prefix, and reads exact bytes',
         () async {
       final stored = [1, 2, 3, 4, 5];
@@ -1152,8 +1194,8 @@ void main() {
         pollInterval: const Duration(milliseconds: 10),
       );
 
-      await metadata.postMessage([1, 2, 3]);
-      await metadata.postMessage([9, 8]);
+      expect(await metadata.postTracked([1, 2, 3]), '6001');
+      expect(await metadata.postTracked([9, 8]), '6002');
       expect(postedCaptions, [orbitMetadataCaption, orbitMetadataCaption]);
       expect(harness.tempDir.listSync(), isEmpty);
 
@@ -1270,6 +1312,133 @@ void main() {
         [5, 6],
       ]);
       expect(downloads, [11, 10]);
+    });
+
+    test('reads back a document sent in the same session', () async {
+      // TDLib keeps an uploaded file at the path it was sent from, which is
+      // deleted by then, until a download makes it look there.
+      late List<int> stored;
+      var dropped = false;
+      final requests = <String>[];
+      final harness = _Harness.make((request) {
+        requests.add(request['@type'] as String);
+        switch (request['@type']) {
+          case 'sendMessage':
+            stored = File(_requestPath(request)).readAsBytesSync();
+            return [
+              _updateFile(
+                _file(
+                  id: 9,
+                  size: stored.length,
+                  prefix: stored.length,
+                  uploadingDone: true,
+                  downloadingDone: true,
+                ),
+              ),
+              _documentMessage(
+                id: 6001,
+                localId: 9,
+                caption: _requestCaption(request),
+                size: stored.length,
+              ),
+            ];
+          case 'getChatHistory':
+            return [
+              {
+                '@type': 'messages',
+                'messages': request['from_message_id'] == 0
+                    ? [
+                        _documentMessage(
+                          id: 6001,
+                          localId: 9,
+                          caption: orbitMetadataCaption,
+                          size: stored.length,
+                        ),
+                      ]
+                    : const [],
+              },
+            ];
+          case 'downloadFile':
+            dropped = true;
+            return [
+              _file(id: 9, size: stored.length, downloadingActive: true),
+              _updateFile(
+                _file(
+                  id: 9,
+                  size: stored.length,
+                  prefix: stored.length,
+                  downloadingDone: true,
+                ),
+              ),
+            ];
+          case 'readFilePart':
+            return [
+              dropped
+                  ? _filePart(stored)
+                  : _error(400, 'File is not inside the cache'),
+            ];
+          default:
+            return const [];
+        }
+      });
+      addTearDown(harness.dispose);
+      final metadata = TdlibMetadataGateway(
+        router: harness.router,
+        vaultChatId: '$_chatId',
+        tempDirectory: harness.tempDir,
+        pollInterval: const Duration(milliseconds: 10),
+      );
+
+      await metadata.postMessage([1, 2, 3]);
+      expect(await metadata.loadMessages(), [
+        [1, 2, 3],
+      ]);
+      expect(
+        requests.where((type) => type.contains('File')),
+        ['readFilePart', 'downloadFile', 'readFilePart'],
+      );
+    });
+
+    test('messageIdsFrom stops at the given message and downloads nothing',
+        () async {
+      final requests = <String>[];
+      final history = [
+        for (final (id, caption) in const [
+          (740, orbitMetadataCaption),
+          (730, 'a note'),
+          (720, orbitMetadataCaption),
+          (710, orbitMetadataCaption),
+        ])
+          _documentMessage(
+            id: id,
+            localId: id,
+            caption: caption,
+            fileName: 'orbit-meta-$id.bin',
+            size: 4,
+          ),
+      ];
+      final harness = _Harness.make((request) {
+        requests.add(request['@type'] as String);
+        if (request['@type'] != 'getChatHistory') return const [];
+        return [
+          {
+            '@type': 'messages',
+            'messages': request['from_message_id'] == 0 ? history : const [],
+          },
+        ];
+      });
+      addTearDown(harness.dispose);
+      final metadata = TdlibMetadataGateway(
+        router: harness.router,
+        vaultChatId: '$_chatId',
+        tempDirectory: harness.tempDir,
+      );
+
+      expect(await metadata.messageIdsFrom('720'), ['720', '740']);
+      // Deleted since: only what came after it is left.
+      expect(await metadata.messageIdsFrom('725'), ['740']);
+      expect(await metadata.messageIdsFrom(null), ['710', '720', '740']);
+      expect(requests.toSet(), {'getChatHistory'});
     });
 
     test('loadStoredMessages caps document count and aggregate bytes',

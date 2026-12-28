@@ -558,6 +558,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recoveryReading => 'Leyendo...';
 
   @override
+  String get recoveryConfirmReason => 'mostrar tu frase de recuperación';
+
+  @override
+  String get recoveryNotConfirmed => 'Orbit no pudo confirmar que eres tú, así que la frase sigue oculta.';
+
+  @override
   String get recoveryShowButton => 'Mostrar frase de recuperación';
 
   @override
@@ -3165,4 +3171,271 @@ class AppLocalizationsEs extends AppLocalizations {
   String previewSheetName(int number) {
     return 'Hoja $number';
   }
+
+  @override
+  String localVaultCreate(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Crear una bóveda en este $_temp0';
+  }
+
+  @override
+  String get localVaultBody => 'Tus archivos se cifran y se guardan en la carpeta que elijas.';
+
+  @override
+  String get syncTitle => 'Sincronizar con Telegram';
+
+  @override
+  String syncSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Guarda una copia cifrada de tus archivos y carpetas en tu propio canal privado de Telegram. Tus archivos se quedan en este $_temp0.';
+  }
+
+  @override
+  String syncOffNote(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Sin sincronización, la única copia está en este $_temp0. Puedes activarla más tarde en Ajustes.';
+  }
+
+  @override
+  String get syncStatusOff => 'Desactivada';
+
+  @override
+  String get syncStatusNotConnected => 'Telegram no conectado';
+
+  @override
+  String get syncStatusPaused => 'En pausa';
+
+  @override
+  String get syncStatusSyncing => 'Sincronizando';
+
+  @override
+  String get syncStatusWaiting => 'En espera';
+
+  @override
+  String get syncStatusAttention => 'Requiere atención';
+
+  @override
+  String get syncStatusUpToDate => 'Al día';
+
+  @override
+  String syncLast(String when) {
+    return 'Última sincronización: $when';
+  }
+
+  @override
+  String syncFirstWarning(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Hasta que termine la primera sincronización, perder este $_temp0 significa perder tus archivos. La frase de recuperación por sí sola no puede devolvértelos.';
+  }
+
+  @override
+  String get syncWaitingBody => 'Orbit lo intentará de nuevo automáticamente.';
+
+  @override
+  String get syncNotConnectedBody => 'No se sube nada hasta que inicies sesión.';
+
+  @override
+  String get syncProblemConnection => 'Orbit no pudo acceder a tu cuenta de Telegram. Comprueba tu conexión o vuelve a iniciar sesión.';
+
+  @override
+  String syncProblemElsewhere(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Esta bóveda se modificó en otro dispositivo. La sincronización se detuvo para no perder esos cambios. Tus archivos en este $_temp0 están a salvo.';
+  }
+
+  @override
+  String syncProblemUpload(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Las subidas siguen fallando. Tus archivos en este $_temp0 están a salvo y Orbit seguirá intentándolo.';
+  }
+
+  @override
+  String get syncConnect => 'Conectar';
+
+  @override
+  String get syncPause => 'Pausar';
+
+  @override
+  String get syncResume => 'Reanudar';
+
+  @override
+  String get syncOnConfirmTitle => '¿Sincronizar esta bóveda con Telegram?';
+
+  @override
+  String get syncOffTitle => '¿Desactivar la sincronización?';
+
+  @override
+  String syncOffBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Tus archivos se quedan en este $_temp0. La copia en Telegram también se queda, pero dejará de actualizarse.';
+  }
+
+  @override
+  String get syncOffKeep => 'Conservar copia';
+
+  @override
+  String get syncOffDelete => 'Eliminar copia';
+
+  @override
+  String get syncDeleteTitle => '¿Eliminar la copia de Telegram?';
+
+  @override
+  String syncDeleteBody(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Esto elimina definitivamente la copia cifrada de Telegram. La única copia que queda está en este $_temp0.';
+  }
+
+  @override
+  String get syncDeleted => 'Copia de Telegram eliminada.';
+
+  @override
+  String get syncDeleteFailed => 'La sincronización está desactivada, pero no se pudo eliminar la copia de Telegram. Comprueba tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get syncDeleteCopy => 'Eliminar la copia de Telegram';
+
+  @override
+  String keepLocalTitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Guardar los archivos en este $_temp0';
+  }
+
+  @override
+  String keepLocalSubtitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Descarga todo para que la copia principal esté en este $_temp0. Después podrás activar o desactivar la sincronización.';
+  }
+
+  @override
+  String keepLocalConfirmTitle(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return '¿Guardar los archivos en este $_temp0?';
+  }
+
+  @override
+  String keepLocalConfirmBody(String device, String size) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Orbit descargará $size de archivos cifrados en la carpeta de tu bóveda y los comprobará. Tu frase de recuperación y la copia de Telegram se conservan, y la sincronización quedará activada.\n\nDespués, modifica la bóveda solo en este $_temp0. Los cambios hechos en otro dispositivo no llegarán aquí y detendrán la sincronización.';
+  }
+
+  @override
+  String get keepLocalAction => 'Descargar';
+
+  @override
+  String get keepLocalProgressTitle => 'Descargando tu bóveda';
+
+  @override
+  String get keepLocalProgressBody => 'Mantén Orbit abierto. Si lo detienes, tu bóveda se queda como está y puedes continuar más tarde. Orbit se recarga al terminar.';
+
+  @override
+  String get keepLocalPreparing => 'Comprobando tu bóveda...';
+
+  @override
+  String get keepLocalStop => 'Detener';
+
+  @override
+  String get keepLocalStopped => 'Descarga detenida. Tu bóveda no ha cambiado.';
+
+  @override
+  String get keepLocalUnfinished => 'Primero termina o cancela las subidas en Transferencias y vuelve a intentarlo.';
+
+  @override
+  String keepLocalElsewhere(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'La lista de archivos de Telegram no coincide con la de este $_temp0, quizá porque otro dispositivo modificó la bóveda. No se ha cambiado nada.';
+  }
+
+  @override
+  String get keepLocalFailed => 'No se pudo terminar la descarga. Tu bóveda no ha cambiado. Comprueba tu conexión y el espacio libre, y vuelve a intentarlo para continuar.';
 }
