@@ -26,7 +26,7 @@
 - App lock uses the Android device credential/biometric prompt before showing vault UI, with configurable lock timeout (immediate, 1 minute, 5 minutes). Optional screenshot protection sets FLAG_SECURE on the Orbit window.
 - Logs never contain names, keys, or session data.
 - No analytics or crash reporting SDK is present. The automatic GitHub update check is disclosed under current implementation notes.
-- The recovery phrase stays hidden during onboarding and is revealed only in Settings behind an explicit tap. The copy action uses the shared Android clipboard.
+- The recovery phrase stays hidden during onboarding and is revealed only in Settings behind an explicit tap. A Mac also asks for Touch ID or the login password each time, unless the account has no password. The copy action uses the shared clipboard.
 - In-app updates download over HTTPS from allowlisted GitHub hosts, require a SHA-256 from the release asset digest or the release notes, verify it before install, and hand the APK to Android's package installer. Android rejects an APK signed with a different key.
 
 ## Current implementation notes
@@ -41,7 +41,7 @@
 - PDF viewing uses pdfrx with PDFium on a decrypted private temp file deleted on close and swept at startup. Video and audio use a Media3 ExoPlayer texture over the loopback range server; an optional MediaSessionService background mode shows generic "Orbit is playing" notification metadata. Casting is not supported.
 - Archives are processed in memory with size/entry/expansion caps and extracted only through encrypted vault imports; path traversal and symlinks are skipped.
 - Part captions are encrypted and contain no names, but part count and part sizes reveal file size. Clock timestamps reveal activity times. Traffic analysis resistance is not claimed.
-- Copying the recovery phrase uses the shared Android clipboard until overwritten.
+- Copying the recovery phrase uses the shared Android or Mac clipboard until overwritten.
 - Native libsodium workspace and HMAC buffers are wiped with `sodium_memzero` before release. Dart copies of keys in `VaultSession` and derived services and recovery phrase strings cannot be zeroized. The platform keystore holds the master key, Android backup is disabled, and the local index is SQLCipher encrypted.
 - Start over closes the environment, deletes the vault folder, `telegram-tdlib`, and `telegram-tmp`, and clears the master key, Telegram credentials, and TDLib database key.
 - TDLib requests time out after 30 seconds. Chat history scans cap at 50 pages and 2000 messages. Metadata loads for restore cap at 500 documents, 8 MiB per document, and 32 MiB total, and skip documents that do not match the metadata caption or legacy file name. A matching document that fails authentication under both keys still blocks restore, and an op can be posted without its snapshot if the snapshot upload fails.

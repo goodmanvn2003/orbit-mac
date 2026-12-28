@@ -153,6 +153,8 @@
   "recoveryNoKey": "この端末には保管庫の鍵が保存されていません。",
   "recoveryReadFailed": "保管庫の鍵を読み取れませんでした。もう一度お試しください。",
   "recoveryReading": "読み取り中...",
+  "recoveryConfirmReason": "リカバリーフレーズを表示",
+  "recoveryNotConfirmed": "本人確認ができなかったため、フレーズは非表示のままです。",
   "recoveryShowButton": "リカバリーフレーズを表示",
   "recoveryNeedWords": "別の{device, select, mac{デバイス} pc{デバイス} other{端末}}で保管庫を開くには、これらの単語が必要です。Orbit では再設定できません。",
   "recoveryCopied": "リカバリーフレーズをコピーしました",

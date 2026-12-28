@@ -153,6 +153,8 @@
   "recoveryNoKey": "此裝置上沒有儲存保險庫金鑰。",
   "recoveryReadFailed": "無法讀取保險庫金鑰。請再試一次。",
   "recoveryReading": "正在讀取...",
+  "recoveryConfirmReason": "顯示您的復原短語",
+  "recoveryNotConfirmed": "Orbit 無法確認是您本人，因此短語保持隱藏。",
   "recoveryShowButton": "顯示復原短語",
   "recoveryNeedWords": "您需要這些單字才能在其他{device, select, mac{裝置} pc{裝置} other{手機}}上開啟保險庫。Orbit 無法為您重設。",
   "recoveryCopied": "已複製復原短語",

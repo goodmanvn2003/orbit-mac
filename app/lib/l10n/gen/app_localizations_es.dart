@@ -558,6 +558,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recoveryReading => 'Leyendo...';
 
   @override
+  String get recoveryConfirmReason => 'mostrar tu frase de recuperación';
+
+  @override
+  String get recoveryNotConfirmed => 'Orbit no pudo confirmar que eres tú, así que la frase sigue oculta.';
+
+  @override
   String get recoveryShowButton => 'Mostrar frase de recuperación';
 
   @override

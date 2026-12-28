@@ -1020,6 +1020,18 @@ abstract class AppLocalizations {
   /// **'Reading...'**
   String get recoveryReading;
 
+  /// No description provided for @recoveryConfirmReason.
+  ///
+  /// In en, this message translates to:
+  /// **'show your recovery phrase'**
+  String get recoveryConfirmReason;
+
+  /// No description provided for @recoveryNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Orbit could not confirm it is you, so the phrase stays hidden.'**
+  String get recoveryNotConfirmed;
+
   /// No description provided for @recoveryShowButton.
   ///
   /// In en, this message translates to:

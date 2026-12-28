@@ -245,6 +245,7 @@ final appLockSettingsProvider = StreamProvider<AppLockSettings>(
 
 final appLockServiceProvider = Provider<AppLockService>((ref) {
   if (Platform.isAndroid) return const MethodChannelAppLockService();
+  if (Platform.isMacOS) return const MacAppLockService();
   return const UnavailableAppLockService();
 });
 

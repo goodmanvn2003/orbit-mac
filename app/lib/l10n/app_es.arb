@@ -153,6 +153,8 @@
   "recoveryNoKey": "No hay ninguna clave de bóveda guardada en este dispositivo.",
   "recoveryReadFailed": "No se pudo leer la clave de la bóveda. Inténtalo de nuevo.",
   "recoveryReading": "Leyendo...",
+  "recoveryConfirmReason": "mostrar tu frase de recuperación",
+  "recoveryNotConfirmed": "Orbit no pudo confirmar que eres tú, así que la frase sigue oculta.",
   "recoveryShowButton": "Mostrar frase de recuperación",
   "recoveryNeedWords": "Necesitas estas palabras para abrir la bóveda en otro {device, select, mac{dispositivo} pc{dispositivo} other{teléfono}}. Orbit no puede restablecerlas por ti.",
   "recoveryCopied": "Frase de recuperación copiada",

@@ -44,6 +44,16 @@ class FakeAppLockService implements AppLockService {
     return false;
   }
 
+  /// Null fails the test: only a Mac may ask.
+  bool? ownerConfirmed;
+  final List<String> confirmReasons = [];
+
+  @override
+  Future<bool> confirmOwner(String reason) async {
+    confirmReasons.add(reason);
+    return ownerConfirmed!;
+  }
+
   @override
   Future<bool> setSecureFlag(bool enabled) async {
     secureFlagCalls.add(enabled);

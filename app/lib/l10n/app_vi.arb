@@ -153,6 +153,8 @@
   "recoveryNoKey": "Không có khóa kho nào được lưu trên thiết bị này.",
   "recoveryReadFailed": "Không thể đọc khóa kho. Hãy thử lại.",
   "recoveryReading": "Đang đọc...",
+  "recoveryConfirmReason": "hiển thị cụm từ khôi phục của bạn",
+  "recoveryNotConfirmed": "Orbit không thể xác nhận đó là bạn nên cụm từ vẫn được ẩn.",
   "recoveryShowButton": "Hiện cụm từ khôi phục",
   "recoveryNeedWords": "Bạn cần những từ này để mở kho trên {device, select, mac{thiết bị} pc{thiết bị} other{điện thoại}} khác. Orbit không thể đặt lại chúng cho bạn.",
   "recoveryCopied": "Đã sao chép cụm từ khôi phục",

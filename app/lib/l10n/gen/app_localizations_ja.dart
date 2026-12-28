@@ -554,6 +554,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recoveryReading => '読み取り中...';
 
   @override
+  String get recoveryConfirmReason => 'リカバリーフレーズを表示';
+
+  @override
+  String get recoveryNotConfirmed => '本人確認ができなかったため、フレーズは非表示のままです。';
+
+  @override
   String get recoveryShowButton => 'リカバリーフレーズを表示';
 
   @override

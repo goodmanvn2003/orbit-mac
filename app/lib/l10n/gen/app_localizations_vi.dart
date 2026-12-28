@@ -554,6 +554,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get recoveryReading => 'Đang đọc...';
 
   @override
+  String get recoveryConfirmReason => 'hiển thị cụm từ khôi phục của bạn';
+
+  @override
+  String get recoveryNotConfirmed => 'Orbit không thể xác nhận đó là bạn nên cụm từ vẫn được ẩn.';
+
+  @override
   String get recoveryShowButton => 'Hiện cụm từ khôi phục';
 
   @override

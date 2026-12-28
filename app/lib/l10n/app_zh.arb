@@ -153,6 +153,8 @@
   "recoveryNoKey": "此设备上没有保存保险库密钥。",
   "recoveryReadFailed": "无法读取保险库密钥。请重试。",
   "recoveryReading": "正在读取...",
+  "recoveryConfirmReason": "显示您的恢复短语",
+  "recoveryNotConfirmed": "Orbit 无法确认是您本人，因此短语保持隐藏。",
   "recoveryShowButton": "显示恢复短语",
   "recoveryNeedWords": "您需要这些单词才能在其他{device, select, mac{设备} pc{设备} other{手机}}上打开保险库。Orbit 无法为您重置。",
   "recoveryCopied": "已复制恢复短语",

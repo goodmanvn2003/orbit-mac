@@ -293,6 +293,8 @@
   "recoveryNoKey": "No vault key is stored on this device.",
   "recoveryReadFailed": "Could not read the vault key. Try again.",
   "recoveryReading": "Reading...",
+  "recoveryConfirmReason": "show your recovery phrase",
+  "recoveryNotConfirmed": "Orbit could not confirm it is you, so the phrase stays hidden.",
   "recoveryShowButton": "Show recovery phrase",
   "recoveryNeedWords": "You need these words to open the vault on another {device, select, mac{device} pc{device} other{phone}}. Orbit cannot reset them for you.",
   "@recoveryNeedWords": {

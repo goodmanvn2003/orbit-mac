@@ -89,6 +89,19 @@ class _RecoveryPhraseScreenState extends ConsumerState<RecoveryPhraseScreen>
       _error = null;
     });
     try {
+      if (orbitIsDesktop) {
+        final l10n = context.l10n;
+        final confirmed =
+            await _appLockService.confirmOwner(l10n.recoveryConfirmReason);
+        if (!mounted) return;
+        if (!confirmed) {
+          setState(() {
+            _revealing = false;
+            _error = l10n.recoveryNotConfirmed;
+          });
+          return;
+        }
+      }
       final key = await ref.read(secretStoreProvider).readMasterKey();
       if (key == null) {
         if (!mounted) return;

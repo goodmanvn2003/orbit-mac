@@ -554,6 +554,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recoveryReading => '正在读取...';
 
   @override
+  String get recoveryConfirmReason => '显示您的恢复短语';
+
+  @override
+  String get recoveryNotConfirmed => 'Orbit 无法确认是您本人，因此短语保持隐藏。';
+
+  @override
   String get recoveryShowButton => '显示恢复短语';
 
   @override
@@ -3973,6 +3979,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get recoveryReading => '正在讀取...';
+
+  @override
+  String get recoveryConfirmReason => '顯示您的復原短語';
+
+  @override
+  String get recoveryNotConfirmed => 'Orbit 無法確認是您本人，因此短語保持隱藏。';
 
   @override
   String get recoveryShowButton => '顯示復原短語';
