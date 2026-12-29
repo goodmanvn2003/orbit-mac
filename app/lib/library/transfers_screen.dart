@@ -184,7 +184,7 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
         );
     return LayoutBuilder(
       builder: (context, constraints) {
-        final inset = cleanContentInset(constraints.maxWidth);
+        final inset = fileListInset(constraints.maxWidth);
         if (hasError || loading || empty) {
           return Column(
             children: [

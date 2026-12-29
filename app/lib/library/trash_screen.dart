@@ -156,6 +156,7 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
     final l10n = context.l10n;
     final entries = _entries;
     final selecting = _selected.isNotEmpty;
+    final embedded = EmbeddedPage.of(context);
     final emptyBusy = _busy.containsKey(_emptyBusyKey);
     final batchBusy = _batchBusy != null;
     return PopScope(
@@ -173,7 +174,7 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
             bottom: !selecting,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final inset = cleanContentInset(constraints.maxWidth);
+                final inset = fileListInset(constraints.maxWidth);
                 return Column(
                   children: [
                     Padding(
@@ -199,37 +200,41 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
                                       tooltip: l10n.actionCloseSelection,
                                       onPressed: _clearSelection,
                                     )
-                                  : CleanCircleButton(
-                                      glyph: OrbitGlyph.chevronLeft,
-                                      tooltip: l10n.actionBack,
-                                      onPressed: () =>
-                                          Navigator.of(context).maybePop(),
-                                    ),
+                                  : embedded
+                                      ? const SizedBox.shrink()
+                                      : CleanCircleButton(
+                                          glyph: OrbitGlyph.chevronLeft,
+                                          tooltip: l10n.actionBack,
+                                          onPressed: () =>
+                                              Navigator.of(context).maybePop(),
+                                        ),
                             ),
-                            Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: selecting ? 92 : 56,
-                              ),
-                              child: Semantics(
-                                header: true,
-                                child: Text(
-                                  selecting
-                                      ? l10n.selectionCount(_selected.length)
-                                      : l10n.settingsTrashTitle,
-                                  key: selecting
-                                      ? const ValueKey('trash-selection-count')
-                                      : null,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  style: selecting
-                                      ? orbitTabularStyle(
-                                          cleanTitleStyle(context),
-                                        )
-                                      : cleanTitleStyle(context),
+                            if (selecting || !embedded)
+                              Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: selecting ? 92 : 56,
+                                ),
+                                child: Semantics(
+                                  header: true,
+                                  child: Text(
+                                    selecting
+                                        ? l10n.selectionCount(_selected.length)
+                                        : l10n.settingsTrashTitle,
+                                    key: selecting
+                                        ? const ValueKey(
+                                            'trash-selection-count')
+                                        : null,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: selecting
+                                        ? orbitTabularStyle(
+                                            cleanTitleStyle(context),
+                                          )
+                                        : cleanTitleStyle(context),
+                                  ),
                                 ),
                               ),
-                            ),
                             Align(
                               alignment: Alignment.centerRight,
                               child: selecting

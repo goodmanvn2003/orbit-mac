@@ -3429,6 +3429,29 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get keepLocalFailed => '无法完成下载。您的保险库没有变化。请检查网络连接和可用空间，然后重试以继续。';
+
+  @override
+  String get macHome => '主页';
+
+  @override
+  String get macForward => '前进';
+
+  @override
+  String get macShowSidebar => '显示边栏';
+
+  @override
+  String get macHideSidebar => '隐藏边栏';
+
+  @override
+  String get macAdd => '添加';
+
+  @override
+  String get macSyncOff => '同步已关闭';
+
+  @override
+  String macSyncProgress(int done, int total) {
+    return '正在同步 $done/$total';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -6856,4 +6879,27 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get keepLocalFailed => '無法完成下載。您的保險庫沒有變化。請檢查網路連線和可用空間，然後再試一次以繼續。';
+
+  @override
+  String get macHome => '首頁';
+
+  @override
+  String get macForward => '往前';
+
+  @override
+  String get macShowSidebar => '顯示側邊欄';
+
+  @override
+  String get macHideSidebar => '隱藏側邊欄';
+
+  @override
+  String get macAdd => '加入';
+
+  @override
+  String get macSyncOff => '同步已關閉';
+
+  @override
+  String macSyncProgress(int done, int total) {
+    return '正在同步 $done/$total';
+  }
 }

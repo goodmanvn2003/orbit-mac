@@ -18,6 +18,7 @@ import 'core_crypto/block_crypto.dart' show cipherBlockOverhead;
 import 'core_models/models.dart';
 import 'db/database.dart';
 import 'l10n/l10n.dart';
+import 'mac/mac_window.dart';
 import 'ocr/mlkit_ocr_service.dart';
 import 'ocr/ocr_service.dart';
 import 'ocr/ocr_settings.dart';
@@ -637,7 +638,7 @@ class _OrbitRootState extends State<OrbitRoot> {
       themeMode: ThemeMode.light,
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: orbitOverlayStyle(dark: dark),
-        child: child ?? const SizedBox.shrink(),
+        child: MacWindowFrame(child: child ?? const SizedBox.shrink()),
       ),
       home: _error == null
           ? const _BootstrapLoadingScreen()
@@ -835,9 +836,11 @@ class _OrbitAppState extends ConsumerState<OrbitApp>
       themeMode: ThemeMode.light,
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: overlayStyle,
-        child: session == null
-            ? (child ?? const SizedBox.shrink())
-            : _AppLockGate(child: child ?? const SizedBox.shrink()),
+        child: MacWindowFrame(
+          child: session == null
+              ? (child ?? const SizedBox.shrink())
+              : _AppLockGate(child: child ?? const SizedBox.shrink()),
+        ),
       ),
       home: session == null
           ? OnboardingScreen(
@@ -1601,7 +1604,7 @@ class _BootstrapState extends State<Bootstrap> {
       themeMode: ThemeMode.light,
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: orbitOverlayStyle(dark: bootstrapDark),
-        child: child ?? const SizedBox.shrink(),
+        child: MacWindowFrame(child: child ?? const SizedBox.shrink()),
       ),
       home: switch (state) {
         BootstrapLoading() => const _BootstrapLoadingScreen(),

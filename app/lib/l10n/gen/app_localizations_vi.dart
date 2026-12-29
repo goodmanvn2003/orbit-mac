@@ -3429,4 +3429,27 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get keepLocalFailed => 'Không thể hoàn tất tải xuống. Kho của bạn không thay đổi. Hãy kiểm tra kết nối và dung lượng trống, rồi thử lại để tiếp tục.';
+
+  @override
+  String get macHome => 'Trang chủ';
+
+  @override
+  String get macForward => 'Tiến';
+
+  @override
+  String get macShowSidebar => 'Hiện thanh bên';
+
+  @override
+  String get macHideSidebar => 'Ẩn thanh bên';
+
+  @override
+  String get macAdd => 'Thêm';
+
+  @override
+  String get macSyncOff => 'Đồng bộ đang tắt';
+
+  @override
+  String macSyncProgress(int done, int total) {
+    return 'Đang đồng bộ $done/$total';
+  }
 }

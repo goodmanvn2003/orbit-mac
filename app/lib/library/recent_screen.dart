@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core_models/models.dart';
 import '../db/database.dart';
 import '../l10n/l10n.dart';
+import '../mac/mac_nav.dart';
 import '../main.dart';
 import '../ui/clean_surfaces.dart';
 import '../ui/clean_timeline.dart';
@@ -236,7 +239,7 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
   var _selectionActionInFlight = false;
   var _actionMenuInFlight = false;
   String? _busyNodeId;
-  var _grid = true;
+  var _phoneGrid = true;
   var _isDragging = false;
 
   @override
@@ -272,6 +275,10 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
     }
   }
 
+  // The Mac toolbar switches this from outside.
+  bool get _grid =>
+      orbitIsDesktop ? ref.watch(macTimelineGridProvider) : _phoneGrid;
+
   GlobalKey _headerKeyFor(String label) =>
       _headerKeys.putIfAbsent(label, GlobalKey.new);
 
@@ -299,7 +306,7 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
     }
     HapticFeedback.selectionClick();
     final imageIndex = galleryIndex[row.id];
-    Navigator.of(context).push(
+    Navigator.of(context, rootNavigator: true).push(
       OrbitPageRoute<void>(
         builder: (context) => ViewerScreen(
           nodeId: row.id,
@@ -519,8 +526,6 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
     final groups = groupRecentFiles(rows, l10n: l10n);
     const pinnedExtent = 60.0;
     final desktop = orbitIsDesktop;
-    // The sidebar already leads back to Library. Narrow windows have none.
-    final showBack = !desktop || MediaQuery.sizeOf(context).width < 720;
     final sections = [
       for (final group in groups)
         TimelineSection(
@@ -555,7 +560,8 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
             child: OrbitTimelineScroll(
               controller: _scrollController,
               sections: sections,
-              topOffset: pinnedExtent + timelineDateHeaderExtent(context),
+              topOffset: (desktop && !selecting ? 0 : pinnedExtent) +
+                  timelineDateHeaderExtent(context),
               labelFor: (date) =>
                   l10n.dateMonthYear(monthShort(l10n, date.month), date.year),
               child: OrbitScrollActivityTracker(
@@ -652,37 +658,33 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
                             ),
                           ],
                         ),
-                      ] else ...[
+                      ] else if (!desktop) ...[
                         SliverAppBar(
                           pinned: true,
                           automaticallyImplyLeading: false,
                           centerTitle: false,
                           toolbarHeight: 60,
-                          titleSpacing: showBack ? 0 : OrbitSpacing.page,
+                          titleSpacing: 0,
                           backgroundColor: OrbitColors.settingsBackground,
                           surfaceTintColor: Colors.transparent,
                           scrolledUnderElevation: 0,
-                          leading: !showBack
-                              ? null
-                              : IconButton(
-                                  key: const ValueKey('recent-back-home'),
-                                  tooltip: l10n.actionBack,
-                                  onPressed: () {
-                                    HapticFeedback.selectionClick();
-                                    ref
-                                        .read(selectedTabProvider.notifier)
-                                        .state = 0;
-                                  },
-                                  icon: OrbitIcon(
-                                    OrbitGlyph.chevronLeft,
-                                    size: 24,
-                                    color: OrbitColors.textPrimary,
-                                  ),
-                                ),
+                          leading: IconButton(
+                            key: const ValueKey('recent-back-home'),
+                            tooltip: l10n.actionBack,
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              ref.read(selectedTabProvider.notifier).state = 0;
+                            },
+                            icon: OrbitIcon(
+                              OrbitGlyph.chevronLeft,
+                              size: 24,
+                              color: OrbitColors.textPrimary,
+                            ),
+                          ),
                           title: ValueListenableBuilder<bool>(
                             valueListenable: _collapsed,
                             builder: (context, collapsed, _) {
-                              if (!collapsed && !desktop) {
+                              if (!collapsed) {
                                 return const SizedBox.shrink();
                               }
                               return Semantics(
@@ -692,8 +694,7 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
                                   key: titleKey,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: cleanTitleStyle(context)
-                                      ?.copyWith(fontSize: desktop ? 28 : null),
+                                  style: cleanTitleStyle(context),
                                 ),
                               );
                             },
@@ -702,8 +703,6 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
                             _trailingActions(
                               showViewToggle: rows.isNotEmpty,
                             ),
-                            if (desktop)
-                              const SizedBox(width: OrbitSpacing.two),
                           ],
                         ),
                       ],
@@ -721,7 +720,7 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
                       ),
                       // Clears the floating bottom bar on phones.
                       SliverToBoxAdapter(
-                        child: SizedBox(height: showBack ? 112 : 24),
+                        child: SizedBox(height: desktop ? 24 : 112),
                       ),
                     ],
                   ),
@@ -750,7 +749,7 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
             tooltip: _grid
                 ? l10n.libraryShowListTooltip
                 : l10n.libraryShowGridTooltip,
-            onPressed: () => setState(() => _grid = !_grid),
+            onPressed: () => setState(() => _phoneGrid = !_phoneGrid),
           ),
         const _RecentTransfersButton(),
       ],
@@ -956,13 +955,15 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
     bool selecting,
     double width,
   ) {
-    final columns = width >= 900
-        ? 6
-        : width >= 640
-            ? 5
-            : width >= 340
-                ? 4
-                : 3;
+    final columns = orbitIsDesktop
+        ? math.max(3, width ~/ 170)
+        : width >= 900
+            ? 6
+            : width >= 640
+                ? 5
+                : width >= 340
+                    ? 4
+                    : 3;
     final desktop = orbitIsDesktop;
     final inset = desktop ? OrbitSpacing.page : 0.0;
     final spacing = desktop ? 4.0 : 1.0;

@@ -571,7 +571,8 @@ the encrypted database.
 
 ### Build order
 
-1. Sidebar, toolbar, and window sizes
+1. Sidebar, toolbar, and window sizes (built; Settings stays in the sidebar until
+   its window exists)
 2. Selection, right-click menus, shortcuts, and menu bar
 3. Move, copy, rename, delete, and undo
 4. Folder import, drag-in from Finder, and export of any selection

@@ -14,6 +14,7 @@ import '../core_models/models.dart';
 import '../db/database.dart';
 import '../health/health_screen.dart';
 import '../l10n/l10n.dart';
+import '../mac/mac_nav.dart';
 import '../main.dart';
 import '../sharing/orbit_picker.dart';
 import '../transfers/transfer_queue.dart';
@@ -35,6 +36,7 @@ import 'favorites_screen.dart';
 import 'hidden_items_screen.dart';
 import 'library_file_actions.dart';
 import 'library_sidebar.dart';
+import 'library_view_controls.dart';
 import 'library_view_store.dart';
 import 'move_copy_picker.dart';
 import 'recent_screen.dart' show nodeHiddenIdsProvider;
@@ -55,16 +57,6 @@ enum _LibraryAction {
   storage,
   tags,
   health,
-}
-
-enum _SortMenuAction {
-  name,
-  date,
-  size,
-  type,
-  ascending,
-  descending,
-  foldersFirst,
 }
 
 const _pageSize = 100;
@@ -186,7 +178,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   late final ThumbnailLoader _loadThumbnail;
   late final Stream<String> _thumbnailUpdates;
 
-  ScaffoldMessengerState get _messenger => _messengerKey.currentState!;
+  // The Mac toolbar can import while another place covers this screen, so
+  // messages there show over the whole window.
+  ScaffoldMessengerState get _messenger => orbitIsDesktop
+      ? ScaffoldMessenger.of(context)
+      : _messengerKey.currentState!;
 
   void _toast(
     String message, {
@@ -196,7 +192,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   }) {
     if (!mounted) return;
     OrbitToast.showOn(
-      _messengerKey.currentState,
+      _messenger,
       message,
       actionLabel: actionLabel,
       onAction: onAction,
@@ -210,6 +206,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     final vault = ref.read(vaultServiceProvider);
     _loadThumbnail = vault.thumbnailEntryFor;
     _thumbnailUpdates = vault.thumbnailUpdates;
+    if (orbitIsDesktop) {
+      ref.read(macLibraryCommandsProvider)
+        ..importFiles = (() => unawaited(_importFile()))
+        ..newFolder = (() => unawaited(_newFolder()));
+    }
     _folderTransition = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 320),
@@ -259,8 +260,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     final db = ref.read(databaseProvider);
     final store = LibraryViewStore(db);
     final settings = await store.load();
-    final folderPath = await liveFolderPath(db, settings.folderId);
+    var folderPath = await liveFolderPath(db, settings.folderId);
     if (!mounted) return;
+    if (orbitIsDesktop &&
+        ref.read(macNavProvider).current.place != MacPlace.home) {
+      // Already somewhere else, so do not jump to the last folder.
+      folderPath = const [];
+    }
     setState(() {
       _grid = settings.grid;
       _sortField = settings.sortField;
@@ -288,15 +294,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
 
   void _persistSettings() {
     if (!_settingsLoaded) return;
-    final settings = LibraryViewSettings(
-      folderId: _folderParentId,
-      grid: _grid,
-      sortField: _sortField,
-      ascending: _ascending,
-      foldersFirst: _foldersFirst,
-      typeFilter: _typeFilter,
-      recentFolderIds: List.unmodifiable(_recentFolderIds),
-    );
+    final settings = _viewSettings;
     ref.read(libraryViewProvider.notifier).state = settings;
     unawaited(
       LibraryViewStore(ref.read(databaseProvider)).save(settings),
@@ -405,12 +403,22 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     Theme.of(context);
     final path = ref.watch(libraryPathProvider);
     final ready = ref.watch(vaultReadyProvider);
-    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final mac = orbitIsDesktop;
+    final wide = !mac && MediaQuery.sizeOf(context).width >= 900;
+    if (mac) {
+      _browsingRootFolders = ref.watch(
+        macNavProvider.select((nav) => nav.current.place == MacPlace.folders),
+      );
+      ref.listen(libraryViewProvider, (_, next) => _applyView(next));
+      ref.listen(macNavProvider.select((nav) => nav.entry.id), (_, __) {
+        if (_selecting) _endSelection();
+      });
+    }
     ref.listen(libraryPathProvider, (prev, next) {
       final prevParent = (prev == null || prev.isEmpty) ? null : prev.last.id;
       final nextParent = next.isEmpty ? null : next.last.id;
       if (prevParent == nextParent) return;
-      if (_selecting) {
+      if (_selecting && !mac) {
         // System back while selecting exits selection instead of leaving the
         // folder, even though the shell handles back for folder navigation.
         _endSelection();
@@ -428,9 +436,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     final isHome = path.isEmpty && !_selecting && !_browsingRootFolders;
     final l10n = context.l10n;
     final slivers = <Widget>[
-      _header(context, path, visibleRows, wide: wide),
-      if (path.isNotEmpty)
-        SliverToBoxAdapter(child: _breadcrumbs(context, path)),
+      // The Mac toolbar holds the title and actions.
+      if (!mac || _selecting) _header(context, path, visibleRows, wide: wide),
+      // The Mac toolbar already names a top-level folder.
+      if (path.length > (mac ? 1 : 0))
+        SliverToBoxAdapter(child: _breadcrumbs(context, path))
+      else if (mac)
+        const SliverToBoxAdapter(child: SizedBox(height: OrbitSpacing.two)),
       if (isHome && ready.isLoading)
         SliverToBoxAdapter(child: _homeSummarySkeleton(context)),
       if (isHome && ready.hasError)
@@ -443,7 +455,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
           ),
         ),
       if (isHome && ready.hasValue) ..._homeExtras(context, summary: _summary),
-      if (!isHome && (visibleRows.isNotEmpty || _typeFilter != FileFilter.all))
+      if (!mac &&
+          !isHome &&
+          (visibleRows.isNotEmpty || _typeFilter != FileFilter.all))
         SliverToBoxAdapter(child: _viewBar(context)),
       if (!isHome)
         ..._content(
@@ -453,7 +467,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
           isRoot: isHome,
         ),
       if (!isHome) _footerSliver(context),
-      const SliverToBoxAdapter(child: SizedBox(height: 96)),
+      SliverToBoxAdapter(child: SizedBox(height: mac ? 24 : 96)),
     ];
     return PopScope(
       canPop: !_selecting && !(_browsingRootFolders && path.isEmpty),
@@ -473,7 +487,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
         child: Scaffold(
           backgroundColor: Colors.transparent,
           floatingActionButton:
-              _selecting || isHome ? null : _subfolderFabBar(context),
+              mac || _selecting || isHome ? null : _subfolderFabBar(context),
           bottomNavigationBar: AnimatedSwitcher(
             duration: orbitFade(context),
             transitionBuilder: (child, animation) {
@@ -497,30 +511,31 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
           ),
           body: SafeArea(
             top: false,
-            child: wide
+            child: wide || mac
                 ? Row(
                     children: [
-                      LibrarySidebar(
-                        onImport: () => unawaited(_importFile()),
-                        onOpenSettings: () =>
-                            ref.read(selectedTabProvider.notifier).state = 2,
-                        recentFolders: recent,
-                        currentFolderId: _folderParentId,
-                        browsingFolders:
-                            _browsingRootFolders && _folderParentId == null,
-                        storageSummary: _storageSummaryLabel(),
-                        onOpenFolder: _openFolderById,
-                        onOpenFolders: _openRootFolders,
-                        onOpenFavorites: _openFavorites,
-                        onOpenCategories: _goRoot,
-                        onOpenHidden: _openHiddenItems,
-                        onOpenStorage: _openStorage,
-                        onOpenTags: _openTags,
-                        onOpenTrash: _openTrash,
-                        onOpenHealth: _openHealth,
-                        onOpenRewind:
-                            _folderParentId != null ? _openRewind : null,
-                      ),
+                      if (!mac)
+                        LibrarySidebar(
+                          onImport: () => unawaited(_importFile()),
+                          onOpenSettings: () =>
+                              ref.read(selectedTabProvider.notifier).state = 2,
+                          recentFolders: recent,
+                          currentFolderId: _folderParentId,
+                          browsingFolders:
+                              _browsingRootFolders && _folderParentId == null,
+                          storageSummary: _storageSummaryLabel(),
+                          onOpenFolder: _openFolderById,
+                          onOpenFolders: _openRootFolders,
+                          onOpenFavorites: _openFavorites,
+                          onOpenCategories: _goRoot,
+                          onOpenHidden: _openHiddenItems,
+                          onOpenStorage: _openStorage,
+                          onOpenTags: _openTags,
+                          onOpenTrash: _openTrash,
+                          onOpenHealth: _openHealth,
+                          onOpenRewind:
+                              _folderParentId != null ? _openRewind : null,
+                        ),
                       Expanded(
                         child: _wrapFolderTransition(
                           CustomScrollView(
@@ -2150,9 +2165,34 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     );
   }
 
+  LibraryViewSettings get _viewSettings => LibraryViewSettings(
+        folderId: _folderParentId,
+        grid: _grid,
+        sortField: _sortField,
+        ascending: _ascending,
+        foldersFirst: _foldersFirst,
+        typeFilter: _typeFilter,
+        recentFolderIds: List.unmodifiable(_recentFolderIds),
+      );
+
+  void _applyView(LibraryViewSettings settings) {
+    setState(() {
+      _grid = settings.grid;
+      _sortField = settings.sortField;
+      _ascending = settings.ascending;
+      _foldersFirst = settings.foldersFirst;
+      _typeFilter = settings.typeFilter;
+    });
+  }
+
+  void _changeView(LibraryViewSettings settings) {
+    _applyView(settings);
+    _persistSettings();
+  }
+
   Widget _viewBar(BuildContext context) {
     final l10n = context.l10n;
-    final activeSort = _sortField != LibrarySortField.defaultOrder;
+    final settings = _viewSettings;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         OrbitSpacing.page,
@@ -2173,103 +2213,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: PopupMenuButton<_SortMenuAction>(
-                    key: const ValueKey('library-sort-button'),
-                    tooltip: l10n.librarySortTooltip,
-                    padding: EdgeInsets.zero,
-                    icon: OrbitIcon(
-                      OrbitGlyph.sort,
-                      size: 20,
-                      color: activeSort
-                          ? OrbitColors.accent
-                          : OrbitColors.textPrimary,
-                    ),
-                    onSelected: _onSortMenu,
-                    itemBuilder: (context) => [
-                      _sortItem(
-                        const ValueKey('library-sort-name'),
-                        l10n.libraryRenameNameLabel,
-                        LibrarySortField.name,
-                        OrbitGlyph.sort,
-                      ),
-                      _sortItem(
-                        const ValueKey('library-sort-date'),
-                        l10n.librarySortDate,
-                        LibrarySortField.date,
-                        OrbitGlyph.recent,
-                      ),
-                      _sortItem(
-                        const ValueKey('library-sort-size'),
-                        l10n.detailsSize,
-                        LibrarySortField.size,
-                        OrbitGlyph.search,
-                      ),
-                      _sortItem(
-                        const ValueKey('library-sort-type'),
-                        l10n.detailsType,
-                        LibrarySortField.type,
-                        OrbitGlyph.tag,
-                      ),
-                      const PopupMenuDivider(),
-                      PopupMenuItem(
-                        key: const ValueKey('library-sort-ascending'),
-                        value: _SortMenuAction.ascending,
-                        child: _checkRow(
-                          _ascending,
-                          l10n.librarySortAscending,
-                        ),
-                      ),
-                      PopupMenuItem(
-                        key: const ValueKey('library-sort-descending'),
-                        value: _SortMenuAction.descending,
-                        child: _checkRow(
-                          !_ascending,
-                          l10n.librarySortDescending,
-                        ),
-                      ),
-                      PopupMenuItem(
-                        key: const ValueKey('library-sort-folders-first'),
-                        value: _SortMenuAction.foldersFirst,
-                        child: _checkRow(
-                          _foldersFirst,
-                          l10n.librarySortFoldersFirst,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                LibrarySortButton(settings: settings, onChanged: _changeView),
                 _pillDivider(),
-                SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: PopupMenuButton<FileFilter>(
-                    key: const ValueKey('library-filter-button'),
-                    tooltip: l10n.libraryFilterTooltip,
-                    padding: EdgeInsets.zero,
-                    icon: OrbitIcon(
-                      OrbitGlyph.filter,
-                      size: 20,
-                      color: _typeFilter == FileFilter.all
-                          ? OrbitColors.textPrimary
-                          : OrbitColors.accent,
-                    ),
-                    onSelected: _setTypeFilter,
-                    itemBuilder: (context) => [
-                      for (final filter in FileFilter.values)
-                        PopupMenuItem(
-                          key: ValueKey('library-filter-${filter.name}'),
-                          value: filter,
-                          child: _checkRow(
-                            _typeFilter == filter,
-                            localizedFilterLabel(filter, l10n),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
+                LibraryFilterButton(settings: settings, onChanged: _changeView),
                 _pillDivider(),
                 IconButton(
                   key: const ValueKey('library-view-toggle'),
@@ -2299,92 +2245,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
       height: 18,
       color: OrbitColors.settingsDivider,
     );
-  }
-
-  PopupMenuItem<_SortMenuAction> _sortItem(
-    Key key,
-    String label,
-    LibrarySortField field,
-    OrbitGlyph glyph,
-  ) {
-    return PopupMenuItem(
-      key: key,
-      value: switch (field) {
-        LibrarySortField.name => _SortMenuAction.name,
-        LibrarySortField.date => _SortMenuAction.date,
-        LibrarySortField.size => _SortMenuAction.size,
-        LibrarySortField.type => _SortMenuAction.type,
-        LibrarySortField.defaultOrder => _SortMenuAction.name,
-      },
-      child: Row(
-        children: [
-          OrbitIcon(
-            _sortField == field ? OrbitGlyph.check : glyph,
-            size: 20,
-            color: _sortField == field
-                ? OrbitColors.accent
-                : OrbitColors.textSecondary,
-          ),
-          const SizedBox(width: OrbitSpacing.three),
-          Text(label),
-        ],
-      ),
-    );
-  }
-
-  Widget _checkRow(bool checked, String label) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 20,
-          child: checked
-              ? OrbitIcon(
-                  OrbitGlyph.check,
-                  size: 20,
-                  color: OrbitColors.accent,
-                )
-              : null,
-        ),
-        const SizedBox(width: OrbitSpacing.three),
-        Text(label),
-      ],
-    );
-  }
-
-  void _onSortMenu(_SortMenuAction action) {
-    setState(() {
-      switch (action) {
-        case _SortMenuAction.name:
-          _sortField = LibrarySortField.name;
-        case _SortMenuAction.date:
-          _sortField = LibrarySortField.date;
-        case _SortMenuAction.size:
-          _sortField = LibrarySortField.size;
-        case _SortMenuAction.type:
-          _sortField = LibrarySortField.type;
-        case _SortMenuAction.ascending:
-          _ascending = true;
-          if (_sortField == LibrarySortField.defaultOrder) {
-            _sortField = LibrarySortField.name;
-          }
-        case _SortMenuAction.descending:
-          _ascending = false;
-          if (_sortField == LibrarySortField.defaultOrder) {
-            _sortField = LibrarySortField.name;
-          }
-        case _SortMenuAction.foldersFirst:
-          _foldersFirst = !_foldersFirst;
-          if (_sortField == LibrarySortField.defaultOrder) {
-            _sortField = LibrarySortField.name;
-          }
-      }
-    });
-    _persistSettings();
-  }
-
-  void _setTypeFilter(FileFilter filter) {
-    setState(() => _typeFilter = filter);
-    _persistSettings();
   }
 
   void _toggleView() {
@@ -2432,15 +2292,27 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
         return [const SliverToBoxAdapter(child: SizedBox.shrink())];
       }
       return [
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(
-            child: OrbitEmptyState(
-              glyph: OrbitGlyph.folder,
-              title: l10n.libraryEmptyTitle,
-              body: l10n.libraryEmptyBody(deviceKind),
-              secondaryLabel: l10n.libraryNewFolder,
-              onSecondary: _newFolder,
+        // SliverFillRemaining measures the text at full width, which overflows
+        // with large text in a short window.
+        SliverLayoutBuilder(
+          builder: (context, constraints) => SliverToBoxAdapter(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: math.max(
+                  0,
+                  constraints.viewportMainAxisExtent -
+                      constraints.precedingScrollExtent,
+                ),
+              ),
+              child: Center(
+                child: OrbitEmptyState(
+                  glyph: OrbitGlyph.folder,
+                  title: l10n.libraryEmptyTitle,
+                  body: l10n.libraryEmptyBody(deviceKind),
+                  secondaryLabel: l10n.libraryNewFolder,
+                  onSecondary: _newFolder,
+                ),
+              ),
             ),
           ),
         ),
@@ -3015,7 +2887,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   void _enterSelection(NodeRow row) {
     HapticFeedback.mediumImpact();
     ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
-    _messengerKey.currentState?.removeCurrentSnackBar();
+    _messenger.removeCurrentSnackBar();
     setState(() {
       _selecting = true;
       _selected.add(row.id);
@@ -3383,7 +3255,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     );
   }
 
+  bool _openOnMac(MacLocation location) {
+    if (!orbitIsDesktop) return false;
+    if (_selecting) _endSelection();
+    return openMacPlace(ref, location);
+  }
+
   void _openRootFolders() {
+    if (_openOnMac(const MacLocation(MacPlace.folders))) return;
     if (_selecting) _endSelection();
     final path = ref.read(libraryPathProvider);
     if (path.isNotEmpty) {
@@ -3395,6 +3274,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   }
 
   void _openTrash() {
+    if (_openOnMac(const MacLocation(MacPlace.trash))) return;
     if (_selecting) _endSelection();
     Navigator.of(context).push(
       OrbitPageRoute<void>(
@@ -3404,6 +3284,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   }
 
   void _openHealth() {
+    if (_openOnMac(const MacLocation(MacPlace.health))) return;
     if (_selecting) _endSelection();
     Navigator.of(context).push(
       OrbitPageRoute<void>(
@@ -3413,6 +3294,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   }
 
   void _goRoot() {
+    if (_openOnMac(const MacLocation(MacPlace.home))) return;
     if (_selecting) _endSelection();
     final wasBrowsing = _browsingRootFolders;
     if (_browsingRootFolders) setState(() => _browsingRootFolders = false);
@@ -3423,6 +3305,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   }
 
   Future<void> _openFavorites() async {
+    if (_openOnMac(const MacLocation(MacPlace.favorites))) return;
     if (_selecting) _endSelection();
     final folderId = await Navigator.of(context).push<String>(
       OrbitPageRoute(builder: (context) => const FavoritesScreen()),
@@ -3432,6 +3315,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   }
 
   Future<void> _openHiddenItems() async {
+    if (_openOnMac(const MacLocation(MacPlace.archive))) return;
     if (_selecting) _endSelection();
     final folderId = await Navigator.of(context).push<String>(
       OrbitPageRoute(builder: (context) => const HiddenItemsScreen()),
@@ -3441,18 +3325,21 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   }
 
   void _openStorage() {
+    if (_openOnMac(const MacLocation(MacPlace.storage))) return;
     Navigator.of(context).push(
       OrbitPageRoute(builder: (context) => const StorageScreen()),
     );
   }
 
   void _openTags() {
+    if (_openOnMac(const MacLocation(MacPlace.tags))) return;
     Navigator.of(context).push(
       OrbitPageRoute(builder: (context) => const TagsScreen()),
     );
   }
 
   void _openCategory(FileFilter filter) {
+    if (_openOnMac(MacLocation.category(filter))) return;
     if (_selecting) _endSelection();
     Navigator.of(context).push(
       OrbitPageRoute<void>(
@@ -3470,7 +3357,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     ];
     final index = images.indexWhere((entry) => entry.nodeId == row.id);
     final gallery = index < 0 ? null : images;
-    Navigator.of(context).push<bool>(
+    Navigator.of(context, rootNavigator: true).push<bool>(
       OrbitPageRoute(
         builder: (context) => ViewerScreen(
           nodeId: row.id,

@@ -930,5 +930,22 @@
   "keepLocalStopped": "下载已停止。您的保险库没有变化。",
   "keepLocalUnfinished": "请先完成或取消“传输”中的上传，然后重试。",
   "keepLocalElsewhere": "Telegram 上的文件列表与此{device, select, mac{ Mac } pc{电脑} other{手机}}不一致，可能是其他设备更改了保险库。未做任何更改。",
-  "keepLocalFailed": "无法完成下载。您的保险库没有变化。请检查网络连接和可用空间，然后重试以继续。"
+  "keepLocalFailed": "无法完成下载。您的保险库没有变化。请检查网络连接和可用空间，然后重试以继续。",
+  "macHome": "主页",
+  "macForward": "前进",
+  "macShowSidebar": "显示边栏",
+  "macHideSidebar": "隐藏边栏",
+  "macAdd": "添加",
+  "macSyncOff": "同步已关闭",
+  "macSyncProgress": "正在同步 {done}/{total}",
+  "@macSyncProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }

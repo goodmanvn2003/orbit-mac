@@ -153,45 +153,46 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   40,
                 ),
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6, bottom: 20),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          key: const ValueKey('settings-back-home'),
-                          tooltip: l10n.actionBack,
-                          onPressed: () {
-                            HapticFeedback.selectionClick();
-                            ref.read(selectedTabProvider.notifier).state = 0;
-                          },
-                          icon: OrbitIcon(
-                            OrbitGlyph.chevronLeft,
-                            size: 24,
-                            color: OrbitColors.textPrimary,
-                          ),
-                        ),
-                        Expanded(
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                              l10n.tabSettings,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.copyWith(
-                                    fontSize: 21,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.3,
-                                    color: OrbitColors.textPrimary,
-                                  ),
+                  if (!EmbeddedPage.of(context))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6, bottom: 20),
+                      child: Row(
+                        children: [
+                          IconButton(
+                            key: const ValueKey('settings-back-home'),
+                            tooltip: l10n.actionBack,
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              ref.read(selectedTabProvider.notifier).state = 0;
+                            },
+                            icon: OrbitIcon(
+                              OrbitGlyph.chevronLeft,
+                              size: 24,
+                              color: OrbitColors.textPrimary,
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 48),
-                      ],
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                l10n.tabSettings,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleLarge
+                                    ?.copyWith(
+                                      fontSize: 21,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.3,
+                                      color: OrbitColors.textPrimary,
+                                    ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 48),
+                        ],
+                      ),
                     ),
-                  ),
                   CleanGroupCard(
                     children: [
                       _SettingsRow(

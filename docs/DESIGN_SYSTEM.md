@@ -44,6 +44,7 @@ Dynamic color: On Android 12+ (API 31+), `MainActivity.kt` exposes `orbit/dynami
 - **Shared clean surfaces (`app/lib/ui/clean_surfaces.dart`):** `CleanPageScaffold`, `CleanPageHeader`, `CleanCircleButton` (visual rim `44dp`, guaranteed `>= 48×48dp` hit target), `CleanGroupCard`, `CleanSliverCard`, `CleanSliverList`, `CleanDivider`, `CleanSectionLabel`, `CleanRow`, `CleanInlineError`, `CleanEmptyCard`, and `CleanSearchField`. Persistent chrome uses flat focus blocks with hairline rims; zero scrolling backdrop blur.
 - **Sheets (`bottomSheetTheme` in `app/lib/ui/theme.dart`):** `settingsBackground` fill, `showDragHandle: true` (`36×4dp`), rounded `28dp` top corners with `settingsCardBorder` rim, zero elevation.
 - **Floating shell (`app/lib/app_shell.dart`):** Three-tab navigation capsule (`Library`, `Recent`, `Settings`) paired with a detached bottom search pill (`nav-search`), non-blocking bottom-edge fade dissolve, and mobile **Back** returning to Home from secondary tabs. Wide layouts (`>= 720dp`) switch to a `NavigationRail` and persistent `LibrarySidebar`.
+- **Mac window (`app/lib/mac/`):** One resizable `MacSidebar` (220 points, 180 to 320, can be hidden) with sync status at the bottom, and a 52-point toolbar in the title bar for back, forward, title, view, sort, filter, add, and search. Content fills the window. Below 800 points the sidebar opens over the files. Screens shown as places sit in an `EmbeddedPage`, which drops their own title and back button.
 - **Tab & route transitions:** `_TabViewport` handles pager slide + fade-through transitions with `TickerMode` gating inactive tabs. Push/pop uses `OrbitPageTransitionsBuilder` with Android predictive-back gesture forwarding (`_OrbitPredictiveBackDetector`), while the viewer uses `OrbitPageRoute(fadeThrough: true)` so shared `Hero` flights read as container transforms.
 - **Feedback (`OrbitToast`):** Stadium pill (`toastPill`, `28dp` radius, `toastPillBorder`) with 3-way swipe-to-dismiss (left, right, down) and no stacking.
 - **Cold launch:** Android light launch theme uses `#F3F5F9`; night launch theme uses `#080808`.
@@ -68,7 +69,7 @@ Dynamic color: On Android 12+ (API 31+), `MainActivity.kt` exposes `orbit/dynami
 
 - Preserve existing widget `Key`s and semantics labels.
 - No literal hex `Color(0x...)` colors in feature screens; use `OrbitColors`, `OrbitViewerColors`, and `Theme.of(context).colorScheme`.
-- Keep interactive hit targets `>= 48×48dp` (e.g., `CleanCircleButton` and viewer chrome buttons).
+- Keep interactive hit targets `>= 48×48dp` (e.g., `CleanCircleButton` and viewer chrome buttons). Exception, macOS only: toolbar buttons and sidebar rows are 32 points, because they are used with a pointer.
 - Support dynamic text scaling to 200% and reduced motion (`MediaQuery.disableAnimations`).
 - No scrolling backdrop blur and no infinite animations.
 - Every non-folder row shows a thumbnail when available (`FileTile` / `ThumbnailImage`).

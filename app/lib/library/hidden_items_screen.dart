@@ -59,7 +59,7 @@ class _HiddenItemsScreenState extends ConsumerState<HiddenItemsScreen> {
       Navigator.of(context).pop(row.id);
       return;
     }
-    Navigator.of(context).push(
+    Navigator.of(context, rootNavigator: true).push(
       OrbitPageRoute<void>(
         builder: (context) => ViewerScreen(nodeId: row.id, name: row.name),
       ),
@@ -104,7 +104,7 @@ class _HiddenItemsScreenState extends ConsumerState<HiddenItemsScreen> {
                 )
               : LayoutBuilder(
                   builder: (context, constraints) {
-                    final inset = cleanContentInset(constraints.maxWidth);
+                    final inset = fileListInset(constraints.maxWidth);
                     return CustomScrollView(
                       key: const ValueKey('hidden-content'),
                       slivers: [

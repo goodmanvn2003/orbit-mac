@@ -8,6 +8,7 @@ import 'library/library_screen.dart';
 import 'library/recent_screen.dart';
 import 'library/search_screen.dart';
 import 'library/transfers_screen.dart';
+import 'mac/mac_shell.dart';
 import 'main.dart';
 import 'settings/settings_screen.dart';
 import 'transfers/transfer_ui.dart';
@@ -62,6 +63,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
+    if (orbitIsDesktop) return const MacShell();
     final l10n = context.l10n;
     final index = ref.watch(selectedTabProvider);
     final pathEmpty = ref.watch(libraryPathProvider.select((p) => p.isEmpty));
@@ -197,7 +199,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 760),
-                      child: const _TransferPill(),
+                      child: const TransferPill(),
                     ),
                   ),
               ],
@@ -207,7 +209,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final scaffoldBody = showUpdateBanner
         ? Column(
             children: [
-              const _UpdateBanner(),
+              const UpdateBanner(),
               Expanded(
                 child: MediaQuery.removePadding(
                   context: context,
@@ -258,7 +260,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (!transfersOpen) const _TransferPill(),
+                      if (!transfersOpen) const TransferPill(),
                       if (!transfersOpen)
                         const SizedBox(height: OrbitSpacing.one),
                       const _NavSearchButton(),
@@ -366,8 +368,8 @@ class _NavSearchButton extends ConsumerWidget {
   }
 }
 
-class _UpdateBanner extends ConsumerWidget {
-  const _UpdateBanner();
+class UpdateBanner extends ConsumerWidget {
+  const UpdateBanner({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -726,8 +728,8 @@ class _OrbitMark extends StatelessWidget {
   }
 }
 
-class _TransferPill extends ConsumerWidget {
-  const _TransferPill();
+class TransferPill extends ConsumerWidget {
+  const TransferPill({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

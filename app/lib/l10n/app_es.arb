@@ -930,5 +930,22 @@
   "keepLocalStopped": "Descarga detenida. Tu bóveda no ha cambiado.",
   "keepLocalUnfinished": "Primero termina o cancela las subidas en Transferencias y vuelve a intentarlo.",
   "keepLocalElsewhere": "La lista de archivos de Telegram no coincide con la de este {device, select, mac{Mac} pc{PC} other{teléfono}}, quizá porque otro dispositivo modificó la bóveda. No se ha cambiado nada.",
-  "keepLocalFailed": "No se pudo terminar la descarga. Tu bóveda no ha cambiado. Comprueba tu conexión y el espacio libre, y vuelve a intentarlo para continuar."
+  "keepLocalFailed": "No se pudo terminar la descarga. Tu bóveda no ha cambiado. Comprueba tu conexión y el espacio libre, y vuelve a intentarlo para continuar.",
+  "macHome": "Inicio",
+  "macForward": "Adelante",
+  "macShowSidebar": "Mostrar barra lateral",
+  "macHideSidebar": "Ocultar barra lateral",
+  "macAdd": "Añadir",
+  "macSyncOff": "La sincronización está desactivada",
+  "macSyncProgress": "Sincronizando {done} de {total}",
+  "@macSyncProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }

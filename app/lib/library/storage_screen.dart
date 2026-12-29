@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../db/database.dart';
 import '../l10n/l10n.dart';
+import '../mac/mac_nav.dart';
 import '../main.dart';
 import '../ui/clean_surfaces.dart';
 import '../ui/components.dart';
@@ -226,6 +227,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
           title: l10n.storageInTrash,
           subtitle: l10n.storageInTrashSubtitle,
           onTap: () async {
+            if (openMacPlace(ref, const MacLocation(MacPlace.trash))) return;
             await Navigator.of(context).push(
               OrbitPageRoute<void>(builder: (_) => const TrashScreen()),
             );
@@ -261,6 +263,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
 
   Future<void> _openCategory(BuildContext context, FileFilter filter) async {
     HapticFeedback.selectionClick();
+    if (openMacPlace(ref, MacLocation.category(filter))) return;
     await Navigator.of(context).push(
       OrbitPageRoute<void>(
         builder: (_) => CategoryScreen(filter: filter),
@@ -271,6 +274,10 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
 
   void _openFolder(BuildContext context, FolderCrumb? crumb) {
     HapticFeedback.selectionClick();
+    final place = crumb == null
+        ? const MacLocation(MacPlace.folders)
+        : MacLocation.folder([crumb]);
+    if (openMacPlace(ref, place)) return;
     ref.read(libraryPathProvider.notifier).state =
         crumb == null ? const [] : [crumb];
     ref.read(selectedTabProvider.notifier).state = 0;

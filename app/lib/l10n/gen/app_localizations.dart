@@ -5687,6 +5687,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not finish the download. Your vault is unchanged. Check your connection and free space, then try again to continue.'**
   String get keepLocalFailed;
+
+  /// No description provided for @macHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get macHome;
+
+  /// No description provided for @macForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward'**
+  String get macForward;
+
+  /// No description provided for @macShowSidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'Show sidebar'**
+  String get macShowSidebar;
+
+  /// No description provided for @macHideSidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide sidebar'**
+  String get macHideSidebar;
+
+  /// No description provided for @macAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get macAdd;
+
+  /// No description provided for @macSyncOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is off'**
+  String get macSyncOff;
+
+  /// No description provided for @macSyncProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing {done} of {total}'**
+  String macSyncProgress(int done, int total);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
