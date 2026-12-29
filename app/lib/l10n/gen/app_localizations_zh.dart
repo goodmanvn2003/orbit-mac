@@ -3446,6 +3446,152 @@ class AppLocalizationsZh extends AppLocalizations {
   String get macAdd => '添加';
 
   @override
+  String get macMenuFile => '文件';
+
+  @override
+  String get macMenuEdit => '编辑';
+
+  @override
+  String get macMenuView => '显示';
+
+  @override
+  String get macMenuGo => '前往';
+
+  @override
+  String get macMenuWindow => '窗口';
+
+  @override
+  String get macMoveTo => '移动到…';
+
+  @override
+  String get macCopyTo => '复制到…';
+
+  @override
+  String get macMoveToTrash => '移到回收站';
+
+  @override
+  String get macDeselectAll => '取消全选';
+
+  @override
+  String get macToggleSidebar => '显示或隐藏边栏';
+
+  @override
+  String get macEnclosingFolder => '上层文件夹';
+
+  @override
+  String get macRedo => '重做';
+
+  @override
+  String get macCut => '剪切';
+
+  @override
+  String get macPaste => '粘贴';
+
+  @override
+  String get macMenuHelp => '帮助';
+
+  @override
+  String get macShortcutsTitle => '键盘快捷键';
+
+  @override
+  String get macHelpSelecting => '选择';
+
+  @override
+  String get macHelpFiles => '文件和文件夹';
+
+  @override
+  String get macHelpWindow => '窗口';
+
+  @override
+  String get macHelpSelectOne => '选择一项';
+
+  @override
+  String get macHelpSelectRange => '选择连续多项';
+
+  @override
+  String get macHelpSelectMore => '添加或移除一项';
+
+  @override
+  String get macHelpSelectBox => '框选';
+
+  @override
+  String get macHelpMoveSelection => '移动所选项';
+
+  @override
+  String get macHelpExtendSelection => '扩展选择范围';
+
+  @override
+  String get macHelpMoreActions => '更多操作';
+
+  @override
+  String get macHelpClick => '点按';
+
+  @override
+  String get macHelpDoubleClick => '连按两下';
+
+  @override
+  String get macHelpShiftClick => '按住 Shift 点按';
+
+  @override
+  String get macHelpCommandClick => '按住 Command 点按';
+
+  @override
+  String get macHelpRightClick => '右键点按';
+
+  @override
+  String get macHelpDrag => '从空白处拖动';
+
+  @override
+  String get macFilterFolders => '筛选文件夹';
+
+  @override
+  String macAddingFiles(int count, int percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个文件',
+    );
+    return '正在添加 $_temp0 · $percent%';
+  }
+
+  @override
+  String get detailsBackup => '备份';
+
+  @override
+  String get backupOnTelegram => '已在 Telegram';
+
+  @override
+  String get backupWaiting => '等待上传';
+
+  @override
+  String backupLocalOnly(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac',
+        'pc': '电脑',
+        'other': '手机',
+      },
+    );
+    return '仅在这台$_temp0上';
+  }
+
+  @override
+  String get macCompressing => '正在压缩…';
+
+  @override
+  String get macDeletingRemote => '正在从 Telegram 删除…';
+
+  @override
+  String get macDeleteWaiting => '等待从 Telegram 删除';
+
+  @override
+  String get macDeleteKept => '已删除的文件仍保留在 Telegram 上，因为另一台设备更改了此保险库';
+
+  @override
+  String get trashDeleteRemoteNote => 'Telegram 上的加密副本也会被删除，恢复短语无法将其找回。';
+
+  @override
   String get macSyncOff => '同步已关闭';
 
   @override
@@ -6894,6 +7040,152 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get macAdd => '加入';
+
+  @override
+  String get macMenuFile => '檔案';
+
+  @override
+  String get macMenuEdit => '編輯';
+
+  @override
+  String get macMenuView => '顯示方式';
+
+  @override
+  String get macMenuGo => '前往';
+
+  @override
+  String get macMenuWindow => '視窗';
+
+  @override
+  String get macMoveTo => '移動到…';
+
+  @override
+  String get macCopyTo => '複製到…';
+
+  @override
+  String get macMoveToTrash => '移到垃圾桶';
+
+  @override
+  String get macDeselectAll => '取消全選';
+
+  @override
+  String get macToggleSidebar => '顯示或隱藏側邊欄';
+
+  @override
+  String get macEnclosingFolder => '上層資料夾';
+
+  @override
+  String get macRedo => '重做';
+
+  @override
+  String get macCut => '剪下';
+
+  @override
+  String get macPaste => '貼上';
+
+  @override
+  String get macMenuHelp => '輔助說明';
+
+  @override
+  String get macShortcutsTitle => '鍵盤快速鍵';
+
+  @override
+  String get macHelpSelecting => '選取';
+
+  @override
+  String get macHelpFiles => '檔案和資料夾';
+
+  @override
+  String get macHelpWindow => '視窗';
+
+  @override
+  String get macHelpSelectOne => '選取一個項目';
+
+  @override
+  String get macHelpSelectRange => '選取連續項目';
+
+  @override
+  String get macHelpSelectMore => '加入或移除一個項目';
+
+  @override
+  String get macHelpSelectBox => '框選';
+
+  @override
+  String get macHelpMoveSelection => '移動選取項目';
+
+  @override
+  String get macHelpExtendSelection => '延伸選取範圍';
+
+  @override
+  String get macHelpMoreActions => '更多動作';
+
+  @override
+  String get macHelpClick => '按一下';
+
+  @override
+  String get macHelpDoubleClick => '按兩下';
+
+  @override
+  String get macHelpShiftClick => '按住 Shift 並按一下';
+
+  @override
+  String get macHelpCommandClick => '按住 Command 並按一下';
+
+  @override
+  String get macHelpRightClick => '按右鍵';
+
+  @override
+  String get macHelpDrag => '從空白處拖移';
+
+  @override
+  String get macFilterFolders => '篩選資料夾';
+
+  @override
+  String macAddingFiles(int count, int percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個檔案',
+    );
+    return '正在加入 $_temp0 · $percent%';
+  }
+
+  @override
+  String get detailsBackup => '備份';
+
+  @override
+  String get backupOnTelegram => '已在 Telegram';
+
+  @override
+  String get backupWaiting => '等待上傳';
+
+  @override
+  String backupLocalOnly(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac',
+        'pc': '電腦',
+        'other': '手機',
+      },
+    );
+    return '僅在這台$_temp0上';
+  }
+
+  @override
+  String get macCompressing => '正在壓縮…';
+
+  @override
+  String get macDeletingRemote => '正在從 Telegram 刪除…';
+
+  @override
+  String get macDeleteWaiting => '等待從 Telegram 刪除';
+
+  @override
+  String get macDeleteKept => '已刪除的檔案仍保留在 Telegram 上，因為另一部裝置變更了此保險庫';
+
+  @override
+  String get trashDeleteRemoteNote => 'Telegram 上的加密副本也會被刪除，復原短語無法將其找回。';
 
   @override
   String get macSyncOff => '同步已關閉';

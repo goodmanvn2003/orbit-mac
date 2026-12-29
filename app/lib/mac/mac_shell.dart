@@ -5,15 +5,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app_shell.dart';
+import '../core_models/models.dart';
 import '../db/database.dart';
 import '../health/health_screen.dart';
 import '../l10n/l10n.dart';
+import '../library/archive_screen.dart';
 import '../library/category_screen.dart';
 import '../library/favorites_screen.dart';
+import '../library/favorites_store.dart';
 import '../library/hidden_items_screen.dart';
 import '../library/library_screen.dart';
+import '../library/library_file_actions.dart';
 import '../library/library_view_controls.dart';
 import '../library/library_view_store.dart';
+import '../library/node_history_screen.dart';
 import '../library/recent_screen.dart';
 import '../library/search_screen.dart';
 import '../library/storage_screen.dart';
@@ -24,11 +29,17 @@ import '../main.dart';
 import '../settings/settings_screen.dart';
 import '../ui/clean_surfaces.dart';
 import '../ui/format.dart';
+import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
 import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import '../updates/update_controller.dart';
+import 'mac_commands.dart';
+import 'mac_folder_picker.dart';
+import 'mac_menu.dart';
 import 'mac_nav.dart';
+import 'mac_selection.dart';
+import 'mac_shortcuts.dart';
 import 'mac_sidebar.dart';
 import 'mac_window.dart';
 
@@ -55,10 +66,28 @@ class _MacShellState extends ConsumerState<MacShell> {
   var _prefs = const MacSidebarPrefs();
   var _overlaySidebar = false;
   var _applying = false;
+  late final MacCommandCenter _commands;
+  late final StateController<MacMenuState> _menu;
+  MacFileSelection? _files;
+  StreamSubscription<Set<String>>? _favoritesSub;
+  Set<String> _favoriteIds = const {};
+  var _running = false;
+  var _menuSyncScheduled = false;
 
   @override
   void initState() {
     super.initState();
+    _menu = ref.read(macMenuStateProvider.notifier);
+    _commands = ref.read(macCommandsProvider)
+      ..run = _run
+      ..isEnabled = _isEnabled
+      ..showContextMenu = _showContextMenu
+      ..files.addListener(_onFiles);
+    _onFiles();
+    _favoritesSub = ref.read(databaseProvider).watchFavoriteIds().listen((ids) {
+      _favoriteIds = ids;
+      _syncMenu();
+    });
     _search
       ..text = ref.read(macNavProvider).current.query
       ..addListener(_onSearchText);
@@ -97,6 +126,18 @@ class _MacShellState extends ConsumerState<MacShell> {
 
   @override
   void dispose() {
+    _commands
+      ..run = null
+      ..isEnabled = null
+      ..showContextMenu = null
+      ..files.removeListener(_onFiles);
+    _files?.removeListener(_syncMenu);
+    unawaited(_favoritesSub?.cancel());
+    scheduleMicrotask(() {
+      if (_menu.mounted && _commands.run == null) {
+        _menu.state = const MacMenuState();
+      }
+    });
     _search.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -116,6 +157,7 @@ class _MacShellState extends ConsumerState<MacShell> {
       ref.read(macNavProvider.notifier).go(location);
 
   void _onNav(MacHistory? previous, MacHistory next) {
+    _syncMenu();
     final location = next.current;
     // Pages opened on top of a place, such as version history, close with it.
     _navigatorKey.currentState
@@ -219,6 +261,382 @@ class _MacShellState extends ConsumerState<MacShell> {
     );
   }
 
+  void _onFiles() {
+    _files?.removeListener(_syncMenu);
+    _files = _commands.files.value?..addListener(_syncMenu);
+    _syncMenu();
+  }
+
+  /// Nothing is on top of the window, such as a dialog or the viewer.
+  bool get _isFront => mounted && (ModalRoute.of(context)?.isCurrent ?? true);
+
+  void _syncMenu() {
+    if (_menuSyncScheduled) return;
+    _menuSyncScheduled = true;
+    scheduleMicrotask(() {
+      _menuSyncScheduled = false;
+      if (!mounted) return;
+      final state = _menuState();
+      if (_menu.state != state) _menu.state = state;
+    });
+  }
+
+  MacMenuState _menuState() {
+    final selected = _files?.selected ?? const <String>{};
+    return MacMenuState(
+      enabled: {
+        for (final command in MacCommand.values)
+          if (_isEnabled(command)) command,
+      },
+      allFavorite: selected.isNotEmpty && selected.every(_favoriteIds.contains),
+      kind: _files?.kind ?? MacFileKind.files,
+    );
+  }
+
+  bool _isEnabled(MacCommand command) {
+    if (!_isFront) return false;
+    final nav = ref.read(macNavProvider);
+    final place = nav.current.place;
+    final files = _files;
+    final kind = files?.kind;
+    final any = files != null && !files.isEmpty && !_running;
+    final normal = any && kind == MacFileKind.files;
+    final singleFile = normal && files.single?.folder == false;
+    return switch (command) {
+      MacCommand.importFiles ||
+      MacCommand.newFolder ||
+      MacCommand.search ||
+      MacCommand.toggleSidebar ||
+      MacCommand.home ||
+      MacCommand.recent ||
+      MacCommand.favorites ||
+      MacCommand.openTrash ||
+      MacCommand.settings ||
+      MacCommand.shortcuts =>
+        true,
+      MacCommand.back => nav.canGoBack,
+      MacCommand.forward => nav.canGoForward,
+      MacCommand.enclosingFolder => place == MacPlace.folder,
+      MacCommand.grid || MacCommand.list => place == MacPlace.folder ||
+          place == MacPlace.folders ||
+          place == MacPlace.recent ||
+          place == MacPlace.category,
+      MacCommand.selectAll => files != null && files.hasFiles,
+      MacCommand.deselectAll => files != null && !files.isEmpty,
+      MacCommand.open => any && files.count == 1 && kind != MacFileKind.trash,
+      MacCommand.openWith || MacCommand.export => singleFile,
+      MacCommand.browseArchive => singleFile && files.single!.zip,
+      MacCommand.share => normal && files.hasSelectedFile,
+      MacCommand.details || MacCommand.history => normal && files.count == 1,
+      MacCommand.rename ||
+      MacCommand.move ||
+      MacCommand.copyTo ||
+      MacCommand.compress ||
+      MacCommand.favorite ||
+      MacCommand.archive ||
+      MacCommand.trash =>
+        normal,
+      MacCommand.unarchive => any && kind == MacFileKind.archive,
+      MacCommand.restore ||
+      MacCommand.purge =>
+        any && kind == MacFileKind.trash,
+    };
+  }
+
+  Future<void> _showContextMenu(
+    Offset position, {
+    required bool onFile,
+  }) async {
+    if (!_isFront) return;
+    final state = _menuState();
+    final command = await showMacContextMenu(
+      context,
+      position,
+      groups: onFile
+          ? macFileCommands(state.kind)
+          : [
+              if (state.kind == MacFileKind.files)
+                const [MacCommand.newFolder, MacCommand.importFiles],
+              const [MacCommand.selectAll],
+            ],
+      state: state,
+    );
+    if (command != null && mounted) _run(command);
+  }
+
+  void _run(MacCommand command) {
+    if (!_isEnabled(command)) return;
+    final library = ref.read(macLibraryCommandsProvider);
+    switch (command) {
+      case MacCommand.importFiles:
+        library.importFiles?.call();
+      case MacCommand.newFolder:
+        library.newFolder?.call();
+      case MacCommand.search:
+        _go(MacLocation.search(_search.text));
+        _searchFocus.requestFocus();
+      case MacCommand.grid || MacCommand.list:
+        _showGrid(command == MacCommand.grid);
+      case MacCommand.toggleSidebar:
+        _toggleSidebar();
+      case MacCommand.back:
+        _back();
+      case MacCommand.forward:
+        _forward();
+      case MacCommand.enclosingFolder:
+        final path = ref.read(macNavProvider).current.path;
+        _go(
+          path.length > 1
+              ? MacLocation.folder(path.sublist(0, path.length - 1))
+              : const MacLocation(MacPlace.folders),
+        );
+      case MacCommand.home:
+        _go(const MacLocation(MacPlace.home));
+      case MacCommand.recent:
+        _go(const MacLocation(MacPlace.recent));
+      case MacCommand.favorites:
+        _go(const MacLocation(MacPlace.favorites));
+      case MacCommand.openTrash:
+        _go(const MacLocation(MacPlace.trash));
+      case MacCommand.settings:
+        _go(const MacLocation(MacPlace.settings));
+      case MacCommand.shortcuts:
+        unawaited(showMacShortcuts(context));
+      case MacCommand.selectAll:
+        unawaited(_files!.selectAll());
+      case MacCommand.deselectAll:
+        _files!.clear();
+      case MacCommand.open:
+        _files!.onOpen(_files!.selected.single);
+      case MacCommand.restore:
+        _files!.onRestore?.call(_files!.selected);
+      case MacCommand.purge:
+        _files!.onPurge?.call(_files!.selected);
+      case MacCommand.openWith ||
+            MacCommand.browseArchive ||
+            MacCommand.share ||
+            MacCommand.export ||
+            MacCommand.rename ||
+            MacCommand.move ||
+            MacCommand.copyTo ||
+            MacCommand.compress ||
+            MacCommand.favorite ||
+            MacCommand.archive ||
+            MacCommand.unarchive ||
+            MacCommand.details ||
+            MacCommand.history ||
+            MacCommand.trash:
+        unawaited(_runOnFiles(command, _files!));
+    }
+  }
+
+  Future<void> _runOnFiles(MacCommand command, MacFileSelection files) async {
+    _running = true;
+    _syncMenu();
+    try {
+      final db = ref.read(databaseProvider);
+      final ids = files.selected;
+      final byId = {
+        for (final row in await db.nodeRowsByIds(ids))
+          if (row.deletedPhysical == null) row.id: row,
+      };
+      final rows = [
+        for (final id in ids)
+          if (byId[id] case final row?) row,
+      ];
+      if (!mounted) return;
+      if (rows.isEmpty) return files.clear();
+      // Search can select a folder and something inside it. The folder already
+      // brings its contents along.
+      final parents = await db.ancestorNodesFor(
+        rows.map((row) => row.parentId),
+      );
+      bool insideSelection(NodeRow row) {
+        final seen = <String>{};
+        for (var id = row.parentId; id != null && seen.add(id);) {
+          if (byId.containsKey(id)) return true;
+          id = parents[id]?.parentId;
+        }
+        return false;
+      }
+
+      final top = [
+        for (final row in rows)
+          if (!insideSelection(row)) row,
+      ];
+      if (!mounted) return;
+      await _runOnRows(command, files, rows, top);
+    } finally {
+      _running = false;
+      _syncMenu();
+    }
+  }
+
+  /// [top] leaves out rows inside another selected folder.
+  Future<void> _runOnRows(
+    MacCommand command,
+    MacFileSelection files,
+    List<NodeRow> rows,
+    List<NodeRow> top,
+  ) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    // Pages open beside the sidebar, under the toolbar.
+    final navigator = _navigatorKey.currentState!;
+    var gone = false;
+    var changed = false;
+    switch (command) {
+      case MacCommand.openWith:
+        await openWithNode(context, ref, messenger, rows.single);
+      case MacCommand.browseArchive:
+        await navigator.push(
+          OrbitPageRoute<void>(
+            builder: (_) => ArchiveScreen(
+              nodeId: rows.single.id,
+              name: rows.single.name,
+              parentId: rows.single.parentId,
+            ),
+          ),
+        );
+      case MacCommand.share:
+        await shareNodes(context, ref, messenger, rows);
+      case MacCommand.export:
+        await saveCopyNode(context, ref, messenger, rows.single);
+      case MacCommand.rename:
+        if (rows.length == 1) {
+          await renameNodeWithDialog(
+            context,
+            ref,
+            messenger,
+            rows.single,
+            onRenamed: () => changed = true,
+          );
+        } else {
+          changed = await batchRenameNodes(context, ref, messenger, rows);
+        }
+      case MacCommand.move || MacCommand.copyTo:
+        final outcome = await showMacFolderPicker(
+          context,
+          rows: top,
+          moving: command == MacCommand.move,
+        );
+        if (outcome != null && messenger.mounted) {
+          OrbitToast.showOn(messenger, outcome.message);
+          changed = outcome.success;
+        }
+      case MacCommand.compress:
+        final parents = {for (final row in top) row.parentId};
+        changed = await compressNodes(
+          ref,
+          messenger,
+          top,
+          l10n,
+          parentId: parents.length == 1 ? parents.single : null,
+        );
+      case MacCommand.favorite:
+        final favorites =
+            await FavoritesStore(ref.read(databaseProvider)).favoriteIds();
+        if (!mounted) return;
+        changed = await setFavoriteNodes(
+          ref,
+          messenger,
+          [for (final row in rows) row.id],
+          !rows.every((row) => favorites.contains(row.id)),
+          l10n,
+        );
+      case MacCommand.archive:
+        gone = await hideNodes(
+          ref,
+          messenger,
+          rows,
+          l10n,
+          onUndone: files.onChanged,
+        );
+      case MacCommand.unarchive:
+        final store = HiddenStore(ref.read(databaseProvider));
+        try {
+          for (final row in rows) {
+            await store.show(row.id);
+          }
+          gone = true;
+          if (rows.length == 1 && messenger.mounted) {
+            OrbitToast.showOn(
+              messenger,
+              l10n.hiddenItemShown(rows.single.name),
+            );
+          }
+        } on Object {
+          if (messenger.mounted) {
+            OrbitToast.showOn(messenger, l10n.hiddenUnhideFailed);
+          }
+        }
+      case MacCommand.details:
+        await _showDetails(rows.single);
+      case MacCommand.history:
+        await navigator.push(
+          OrbitPageRoute<void>(
+            builder: (_) => NodeHistoryScreen(
+              nodeId: rows.single.id,
+              name: rows.single.name,
+            ),
+          ),
+        );
+      case MacCommand.trash:
+        gone = await deleteNodes(
+          context,
+          ref,
+          messenger,
+          top,
+          onRestored: files.onChanged,
+        );
+      default:
+        break;
+    }
+    if (!mounted) return;
+    // The screen that owned the selection may have closed meanwhile.
+    if (_files != files && !navigator.mounted) return;
+    if (gone) files.clear();
+    if (gone || changed) files.onChanged?.call();
+  }
+
+  Future<void> _showDetails(NodeRow row) async {
+    final db = ref.read(databaseProvider);
+    final folder = row.kind == NodeKind.folder.index;
+    final size =
+        folder ? null : (await db.watchLatestSizesOf([row.id]).first)[row.id];
+    final itemCount = folder ? (await db.childrenOf(row.id)).length : null;
+    if (!mounted) return;
+    final location = await locationForParent(ref, row.parentId, context.l10n);
+    if (!mounted) return;
+    showDetailsSheet(
+      context,
+      row: row,
+      size: size,
+      itemCount: itemCount,
+      location: location,
+      loadThumbnail: ref.read(vaultServiceProvider).thumbnailEntryFor,
+    );
+  }
+
+  void _showGrid(bool grid) {
+    final place = ref.read(macNavProvider).current.place;
+    if (place == MacPlace.recent || place == MacPlace.category) {
+      ref.read(macTimelineGridProvider.notifier).state = grid;
+    } else {
+      final settings = ref.read(libraryViewProvider).copyWith(grid: grid);
+      ref.read(libraryViewProvider.notifier).state = settings;
+      unawaited(LibraryViewStore(ref.read(databaseProvider)).save(settings));
+    }
+  }
+
+  void _toggleSidebar() {
+    if (MediaQuery.sizeOf(context).width >= macSidebarBreakpoint) {
+      _setPrefs(MacSidebarPrefs(width: _prefs.width, hidden: !_prefs.hidden));
+    } else {
+      setState(() => _overlaySidebar = !_overlaySidebar);
+    }
+  }
+
   Widget? _page(MacLocation location) => switch (location.place) {
         MacPlace.home ||
         MacPlace.folders ||
@@ -241,6 +659,9 @@ class _MacShellState extends ConsumerState<MacShell> {
   Widget build(BuildContext context) {
     Theme.of(context);
     final entry = ref.watch(macNavProvider.select((nav) => nav.entry));
+    // Also rebuilds when a dialog or the viewer covers the window.
+    ModalRoute.isCurrentOf(context);
+    _syncMenu();
     final updateBanner = ref.watch(
       updateControllerProvider.select((state) => state.showBanner),
     );
@@ -257,15 +678,7 @@ class _MacShellState extends ConsumerState<MacShell> {
           searchFocus: _searchFocus,
           sidebarVisible: inline || overlay,
           besideWindowButtons: !inline,
-          onToggleSidebar: () {
-            if (wide) {
-              _setPrefs(
-                MacSidebarPrefs(width: _prefs.width, hidden: !_prefs.hidden),
-              );
-            } else {
-              setState(() => _overlaySidebar = !_overlaySidebar);
-            }
-          },
+          onToggleSidebar: _toggleSidebar,
           onBack: _back,
           onForward: _forward,
           onClearSearch: _clearSearch,
@@ -579,16 +992,23 @@ class _MacToolbar extends ConsumerWidget {
                     const SizedBox(width: OrbitSpacing.two),
                     Expanded(
                       child: IgnorePointer(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            _title(l10n, location),
-                            key: const ValueKey('mac-title'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: cleanTitleStyle(context)
-                                ?.copyWith(fontSize: 15),
-                          ),
+                        child: Row(
+                          children: [
+                            Flexible(
+                              child: Semantics(
+                                header: true,
+                                child: Text(
+                                  _title(l10n, location),
+                                  key: const ValueKey('mac-title'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: cleanTitleStyle(context)
+                                      ?.copyWith(fontSize: 15),
+                                ),
+                              ),
+                            ),
+                            const _SelectionCount(),
+                          ],
                         ),
                       ),
                     ),
@@ -657,6 +1077,40 @@ class _MacToolbar extends ConsumerWidget {
         MacPlace.search => l10n.librarySearchTooltip,
         MacPlace.settings => l10n.tabSettings,
       };
+}
+
+/// How many items are selected, once there are several.
+class _SelectionCount extends ConsumerWidget {
+  const _SelectionCount();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ValueListenableBuilder<MacFileSelection?>(
+      valueListenable: ref.read(macCommandsProvider).files,
+      builder: (context, files, _) => files == null
+          ? const SizedBox.shrink()
+          : ListenableBuilder(
+              listenable: files,
+              builder: (context, _) => files.count < 2
+                  ? const SizedBox.shrink()
+                  : Flexible(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 10),
+                        child: Text(
+                          context.l10n.selectionCount(files.count),
+                          key: const ValueKey('mac-selection-count'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: OrbitColors.textSecondary),
+                        ),
+                      ),
+                    ),
+            ),
+    );
+  }
 }
 
 class _ToolbarButton extends StatelessWidget {

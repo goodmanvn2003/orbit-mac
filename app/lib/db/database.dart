@@ -700,6 +700,15 @@ class OrbitDatabase extends _$OrbitDatabase {
     ).map((row) => nodes.map(row.data)).get();
   }
 
+  /// Every live folder, including ones inside a trashed folder.
+  Stream<List<NodeRow>> watchFolders() => (select(nodes)
+        ..where(
+          (row) =>
+              row.kind.equals(NodeKind.folder.index) &
+              row.deletedPhysical.isNull(),
+        ))
+      .watch();
+
   Stream<List<NodeRow>> watchChildrenOf(String? parentId) {
     final filter = parentId == null ? 'parent_id IS NULL' : 'parent_id = ?';
     return customSelect(
@@ -2511,20 +2520,21 @@ class OrbitDatabase extends _$OrbitDatabase {
   }
 
   /// Returns node rows for [ids] using chunked IN queries of size 500.
-  Future<List<OrbitNode>> nodesByIds(Iterable<String> ids) async {
+  Future<List<OrbitNode>> nodesByIds(Iterable<String> ids) async =>
+      [for (final row in await nodeRowsByIds(ids)) _toNode(row)];
+
+  /// Like [nodesByIds], for screens that work with rows.
+  Future<List<NodeRow>> nodeRowsByIds(Iterable<String> ids) async {
     final unique = ids.toSet().toList(growable: false);
-    if (unique.isEmpty) return const <OrbitNode>[];
-    final result = <OrbitNode>[];
+    final result = <NodeRow>[];
     for (var start = 0; start < unique.length; start += _inClauseBatchSize) {
       final end = start + _inClauseBatchSize < unique.length
           ? start + _inClauseBatchSize
           : unique.length;
       final chunk = unique.sublist(start, end);
-      final rows =
-          await (select(nodes)..where((table) => table.id.isIn(chunk))).get();
-      for (final row in rows) {
-        result.add(_toNode(row));
-      }
+      result.addAll(
+        await (select(nodes)..where((table) => table.id.isIn(chunk))).get(),
+      );
     }
     return result;
   }
@@ -2670,6 +2680,16 @@ class OrbitDatabase extends _$OrbitDatabase {
   /// Returns the subset of [remoteFileIds] still referenced by a part row whose
   /// `version_id` is not in [excludedVersionIds]. Uses the
   /// `parts_remote_file_id` index.
+  /// The [messageIds] in [chatId] that still hold a part of some version.
+  Future<Set<int>> usedMessageIds(String chatId, List<int> messageIds) async {
+    final rows = await (select(parts)
+          ..where(
+            (row) => row.chatId.equals(chatId) & row.messageId.isIn(messageIds),
+          ))
+        .get();
+    return {for (final row in rows) row.messageId};
+  }
+
   Future<Set<String>> externallyReferencedRemoteFileIds(
     Set<String> remoteFileIds,
     Set<String> excludedVersionIds,

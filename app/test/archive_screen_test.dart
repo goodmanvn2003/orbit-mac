@@ -72,6 +72,7 @@ class _FakeArchiveService implements ArchiveService {
     required String? parentId,
     required List<ArchiveInput> inputs,
     String zipName = 'archive.zip',
+    void Function(double progress)? onProgress,
   }) =>
       throw UnimplementedError();
 
@@ -80,6 +81,7 @@ class _FakeArchiveService implements ArchiveService {
     List<String> nodeIds, {
     required String? parentId,
     String zipName = 'archive.zip',
+    void Function(double progress)? onProgress,
   }) =>
       throw UnimplementedError();
 }

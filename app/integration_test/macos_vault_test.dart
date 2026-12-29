@@ -9,6 +9,7 @@ import 'package:orbit/core_crypto/crypto_worker.dart';
 import 'package:orbit/core_models/background_work.dart';
 import 'package:orbit/core_models/models.dart';
 import 'package:orbit/db/database.dart';
+import 'package:orbit/library/archive_service.dart';
 import 'package:orbit/telegram_gateway/local_gateway.dart';
 import 'package:orbit/transfers/transfer_queue.dart';
 import 'package:orbit/vault/local_metadata_gateway.dart';
@@ -25,6 +26,7 @@ void main() {
   final key = Uint8List.fromList(List<int>.generate(32, (i) => i + 1));
   late Directory root;
   late File dbFile;
+  late OrbitDatabase openDb;
 
   setUp(() async {
     root = await Directory.systemTemp.createTemp('orbit-macos-vault-');
@@ -38,6 +40,7 @@ void main() {
     final data = await Directory(p.join(root.path, 'data')).create();
     final app = await Directory(p.join(root.path, 'app')).create();
     final db = OrbitDatabase.at(dbFile, databaseKeyHex: databaseKeyFor(key));
+    openDb = db;
     final session = VaultSession.fromMasterKey(key);
     final gateway = await LocalGateway.open(data);
     var tick = 0;
@@ -105,6 +108,31 @@ void main() {
         final exported = File(p.join(root.path, 'exported.bin'));
         await service.exportNodeToFile(nodeId, exported);
         expect(await exported.readAsBytes(), bytes);
+      });
+    });
+  });
+
+  testWidgets('compresses in the background and queues the ZIP',
+      (tester) async {
+    await tester.runAsync(() async {
+      await withVault((service, queue) async {
+        final folder = await service.createFolder(null, 'docs');
+        await service.importFile(folder, 'a.txt', List.filled(300000, 65));
+        final zips = ArchiveService(
+          db: openDb,
+          vault: service,
+          saveZip: (parentId, name, bytes) =>
+              queue.enqueueBytes(parentId: parentId, name: name, bytes: bytes),
+        );
+        final id = await zips.createZipFromNodes([folder], parentId: null);
+        await queue
+            .watchJobs()
+            .firstWhere(
+              (jobs) => jobs.single.state == JobState.complete.index,
+            )
+            .timeout(const Duration(seconds: 30));
+        final names = [for (final e in await zips.listEntries(id)) e.path];
+        expect(names, contains('docs/a.txt'));
       });
     });
   });

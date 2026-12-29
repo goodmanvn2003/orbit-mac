@@ -858,6 +858,9 @@ const String _versionKey = 'v:';
 const String _bundleKey = 'b:';
 const String _entryKey = 'e:';
 
+/// The [snapshotItems] key of a file version.
+String syncItemKeyForVersion(String versionId) => '$_versionKey$versionId';
+
 String _entryKeyOf(BundleEntryRow entry) =>
     '$_entryKey${entry.versionId}:${entry.bundleId}';
 

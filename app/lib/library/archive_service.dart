@@ -1,7 +1,9 @@
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
+import '../core_models/background_work.dart';
 import '../core_models/models.dart';
 import '../db/database.dart';
 import '../vault/vault_service.dart';
@@ -52,6 +54,13 @@ class ArchiveInput {
   final String name;
 }
 
+/// Stores a finished ZIP in the vault and returns its node id.
+typedef ZipSaver = Future<String> Function(
+  String? parentId,
+  String name,
+  List<int> bytes,
+);
+
 /// ZIP browsing, extraction, and creation inside the encrypted vault.
 /// Extracted bytes never touch the filesystem directly; they are imported
 /// through [VaultService].
@@ -59,15 +68,18 @@ class ArchiveService {
   ArchiveService({
     required OrbitDatabase db,
     required VaultService vault,
+    ZipSaver? saveZip,
     this.maxArchiveBytes = maxArchiveInputBytes,
     this.maxEntries = maxArchiveEntryCount,
     this.maxTotalUncompressedBytes = maxArchiveTotalUncompressedBytes,
     this.maxEntryBytes = maxArchiveSingleEntryBytes,
   })  : _db = db,
-        _vault = vault;
+        _vault = vault,
+        _saveZip = saveZip ?? vault.importFile;
 
   final OrbitDatabase _db;
   final VaultService _vault;
+  final ZipSaver _saveZip;
   final int maxArchiveBytes;
   final int maxEntries;
   final int maxTotalUncompressedBytes;
@@ -231,6 +243,7 @@ class ArchiveService {
     required String? parentId,
     required List<ArchiveInput> inputs,
     String zipName = 'archive.zip',
+    void Function(double progress)? onProgress,
   }) async {
     if (parentId != null) await _requireFolder(parentId);
     if (inputs.isEmpty) {
@@ -240,7 +253,14 @@ class ArchiveService {
       db: _db,
       vault: _vault,
       maxBytes: maxArchiveBytes,
+      onProgress: onProgress,
     );
+    if (onProgress != null) {
+      onProgress(0);
+      for (final input in inputs) {
+        await builder.addToTotal(input.nodeId, <String>{});
+      }
+    }
     final stack = <String>{};
     for (final input in inputs) {
       final normalized = _normalizePath(input.name);
@@ -257,17 +277,18 @@ class ArchiveService {
         stack,
       );
     }
-    final zipBytes = ZipEncoder().encodeBytes(builder.archive);
+    final zipBytes = await _encodeZip(builder.archive);
     final targetName = _zipFileName(zipName);
     final names = _NameAllocator(_vault);
     final uniqueName = await names.allocate(parentId, targetName);
-    return _vault.importFile(parentId, uniqueName, zipBytes);
+    return _saveZip(parentId, uniqueName, zipBytes);
   }
 
   Future<String> createZipFromNodes(
     List<String> nodeIds, {
     required String? parentId,
     String zipName = 'archive.zip',
+    void Function(double progress)? onProgress,
   }) async {
     final inputs = <ArchiveInput>[];
     for (final id in nodeIds) {
@@ -277,7 +298,12 @@ class ArchiveService {
       }
       inputs.add(ArchiveInput(nodeId: id, name: row.name));
     }
-    return createZip(parentId: parentId, inputs: inputs, zipName: zipName);
+    return createZip(
+      parentId: parentId,
+      inputs: inputs,
+      zipName: zipName,
+      onProgress: onProgress,
+    );
   }
 
   Future<void> _requireFolder(String parentId) async {
@@ -410,20 +436,38 @@ class _NameAllocator {
   }
 }
 
+/// Compressing a large ZIP would stall the window.
+Future<Uint8List> _encodeZip(Archive archive) async => runsWorkInBackground
+    ? Isolate.run(() => ZipEncoder().encodeBytes(archive))
+    : ZipEncoder().encodeBytes(archive);
+
 class _ZipBuilder {
   _ZipBuilder({
     required OrbitDatabase db,
     required VaultService vault,
     required this.maxBytes,
+    this.onProgress,
   })  : _db = db,
         _vault = vault;
 
   final OrbitDatabase _db;
   final VaultService _vault;
   final int maxBytes;
+  final void Function(double progress)? onProgress;
   final Archive archive = Archive();
   final Map<String, Set<String>> _used = {};
   var _totalBytes = 0;
+  var _expectedBytes = 0;
+
+  /// Counts [nodeId] and everything inside it, for [onProgress].
+  Future<void> addToTotal(String nodeId, Set<String> seen) async {
+    if (!seen.add(nodeId)) return;
+    _expectedBytes +=
+        (await _db.currentVersionWithParts(nodeId))?.version.size ?? 0;
+    for (final child in await _db.childrenOf(nodeId)) {
+      await addToTotal(child.id, seen);
+    }
+  }
 
   Future<void> addNode(
     String nodeId,
@@ -472,6 +516,9 @@ class _ZipBuilder {
       );
     }
     _totalBytes += bytes.length;
+    if (_expectedBytes > 0) {
+      onProgress?.call((_totalBytes / _expectedBytes).clamp(0, 1).toDouble());
+    }
     return bytes;
   }
 }

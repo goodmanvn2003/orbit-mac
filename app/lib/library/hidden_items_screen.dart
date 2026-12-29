@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core_models/models.dart';
 import '../db/database.dart';
 import '../l10n/l10n.dart';
+import '../mac/mac_selection.dart';
 import '../main.dart';
 import '../ui/clean_surfaces.dart';
 import '../ui/components.dart';
@@ -34,6 +35,17 @@ class _HiddenItemsScreenState extends ConsumerState<HiddenItemsScreen> {
 
   bool get _loaded => _nodesLoaded;
 
+  // Only on the Mac, instead of opening with one click.
+  late final MacFileSelection? _files = orbitIsDesktop
+      ? MacFileSelection(kind: MacFileKind.archive, onOpen: _openById)
+      : null;
+
+  void _openById(String id) {
+    for (final row in _nodes) {
+      if (row.id == id) return _openRow(row);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -50,6 +62,7 @@ class _HiddenItemsScreenState extends ConsumerState<HiddenItemsScreen> {
   @override
   void dispose() {
     _nodesSub?.cancel();
+    _files?.dispose();
     super.dispose();
   }
 
@@ -88,6 +101,7 @@ class _HiddenItemsScreenState extends ConsumerState<HiddenItemsScreen> {
     final l10n = context.l10n;
     final loadThumbnail = ref.read(vaultServiceProvider).thumbnailEntryFor;
     final items = _nodes;
+    if (_loaded) _files?.update(items.map(macFileOf));
     return CleanPageScaffold(
       key: const ValueKey('hidden-items-screen'),
       title: l10n.hiddenItemsTitle,
@@ -105,25 +119,34 @@ class _HiddenItemsScreenState extends ConsumerState<HiddenItemsScreen> {
               : LayoutBuilder(
                   builder: (context, constraints) {
                     final inset = fileListInset(constraints.maxWidth);
-                    return CustomScrollView(
-                      key: const ValueKey('hidden-content'),
-                      slivers: [
-                        CleanSliverList(
-                          padding: EdgeInsets.fromLTRB(
-                            OrbitSpacing.page + inset,
-                            4,
-                            OrbitSpacing.page + inset,
-                            36,
+                    return MacFileArea(
+                      files: _files,
+                      child: CustomScrollView(
+                        key: const ValueKey('hidden-content'),
+                        slivers: [
+                          CleanSliverList(
+                            padding: EdgeInsets.fromLTRB(
+                              OrbitSpacing.page + inset,
+                              4,
+                              OrbitSpacing.page + inset,
+                              36,
+                            ),
+                            dividerIndent: 74,
+                            itemCount: items.length,
+                            itemBuilder: (context, index) => macFileTile(
+                              files: _files,
+                              id: items[index].id,
+                              selected: false,
+                              builder: (selected) => _row(
+                                context,
+                                items[index],
+                                loadThumbnail,
+                                selected,
+                              ),
+                            ),
                           ),
-                          dividerIndent: 74,
-                          itemCount: items.length,
-                          itemBuilder: (context, index) => _row(
-                            context,
-                            items[index],
-                            loadThumbnail,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     );
                   },
                 ),
@@ -134,6 +157,7 @@ class _HiddenItemsScreenState extends ConsumerState<HiddenItemsScreen> {
     BuildContext context,
     NodeRow row,
     ThumbnailLoader loadThumbnail,
+    bool selected,
   ) {
     final l10n = context.l10n;
     final folder = row.kind == NodeKind.folder.index;
@@ -141,69 +165,73 @@ class _HiddenItemsScreenState extends ConsumerState<HiddenItemsScreen> {
     return Material(
       key: ValueKey('hidden-item-${row.id}'),
       type: MaterialType.transparency,
-      child: InkWell(
-        onTap: () => _openRow(row),
-        child: ConstrainedBox(
-          constraints:
-              const BoxConstraints(minHeight: CleanMetrics.rowMinHeight + 2),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              CleanMetrics.rowHorizontalPadding - 2,
-              10,
-              OrbitSpacing.two,
-              10,
-            ),
-            child: Row(
-              children: [
-                if (folder)
-                  TypeTile(name: row.name, folder: true, size: 44)
-                else
-                  FileTile(
-                    nodeId: row.id,
-                    name: row.name,
-                    size: 44,
-                    loadThumbnail: loadThumbnail,
+      child: Ink(
+        color: selected ? OrbitColors.accentSoft : null,
+        child: InkWell(
+          onTap: () => _files == null ? _openRow(row) : _files.tap(row.id),
+          child: ConstrainedBox(
+            constraints:
+                const BoxConstraints(minHeight: CleanMetrics.rowMinHeight + 2),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                CleanMetrics.rowHorizontalPadding - 2,
+                10,
+                OrbitSpacing.two,
+                10,
+              ),
+              child: Row(
+                children: [
+                  if (folder)
+                    TypeTile(name: row.name, folder: true, size: 44)
+                  else
+                    FileTile(
+                      nodeId: row.id,
+                      name: row.name,
+                      size: 44,
+                      loadThumbnail: loadThumbnail,
+                    ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          row.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                    color: OrbitColors.textPrimary,
+                                  ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          folder ? l10n.commonFolder : l10n.hiddenItemSubtitle,
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: OrbitColors.textSecondary,
+                                  ),
+                        ),
+                      ],
+                    ),
                   ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        row.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style:
-                            Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w500,
-                                  color: OrbitColors.textPrimary,
-                                ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        folder ? l10n.commonFolder : l10n.hiddenItemSubtitle,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: OrbitColors.textSecondary,
-                            ),
-                      ),
-                    ],
+                  const SizedBox(width: OrbitSpacing.two),
+                  TextButton(
+                    key: ValueKey('unhide-${row.id}'),
+                    onPressed: unhiding ? null : () => _unhide(row),
+                    child: unhiding
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(l10n.hiddenUnhideButton),
                   ),
-                ),
-                const SizedBox(width: OrbitSpacing.two),
-                TextButton(
-                  key: ValueKey('unhide-${row.id}'),
-                  onPressed: unhiding ? null : () => _unhide(row),
-                  child: unhiding
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(l10n.hiddenUnhideButton),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

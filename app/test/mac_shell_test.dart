@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/gestures.dart';
@@ -5,12 +6,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orbit/core_models/models.dart';
+import 'package:orbit/db/database.dart';
+import 'package:orbit/library/library_file_actions.dart';
 import 'package:orbit/library/library_screen.dart';
 import 'package:orbit/library/search_screen.dart';
 import 'package:orbit/mac/mac_nav.dart';
 import 'package:orbit/mac/mac_window.dart';
 import 'package:orbit/main.dart';
+import 'package:orbit/telegram_gateway/fake_gateway.dart';
 import 'package:orbit/ui/format.dart';
+import 'package:orbit/vault/remote_deletions.dart';
 
 import 'ui_harness.dart';
 
@@ -27,6 +33,13 @@ void main() {
 
   Future<void> tap(WidgetTester tester, String value) async {
     await tester.tap(key(value));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> doubleClick(WidgetTester tester, Finder target) async {
+    await tester.tap(target);
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tap(target);
     await tester.pumpAndSettle();
   }
 
@@ -85,8 +98,7 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, 'mac-sidebar-folder-$a');
     expect(title(tester), 'Trips');
-    await tester.tap(find.text('Rome'));
-    await tester.pumpAndSettle();
+    await doubleClick(tester, find.text('Rome'));
     expect(title(tester), 'Rome');
     await tap(tester, 'mac-sidebar-trash');
     await tap(tester, 'mac-back');
@@ -103,24 +115,6 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, 'mac-back');
     expect(title(tester), 'Folders');
-    await stopUi(tester);
-  }, variant: mac);
-
-  testWidgets('changing place ends a selection', (tester) async {
-    final app = await start(tester);
-    await app.service.createFolder(null, 'Trips');
-    await tap(tester, 'mac-sidebar-folders');
-    await tester.longPress(
-      find.descendant(
-        of: find.byType(LibraryScreen),
-        matching: find.text('Trips'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(key('selection-close'), findsOneWidget);
-    await tap(tester, 'mac-sidebar-recent');
-    await tap(tester, 'mac-sidebar-folders');
-    expect(key('selection-close'), findsNothing);
     await stopUi(tester);
   }, variant: mac);
 
@@ -141,8 +135,7 @@ void main() {
       matching: find.textContaining('Trips', findRichText: true),
     );
     expect(result, findsOneWidget);
-    await tester.tap(result);
-    await tester.pumpAndSettle();
+    await doubleClick(tester, result);
     expect(title(tester), 'Trips');
     expect(tester.widget<TextField>(key('mac-search')).controller!.text, '');
 
@@ -330,4 +323,104 @@ void main() {
     expect(calls, ['titleBarDoubleClick']);
     await stopUi(tester);
   }, variant: mac);
+
+  for (final (where, gateway, idle, adding) in [
+    ('on this Mac', null, 'Sync is off', 'Adding 1 file · 0%'),
+    (
+      'on Telegram',
+      FakeGateway(),
+      'Telegram backup connected',
+      'Uploading 1 file · 0%'
+    ),
+  ]) {
+    testWidgets('sidebar status is true for a vault $where', (tester) async {
+      final jobs = StreamController<List<JobRow>>();
+      addTearDown(jobs.close);
+      final deletions = StreamController<RemoteDeletionStatus?>();
+      addTearDown(deletions.close);
+      await startUi(
+        tester,
+        width: 1280,
+        height: 800,
+        overrides: [
+          transferJobsProvider.overrideWith((ref) => jobs.stream),
+          remoteDeletionStatusProvider.overrideWith((ref) => deletions.stream),
+          if (gateway != null)
+            telegramGatewayProvider.overrideWithValue(gateway),
+        ],
+      );
+      JobRow job(JobState state) => JobRow(
+            id: 'a',
+            kind: 'upload',
+            state: state.index,
+            payload: jsonEncode({
+              'id': 'a',
+              'nodeId': 'a',
+              'uploadId': 'a',
+              'name': 'a.txt',
+              'size': 1000,
+              'blockSize': 1000,
+              'partBlockCount': 1,
+              'totalBlocks': 1,
+              'wrappedFileKey': '',
+            }),
+            attempts: 0,
+            nextRunAt: 0,
+            createdAt: 0,
+            updatedAt: 0,
+          );
+      Finder status(String text) => find.descendant(
+            of: key('mac-sidebar-sync'),
+            matching: find.text(text),
+          );
+      expect(status(idle), findsOneWidget);
+      jobs.add([job(JobState.active)]);
+      // The bar keeps moving, so this never settles.
+      await tester.pump();
+      await tester.pump();
+      expect(status(adding), findsOneWidget);
+
+      final zip = ProviderScope.containerOf(
+        tester.element(find.byType(OrbitApp)),
+        listen: false,
+      ).read(zipProgressProvider.notifier);
+      zip.state = 0.4;
+      await tester.pump();
+      expect(status('Compressing…'), findsOneWidget);
+      expect(
+        tester
+            .widget<LinearProgressIndicator>(
+              find.descendant(
+                of: key('mac-sidebar-sync'),
+                matching: find.byType(LinearProgressIndicator),
+              ),
+            )
+            .value,
+        0.4,
+      );
+      zip.state = null;
+      jobs.add([job(JobState.failed)]);
+      await tester.pumpAndSettle();
+      expect(status('Needs attention'), findsOneWidget);
+      if (gateway != null) {
+        jobs.add([]);
+        deletions.add(
+          const RemoteDeletionStatus(RemoteDeletionPhase.kept),
+        );
+        await tester.pumpAndSettle();
+        expect(find.textContaining('kept on Telegram'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        deletions.add(
+          const RemoteDeletionStatus(
+            RemoteDeletionPhase.deleting,
+            done: 1,
+            total: 4,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(status('Deleting from Telegram…'), findsOneWidget);
+      }
+      await stopUi(tester);
+    }, variant: mac);
+  }
 }

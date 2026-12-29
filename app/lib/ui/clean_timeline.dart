@@ -235,7 +235,7 @@ class CleanPhotoTile extends StatelessWidget {
   final String name;
   final ThumbnailLoader loadThumbnail;
   final VoidCallback onTap;
-  final VoidCallback onLongPress;
+  final VoidCallback? onLongPress;
   final int? bytes;
   final bool isVideo;
   final bool selecting;

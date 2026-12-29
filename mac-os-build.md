@@ -573,7 +573,8 @@ the encrypted database.
 
 1. Sidebar, toolbar, and window sizes (built; Settings stays in the sidebar until
    its window exists)
-2. Selection, right-click menus, shortcuts, and menu bar
+2. Selection, right-click menus, shortcuts, and menu bar (built; shortcuts for
+   paste, duplicate, and undo come with part 3, and Space with part 6)
 3. Move, copy, rename, delete, and undo
 4. Folder import, drag-in from Finder, and export of any selection
 5. List view and search

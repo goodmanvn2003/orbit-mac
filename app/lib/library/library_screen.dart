@@ -15,6 +15,7 @@ import '../db/database.dart';
 import '../health/health_screen.dart';
 import '../l10n/l10n.dart';
 import '../mac/mac_nav.dart';
+import '../mac/mac_selection.dart';
 import '../main.dart';
 import '../sharing/orbit_picker.dart';
 import '../transfers/transfer_queue.dart';
@@ -178,6 +179,33 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   late final ThumbnailLoader _loadThumbnail;
   late final Stream<String> _thumbnailUpdates;
 
+  // Only on the Mac, instead of the selection mode.
+  late final MacFileSelection? _files = orbitIsDesktop
+      ? MacFileSelection(onOpen: _openById, loadAll: _allFiles)
+      : null;
+
+  void _openById(String id) {
+    for (final row in _rows) {
+      if (row.id == id) return _openRow(row);
+    }
+  }
+
+  Future<List<MacFile>> _allFiles() async {
+    final db = ref.read(databaseProvider);
+    final rows = await db.childrenOf(_folderParentId);
+    final sizes = _sortField == LibrarySortField.size
+        ? await db.watchLatestSizesOf([for (final row in rows) row.id]).first
+        : const <String, int>{};
+    return [
+      for (final row in _filterAndSort(
+        rows,
+        sizes,
+        atRoot: _folderParentId == null,
+      ))
+        macFileOf(row),
+    ];
+  }
+
   // The Mac toolbar can import while another place covers this screen, so
   // messages there show over the whole window.
   ScaffoldMessengerState get _messenger => orbitIsDesktop
@@ -250,6 +278,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     _favoriteIdsSub?.cancel();
     _hiddenIdsSub?.cancel();
     _recentNodesSub?.cancel();
+    _files?.dispose();
     _folderCurve.dispose();
     _folderTransition.dispose();
     _scrollController.dispose();
@@ -351,8 +380,26 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
         identical(_cachedSizes, _sizes)) {
       return cached;
     }
+    final rows = _filterAndSort(_rows, _sizes, atRoot: atRoot);
+    _cachedSourceRows = _rows;
+    _cachedHiddenIds = _hiddenIds;
+    _cachedAtRoot = atRoot;
+    _cachedTypeFilter = _typeFilter;
+    _cachedSortField = _sortField;
+    _cachedAscending = _ascending;
+    _cachedFoldersFirst = _foldersFirst;
+    _cachedSizes = _sizes;
+    _cachedDisplayRows = rows;
+    return rows;
+  }
+
+  List<NodeRow> _filterAndSort(
+    List<NodeRow> source,
+    Map<String, int> sizes, {
+    required bool atRoot,
+  }) {
     var rows = [
-      for (final row in _rows)
+      for (final row in source)
         if (!_hiddenIds.contains(row.id)) row,
     ];
     // Home shows folders only; loose files live in Recent and Categories.
@@ -381,20 +428,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
           a,
           b,
           settings,
-          sizeA: _sizes[a.id],
-          sizeB: _sizes[b.id],
+          sizeA: sizes[a.id],
+          sizeB: sizes[b.id],
         ),
       );
     }
-    _cachedSourceRows = _rows;
-    _cachedHiddenIds = _hiddenIds;
-    _cachedAtRoot = atRoot;
-    _cachedTypeFilter = _typeFilter;
-    _cachedSortField = _sortField;
-    _cachedAscending = _ascending;
-    _cachedFoldersFirst = _foldersFirst;
-    _cachedSizes = _sizes;
-    _cachedDisplayRows = rows;
     return rows;
   }
 
@@ -411,7 +449,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
       );
       ref.listen(libraryViewProvider, (_, next) => _applyView(next));
       ref.listen(macNavProvider.select((nav) => nav.entry.id), (_, __) {
-        if (_selecting) _endSelection();
+        _files!.clear();
       });
     }
     ref.listen(libraryPathProvider, (prev, next) {
@@ -434,6 +472,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     final visibleRows = _displayRows();
     final recent = _recentFolders();
     final isHome = path.isEmpty && !_selecting && !_browsingRootFolders;
+    _files?.update(
+      isHome ? const [] : visibleRows.map(macFileOf),
+      complete: !_firstLoading && !_hasMore && !_hasMoreBefore,
+    );
     final l10n = context.l10n;
     final slivers = <Widget>[
       // The Mac toolbar holds the title and actions.
@@ -538,9 +580,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                         ),
                       Expanded(
                         child: _wrapFolderTransition(
-                          CustomScrollView(
-                            controller: _scrollController,
-                            slivers: slivers,
+                          MacFileArea(
+                            files: _files,
+                            child: CustomScrollView(
+                              controller: _scrollController,
+                              slivers: slivers,
+                            ),
                           ),
                         ),
                       ),
@@ -2341,11 +2386,18 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                   loadedCount: _rows.length,
                   isLastVisible: index == rows.length - 1,
                 );
-                return _gridTile(
-                  context,
-                  rows[index],
-                  _counts,
-                  _sizes,
+                final row = rows[index];
+                return macFileTile(
+                  files: _files,
+                  id: row.id,
+                  selected: _selected.contains(row.id),
+                  builder: (selected) => _gridTile(
+                    context,
+                    row,
+                    _counts,
+                    _sizes,
+                    selected: selected,
+                  ),
                 );
               },
               childCount: rows.length,
@@ -2365,13 +2417,25 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                 loadedCount: _rows.length,
                 isLastVisible: index == rows.length - 1,
               );
-              return _row(
-                context,
-                rows[index],
-                _counts,
-                _sizes,
-                index: index,
-                total: rows.length,
+              final row = rows[index];
+              return Padding(
+                key: ValueKey('row-${row.id}'),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: OrbitSpacing.page),
+                child: macFileTile(
+                  files: _files,
+                  id: row.id,
+                  selected: _selected.contains(row.id),
+                  builder: (selected) => _row(
+                    context,
+                    row,
+                    _counts,
+                    _sizes,
+                    selected: selected,
+                    index: index,
+                    total: rows.length,
+                  ),
+                ),
               );
             },
             childCount: rows.length,
@@ -2445,12 +2509,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     NodeRow row,
     Map<String, int> counts,
     Map<String, int> sizes, {
+    required bool selected,
     required int index,
     required int total,
   }) {
     final theme = Theme.of(context);
     final folder = row.kind == NodeKind.folder.index;
-    final selected = _selected.contains(row.id);
     final busy =
         _movingIds.contains(row.id) || _openingActionIds.contains(row.id);
     final isFirst = index == 0;
@@ -2484,14 +2548,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               InkWell(
-                onTap: () => _openRow(row),
-                onLongPress: () {
-                  if (_selecting) {
-                    _toggleSelected(row);
-                  } else {
-                    _enterSelection(row);
-                  }
-                },
+                onTap: () => _onRowTap(row),
+                onLongPress: _files == null ? () => _onRowHold(row) : null,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 62),
                   child: Padding(
@@ -2568,22 +2626,18 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     if (folder) {
       child = _folderDropTarget(row, child, borderRadius: radius);
     }
-    return Padding(
-      key: ValueKey('row-${row.id}'),
-      padding: const EdgeInsets.symmetric(horizontal: OrbitSpacing.page),
-      child: child,
-    );
+    return child;
   }
 
   Widget _gridTile(
     BuildContext context,
     NodeRow row,
     Map<String, int> counts,
-    Map<String, int> sizes,
-  ) {
+    Map<String, int> sizes, {
+    required bool selected,
+  }) {
     final theme = Theme.of(context);
     final folder = row.kind == NodeKind.folder.index;
-    final selected = _selected.contains(row.id);
     final busy =
         _movingIds.contains(row.id) || _openingActionIds.contains(row.id);
     final radius = BorderRadius.circular(20);
@@ -2604,14 +2658,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => _openRow(row),
-          onLongPress: () {
-            if (_selecting) {
-              _toggleSelected(row);
-            } else {
-              _enterSelection(row);
-            }
-          },
+          onTap: () => _onRowTap(row),
+          onLongPress: _files == null ? () => _onRowHold(row) : null,
           child: Stack(
             children: [
               Padding(
@@ -2845,8 +2893,28 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
         size: 20,
         color: OrbitColors.textSecondary,
       ),
-      onPressed: () => _openActions(row),
+      onPressed: () {
+        final files = _files;
+        if (files == null) {
+          unawaited(_openActions(row));
+        } else {
+          files.openMenu(context, row.id);
+        }
+      },
     );
+  }
+
+  void _onRowTap(NodeRow row) {
+    final files = _files;
+    files == null ? _openRow(row) : files.tap(row.id);
+  }
+
+  void _onRowHold(NodeRow row) {
+    if (_selecting) {
+      _toggleSelected(row);
+    } else {
+      _enterSelection(row);
+    }
   }
 
   Future<void> _openActions(NodeRow row) async {

@@ -5718,6 +5718,264 @@ abstract class AppLocalizations {
   /// **'Add'**
   String get macAdd;
 
+  /// No description provided for @macMenuFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get macMenuFile;
+
+  /// No description provided for @macMenuEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get macMenuEdit;
+
+  /// No description provided for @macMenuView.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get macMenuView;
+
+  /// No description provided for @macMenuGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go'**
+  String get macMenuGo;
+
+  /// No description provided for @macMenuWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Window'**
+  String get macMenuWindow;
+
+  /// No description provided for @macMoveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to…'**
+  String get macMoveTo;
+
+  /// No description provided for @macCopyTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to…'**
+  String get macCopyTo;
+
+  /// No description provided for @macMoveToTrash.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to Trash'**
+  String get macMoveToTrash;
+
+  /// No description provided for @macDeselectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect all'**
+  String get macDeselectAll;
+
+  /// No description provided for @macToggleSidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'Show or hide sidebar'**
+  String get macToggleSidebar;
+
+  /// No description provided for @macEnclosingFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Enclosing folder'**
+  String get macEnclosingFolder;
+
+  /// No description provided for @macRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get macRedo;
+
+  /// No description provided for @macCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get macCut;
+
+  /// No description provided for @macPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get macPaste;
+
+  /// No description provided for @macMenuHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get macMenuHelp;
+
+  /// No description provided for @macShortcutsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard shortcuts'**
+  String get macShortcutsTitle;
+
+  /// No description provided for @macHelpSelecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Selecting'**
+  String get macHelpSelecting;
+
+  /// No description provided for @macHelpFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files and folders'**
+  String get macHelpFiles;
+
+  /// No description provided for @macHelpWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Window'**
+  String get macHelpWindow;
+
+  /// No description provided for @macHelpSelectOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Select one item'**
+  String get macHelpSelectOne;
+
+  /// No description provided for @macHelpSelectRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a range'**
+  String get macHelpSelectRange;
+
+  /// No description provided for @macHelpSelectMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Add or remove one item'**
+  String get macHelpSelectMore;
+
+  /// No description provided for @macHelpSelectBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Select with a box'**
+  String get macHelpSelectBox;
+
+  /// No description provided for @macHelpMoveSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the selection'**
+  String get macHelpMoveSelection;
+
+  /// No description provided for @macHelpExtendSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Extend the selection'**
+  String get macHelpExtendSelection;
+
+  /// No description provided for @macHelpMoreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get macHelpMoreActions;
+
+  /// No description provided for @macHelpClick.
+  ///
+  /// In en, this message translates to:
+  /// **'Click'**
+  String get macHelpClick;
+
+  /// No description provided for @macHelpDoubleClick.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-click'**
+  String get macHelpDoubleClick;
+
+  /// No description provided for @macHelpShiftClick.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift-click'**
+  String get macHelpShiftClick;
+
+  /// No description provided for @macHelpCommandClick.
+  ///
+  /// In en, this message translates to:
+  /// **'Command-click'**
+  String get macHelpCommandClick;
+
+  /// No description provided for @macHelpRightClick.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-click'**
+  String get macHelpRightClick;
+
+  /// No description provided for @macHelpDrag.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag from empty space'**
+  String get macHelpDrag;
+
+  /// No description provided for @macFilterFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter folders'**
+  String get macFilterFolders;
+
+  /// No description provided for @macAddingFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding {count, plural, =1{1 file} other{{count} files}} · {percent}%'**
+  String macAddingFiles(int count, int percent);
+
+  /// No description provided for @detailsBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get detailsBackup;
+
+  /// No description provided for @backupOnTelegram.
+  ///
+  /// In en, this message translates to:
+  /// **'On Telegram'**
+  String get backupOnTelegram;
+
+  /// No description provided for @backupWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to upload'**
+  String get backupWaiting;
+
+  /// No description provided for @backupLocalOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on this {device, select, mac{Mac} pc{PC} other{phone}}'**
+  String backupLocalOnly(String device);
+
+  /// No description provided for @macCompressing.
+  ///
+  /// In en, this message translates to:
+  /// **'Compressing…'**
+  String get macCompressing;
+
+  /// No description provided for @macDeletingRemote.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting from Telegram…'**
+  String get macDeletingRemote;
+
+  /// No description provided for @macDeleteWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to delete from Telegram'**
+  String get macDeleteWaiting;
+
+  /// No description provided for @macDeleteKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted files were kept on Telegram, because another device changed this vault'**
+  String get macDeleteKept;
+
+  /// No description provided for @trashDeleteRemoteNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The encrypted copy on Telegram is deleted too. Your recovery phrase cannot bring it back.'**
+  String get trashDeleteRemoteNote;
+
   /// No description provided for @macSyncOff.
   ///
   /// In en, this message translates to:
