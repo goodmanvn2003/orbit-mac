@@ -312,11 +312,7 @@ class _MediaViewState extends ConsumerState<MediaView>
     _playbackSaveTimer?.cancel();
     _playbackSaveTimer = null;
     if (_player != null) unawaited(_savePosition(force: true));
-    if (_fullscreen) {
-      unawaited(
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge),
-      );
-    }
+    if (_fullscreen) _applyFullscreen(false);
     if (_orientation != _VideoOrientation.auto) {
       unawaited(_restoreAutoOrientation());
     }
@@ -334,6 +330,8 @@ class _MediaViewState extends ConsumerState<MediaView>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // A Mac window goes inactive whenever another app is in front.
+    if (orbitIsDesktop) return;
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused) {
       unawaited(_pauseForLifecycle());
@@ -432,7 +430,7 @@ class _MediaViewState extends ConsumerState<MediaView>
               ready.position >=
                   ready.duration - const Duration(milliseconds: 500));
       _inPip = ready.pip;
-      _pipAvailable = player.available && _isVideo;
+      _pipAvailable = player.available && _isVideo && !orbitIsDesktop;
       if (!mounted) return;
       setState(() => _stage = _MediaStage.ready);
       _syncSaveTimer(_wasPlaying && !_completed);
@@ -1224,21 +1222,22 @@ class _MediaViewState extends ConsumerState<MediaView>
                     _cycleFit();
                   },
                 ),
-                _moreOrientationRow(close),
-                _moreActionRow(
-                  rowKey: const ValueKey('media-background'),
-                  semanticsId: 'media-background',
-                  glyph: _backgroundActive
-                      ? OrbitGlyph.stopCircle
-                      : OrbitGlyph.headphones,
-                  label: _backgroundActive
-                      ? l10n.mediaStopBackground
-                      : l10n.mediaPlayInBackground,
-                  onTap: () {
-                    close();
-                    unawaited(_toggleBackground());
-                  },
-                ),
+                if (!orbitIsDesktop) _moreOrientationRow(close),
+                if (!orbitIsDesktop)
+                  _moreActionRow(
+                    rowKey: const ValueKey('media-background'),
+                    semanticsId: 'media-background',
+                    glyph: _backgroundActive
+                        ? OrbitGlyph.stopCircle
+                        : OrbitGlyph.headphones,
+                    label: _backgroundActive
+                        ? l10n.mediaStopBackground
+                        : l10n.mediaPlayInBackground,
+                    onTap: () {
+                      close();
+                      unawaited(_toggleBackground());
+                    },
+                  ),
                 if (_pipAvailable)
                   _moreActionRow(
                     rowKey: const ValueKey('media-pip'),
@@ -1657,7 +1656,8 @@ class _MediaViewState extends ConsumerState<MediaView>
       _verticalGesture = _VerticalGesture.none;
       return;
     }
-    final left = position.dx < size.width / 2;
+    // Orbit cannot change a Mac's screen brightness, so both halves set volume.
+    final left = !orbitIsDesktop && position.dx < size.width / 2;
     final l10n = context.l10n;
     _verticalGesture =
         left ? _VerticalGesture.brightness : _VerticalGesture.volume;
@@ -1790,12 +1790,21 @@ class _MediaViewState extends ConsumerState<MediaView>
   void _toggleFullscreen() {
     final next = !_fullscreen;
     setState(() => _fullscreen = next);
+    _applyFullscreen(next);
+    _pokeControls();
+  }
+
+  void _applyFullscreen(bool enabled) {
+    if (orbitIsDesktop) {
+      final player = _player;
+      if (player != null) unawaited(player.setFullscreen(enabled));
+      return;
+    }
     unawaited(
       SystemChrome.setEnabledSystemUIMode(
-        next ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+        enabled ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
       ),
     );
-    _pokeControls();
   }
 
   Future<void> _setOrientation(_VideoOrientation mode) async {
@@ -2004,7 +2013,7 @@ class _MediaViewState extends ConsumerState<MediaView>
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = constraints.biggest;
-          return Stack(
+          final player = Stack(
             key: _stackKey,
             fit: StackFit.expand,
             children: [
@@ -2029,6 +2038,8 @@ class _MediaViewState extends ConsumerState<MediaView>
               _hudLayer(context),
             ],
           );
+          if (!orbitIsDesktop) return player;
+          return MouseRegion(onHover: (_) => _pokeControls(), child: player);
         },
       ),
     );
@@ -3047,16 +3058,20 @@ class _MediaViewState extends ConsumerState<MediaView>
           glyph: OrbitGlyph.subtitles,
           onPressed: () => unawaited(_showTracksSheet()),
         ),
-        const SizedBox(width: OrbitSpacing.two),
-        _overlayIconButton(
-          key: const ValueKey('media-background'),
-          tooltip: _backgroundActive
-              ? l10n.mediaStopBackground
-              : l10n.mediaPlayInBackground,
-          glyph:
-              _backgroundActive ? OrbitGlyph.stopCircle : OrbitGlyph.headphones,
-          onPressed: () => unawaited(_toggleBackground()),
-        ),
+        // A Mac keeps playing behind other windows without a separate mode.
+        if (!orbitIsDesktop) ...[
+          const SizedBox(width: OrbitSpacing.two),
+          _overlayIconButton(
+            key: const ValueKey('media-background'),
+            tooltip: _backgroundActive
+                ? l10n.mediaStopBackground
+                : l10n.mediaPlayInBackground,
+            glyph: _backgroundActive
+                ? OrbitGlyph.stopCircle
+                : OrbitGlyph.headphones,
+            onPressed: () => unawaited(_toggleBackground()),
+          ),
+        ],
       ],
     );
   }

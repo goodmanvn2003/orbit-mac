@@ -186,7 +186,12 @@ Video and audio never load the whole file into memory. The path is:
 4. `GatewayBlockSource` maps HTTP byte ranges to cipher blocks, fetches one
    contiguous ciphertext run per needed block range, decrypts only overlapping
    blocks, and keeps a small plaintext block cache.
-5. Android Media3 (`OrbitMedia3Bridge.kt`) plays the loopback URL.
+5. Android Media3 (`OrbitMedia3Bridge.kt`) plays the loopback URL. On macOS,
+   `MediaPlayerBridge.swift` serves the same channel with AVPlayer.
+
+On macOS, never give AVFoundation the loopback URL itself: it keeps web storage
+on disk. `MediaStreamLoader.swift` reads the URL in memory and feeds it the bytes.
+AVFoundation cannot play MKV, WebM, FLV, WMV, or OGV.
 
 TDLib range reads have two protocol constraints that caused restore playback
 bugs:
@@ -331,8 +336,8 @@ Harness notes:
 - `app/test/fixtures/` holds generated Office fixtures.
 - Async work inside `testWidgets` needs `tester.runAsync(...)` when it touches
   real files, isolates, or platform timers.
-- Media3 playback is faked in widget tests. Real Media3 is covered only by the
-  Android e2e suite.
+- The native player is faked in widget tests. Real Media3 is covered only by the
+  Android e2e suite, and AVPlayer by `integration_test/macos_media_test.dart`.
 
 ## Debugging recipes
 
@@ -353,8 +358,8 @@ Harness notes:
 ### A tile shows a type icon instead of a thumbnail
 
 Check `VaultService.thumbnailEntryFor`, `ThumbnailGenerator`, and the native
-`ThumbnailBridge.kt`. Video and audio frame extraction needs the loopback range
-server and the Android media bridge. A cache hit intentionally works without
+`ThumbnailBridge.kt` or, on macOS, `MediaThumbnailBridge.swift`. Video and audio frame extraction needs the loopback range
+server and the native media bridge. A cache hit intentionally works without
 touching the gateway.
 
 ### Widget test overflows or misses a tap

@@ -106,6 +106,7 @@ void main() {
         return _tracksMap();
       case 'isInPip':
         return false;
+      case 'setFullscreen':
       case 'enterPip':
       case 'startBackground':
       case 'stopBackground':
@@ -144,7 +145,7 @@ void main() {
   test('missing plugin is handled gracefully', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, null);
-    final player = OrbitMedia3Player(channel: _channel, isAndroid: true);
+    final player = OrbitMedia3Player(channel: _channel, supported: true);
     expect(await player.create(), isNull);
     expect(player.available, isFalse);
     expect(player.textureId, isNull);
@@ -156,7 +157,7 @@ void main() {
 
   test('non-Android platform is unavailable and never calls the channel',
       () async {
-    final player = OrbitMedia3Player(channel: _channel, isAndroid: false);
+    final player = OrbitMedia3Player(channel: _channel, supported: false);
     expect(player.available, isFalse);
     expect(await player.create(), isNull);
     expect(await player.play(), isFalse);
@@ -171,7 +172,7 @@ void main() {
   });
 
   test('create returns the texture id and is idempotent', () async {
-    final player = OrbitMedia3Player(channel: _channel, isAndroid: true);
+    final player = OrbitMedia3Player(channel: _channel, supported: true);
     var notifications = 0;
     player.addListener(() => notifications++);
 
@@ -187,7 +188,7 @@ void main() {
   });
 
   test('open and transport methods send the expected arguments', () async {
-    final player = OrbitMedia3Player(channel: _channel, isAndroid: true);
+    final player = OrbitMedia3Player(channel: _channel, supported: true);
     await player.create();
 
     expect(
@@ -258,7 +259,7 @@ void main() {
 
   test('track listing, selection and subtitle toggling send correct args',
       () async {
-    final player = OrbitMedia3Player(channel: _channel, isAndroid: true);
+    final player = OrbitMedia3Player(channel: _channel, supported: true);
     await player.create();
     await player.open('https://example.test/v.mp4');
     await _emitEvent(_event(
@@ -356,7 +357,7 @@ void main() {
   });
 
   test('onMediaEvent updates state, cues, tracks, error and pip', () async {
-    final player = OrbitMedia3Player(channel: _channel, isAndroid: true);
+    final player = OrbitMedia3Player(channel: _channel, supported: true);
     await player.create();
     await player.open('https://example.test/v.mp4');
     var notifications = 0;
@@ -451,7 +452,7 @@ void main() {
   });
 
   test('platform errors are recorded and sanitized', () async {
-    final player = OrbitMedia3Player(channel: _channel, isAndroid: true);
+    final player = OrbitMedia3Player(channel: _channel, supported: true);
     await player.create();
     respond = (call) async {
       if (call.method == 'play') {
@@ -473,8 +474,11 @@ void main() {
   });
 
   test('pip and background commands forward to the channel', () async {
-    final player = OrbitMedia3Player(channel: _channel, isAndroid: true);
+    final player = OrbitMedia3Player(channel: _channel, supported: true);
     await player.create();
+    expect(await player.setFullscreen(true), isTrue);
+    expect(calls.last.method, 'setFullscreen');
+    expect(calls.last.arguments, {'enabled': true});
     expect(await player.enterPip(), isTrue);
     expect(calls.last.method, 'enterPip');
     expect(await player.isInPip(), isFalse);
@@ -487,7 +491,7 @@ void main() {
   });
 
   test('release resets state and dispose releases once', () async {
-    final player = OrbitMedia3Player(channel: _channel, isAndroid: true);
+    final player = OrbitMedia3Player(channel: _channel, supported: true);
     await player.create();
     await _emitEvent(_event(
       playing: true,
@@ -520,7 +524,7 @@ void main() {
   });
 
   test('dispose without create does not send release', () async {
-    final player = OrbitMedia3Player(channel: _channel, isAndroid: true);
+    final player = OrbitMedia3Player(channel: _channel, supported: true);
     player.dispose();
     await Future<void>.delayed(Duration.zero);
     expect(calls, isEmpty);

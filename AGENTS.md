@@ -100,7 +100,7 @@ the same Dart SDK.
   synced one. Nothing changes until every part is downloaded and authenticated.
 - `app/lib/streaming_server/` and `app/lib/vault/` serve encrypted range reads
   over a loopback server with a token. Video and audio stream through
-  `MediaView` and Android Media3.
+  `MediaView` and Media3 on Android or AVPlayer on macOS.
 - `app/lib/telegram_gateway/` holds the gateway interface and local and TDLib
   implementations. TDLib returns `fileDownloadedPrefixSize.size` and measures
   `downloaded_prefix_size` from `download_offset`.

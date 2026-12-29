@@ -77,6 +77,7 @@ jobs:
       - run: flutter build macos --debug
       - run: flutter test --concurrency=1
       - run: flutter test integration_test/macos_vault_test.dart -d macos
+      - run: flutter test integration_test/macos_media_test.dart -d macos
   cli:
     runs-on: ubuntu-latest
     timeout-minutes: 20

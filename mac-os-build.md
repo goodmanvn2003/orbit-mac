@@ -275,6 +275,28 @@ asks whether to keep or delete the Telegram copy.
 
 ## Phase 5: Media
 
+**Results so far:**
+
+- AVPlayer plays, seeks, and resumes straight from the encrypted vault. It reads
+  through Orbit's own loader, so macOS keeps no web cache of the media.
+- Sound tracks, subtitles, playback speed, full screen, and sideways phone videos
+  work. Playback continues when another app is in front.
+- Videos, album art, and images get real thumbnails.
+- Checked with real files: MP4, M4V, MOV (HEVC), MP3, M4A, AAC, FLAC, WAV, and
+  3GP. A 1.5 GB video used under 100 MB of memory.
+- [`macos_media_test.dart`](app/integration_test/macos_media_test.dart) plays a
+  clip inside the Mac app, checks the picture, and searches the app's files for
+  decrypted media.
+- **Not supported by AVPlayer:** MKV, WebM, FLV, WMV, and OGV. They show "This Mac
+  cannot play this file" and can still be saved as a copy. Playing them needs a
+  bundled player such as libmpv.
+- Picture in Picture is left out for now.
+- Checked by hand in the app with a generated test video.
+- Still to check by hand: album art from a real song, and playback from a vault
+  whose files are only in Telegram.
+
+**Scope:**
+
 - **Playback:** [`OrbitMedia3Player`](app/lib/viewer/orbit_player.dart) does
   nothing outside Android. Prototype AVPlayer against the local streaming server
   first. A cross-platform player is the fallback if format or subtitle support

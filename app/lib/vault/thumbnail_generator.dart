@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:collection';
-import 'dart:io' show File, Platform;
+import 'dart:io' show File;
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -11,6 +11,7 @@ import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 
+import '../core_models/background_work.dart';
 import '../core_models/file_kinds.dart';
 import '../viewer/document_preview.dart';
 import 'media_thumbnail_bridge.dart';
@@ -244,7 +245,7 @@ class ThumbnailGenerator {
     Duration failureRetryAfter = const Duration(seconds: 20),
     DateTime Function()? now,
   })  : _mediaExtractor = mediaExtractor ?? MediaThumbnailBridge(),
-        _mediaEnabled = mediaExtractor != null || Platform.isAndroid,
+        _mediaEnabled = mediaExtractor != null || nativeMediaAvailable,
         _taskRunner = taskRunner ?? runThumbnailTaskInIsolate,
         _maxConcurrency = maxConcurrency < 1 ? 1 : maxConcurrency,
         _failureRetryAfter = failureRetryAfter,
