@@ -417,6 +417,7 @@ generated plaintext, personal screenshots, or temporary logs.
 | `app/lib/transfers/` | Queue, foreground service, transfer UI |
 | `app/lib/viewer/` | Image, video, audio, PDF, document, OCR viewer |
 | `app/lib/library/` | Home, categories, recent, search, trash, tags, storage, rewind, sidebar |
+| `app/lib/mac/` | Mac window: places and history (`macNavProvider`), sidebar, toolbar, title bar |
 | `app/lib/onboarding/` | Welcome, restore, Telegram sign-in |
 | `app/lib/security/` | App lock, lock screen, stores |
 | `app/lib/updates/` | GitHub release checks and installer sheet |

@@ -39,6 +39,22 @@ double cleanContentInset(double maxWidth) =>
         ? (maxWidth - CleanMetrics.maxContentWidth) / 2
         : 0.0;
 
+/// Side margin for lists of files. Mac windows use their full width.
+double fileListInset(double maxWidth) =>
+    orbitIsDesktop ? 0.0 : cleanContentInset(maxWidth);
+
+/// Marks a screen shown as a place in the Mac window, where the toolbar already
+/// holds the title and the back button.
+class EmbeddedPage extends InheritedWidget {
+  const EmbeddedPage({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<EmbeddedPage>() != null;
+
+  @override
+  bool updateShouldNotify(EmbeddedPage oldWidget) => false;
+}
+
 /// Circular subtle button used for back and header actions.
 /// Keeps the visual rim at [size] while guaranteeing at least a 48×48dp hit target.
 class CleanCircleButton extends StatelessWidget {
@@ -127,6 +143,20 @@ class CleanPageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final sidePad = 56.0 * (actions.length > 1 ? actions.length : 1);
+    if (EmbeddedPage.of(context)) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(
+          OrbitSpacing.page,
+          OrbitSpacing.two,
+          OrbitSpacing.page,
+          0,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: actions,
+        ),
+      );
+    }
     return Padding(
       padding: padding ??
           const EdgeInsets.fromLTRB(

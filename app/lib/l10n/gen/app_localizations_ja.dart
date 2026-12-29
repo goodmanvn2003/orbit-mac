@@ -3445,4 +3445,27 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get keepLocalFailed => 'ダウンロードを完了できませんでした。保管庫は変更されていません。接続と空き容量を確認し、もう一度お試しいただくと続行します。';
+
+  @override
+  String get macHome => 'ホーム';
+
+  @override
+  String get macForward => '進む';
+
+  @override
+  String get macShowSidebar => 'サイドバーを表示';
+
+  @override
+  String get macHideSidebar => 'サイドバーを隠す';
+
+  @override
+  String get macAdd => '追加';
+
+  @override
+  String get macSyncOff => '同期はオフです';
+
+  @override
+  String macSyncProgress(int done, int total) {
+    return '同期中 $done/$total';
+  }
 }

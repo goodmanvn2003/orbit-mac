@@ -930,5 +930,22 @@
   "keepLocalStopped": "ダウンロードを中止しました。保管庫は変更されていません。",
   "keepLocalUnfinished": "先に「転送」のアップロードを完了またはキャンセルしてから、もう一度お試しください。",
   "keepLocalElsewhere": "Telegram のファイル一覧がこの{device, select, mac{ Mac } pc{ PC } other{端末}}と一致しません。別のデバイスで保管庫が変更された可能性があります。何も変更されていません。",
-  "keepLocalFailed": "ダウンロードを完了できませんでした。保管庫は変更されていません。接続と空き容量を確認し、もう一度お試しいただくと続行します。"
+  "keepLocalFailed": "ダウンロードを完了できませんでした。保管庫は変更されていません。接続と空き容量を確認し、もう一度お試しいただくと続行します。",
+  "macHome": "ホーム",
+  "macForward": "進む",
+  "macShowSidebar": "サイドバーを表示",
+  "macHideSidebar": "サイドバーを隠す",
+  "macAdd": "追加",
+  "macSyncOff": "同期はオフです",
+  "macSyncProgress": "同期中 {done}/{total}",
+  "@macSyncProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }

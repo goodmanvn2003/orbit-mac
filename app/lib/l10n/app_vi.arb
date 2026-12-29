@@ -930,5 +930,22 @@
   "keepLocalStopped": "Đã dừng tải xuống. Kho của bạn không thay đổi.",
   "keepLocalUnfinished": "Hãy hoàn tất hoặc hủy các lượt tải lên trong mục Truyền tải trước, rồi thử lại.",
   "keepLocalElsewhere": "Danh sách tệp trên Telegram không khớp với {device, select, mac{máy Mac} pc{máy tính} other{điện thoại}} này, có thể do thiết bị khác đã thay đổi kho. Không có gì bị thay đổi.",
-  "keepLocalFailed": "Không thể hoàn tất tải xuống. Kho của bạn không thay đổi. Hãy kiểm tra kết nối và dung lượng trống, rồi thử lại để tiếp tục."
+  "keepLocalFailed": "Không thể hoàn tất tải xuống. Kho của bạn không thay đổi. Hãy kiểm tra kết nối và dung lượng trống, rồi thử lại để tiếp tục.",
+  "macHome": "Trang chủ",
+  "macForward": "Tiến",
+  "macShowSidebar": "Hiện thanh bên",
+  "macHideSidebar": "Ẩn thanh bên",
+  "macAdd": "Thêm",
+  "macSyncOff": "Đồng bộ đang tắt",
+  "macSyncProgress": "Đang đồng bộ {done}/{total}",
+  "@macSyncProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }

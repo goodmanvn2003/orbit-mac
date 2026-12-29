@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../db/database.dart';
 import '../l10n/l10n.dart';
+import '../mac/mac_nav.dart';
 import '../main.dart';
 import '../ui/clean_surfaces.dart';
 import '../ui/clean_timeline.dart';
@@ -137,6 +138,17 @@ class _CategoryScreenState extends State<CategoryScreen> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
+    if (orbitIsDesktop) {
+      // The sidebar switches file types, so there is no pager or pill.
+      return KeyedSubtree(
+        key: const ValueKey('category-page'),
+        child: _CategoryFilterPage(
+          key: ValueKey('category-filter-${widget.filter.name}'),
+          filter: widget.filter,
+          onSelectionChanged: (_) {},
+        ),
+      );
+    }
     return Scaffold(
       key: const ValueKey('category-page'),
       backgroundColor: OrbitColors.settingsBackground,
@@ -530,7 +542,12 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
   static const _prefetchPixels = 800.0;
   static const _bucketDebounceDuration = Duration(milliseconds: 150);
 
-  var _grid = true;
+  var _phoneGrid = true;
+
+  // The Mac toolbar switches this from outside.
+  bool get _grid =>
+      orbitIsDesktop ? ref.watch(macTimelineGridProvider) : _phoneGrid;
+
   StreamSubscription<List<CategoryFileEntry>>? _firstPageSub;
   StreamSubscription<Set<String>>? _hiddenSub;
   StreamSubscription<Set<String>>? _favoriteSub;
@@ -1193,7 +1210,8 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
             ],
             settings,
           );
-    const pinnedExtent = 60.0;
+    final desktop = orbitIsDesktop;
+    final pinnedExtent = desktop && !_selecting ? 0.0 : 60.0;
     final visible = entries ?? const <CategoryFileEntry>[];
     final allSelected = visible.isNotEmpty &&
         visible.every((entry) => _selected.contains(entry.row.id));
@@ -1266,37 +1284,38 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
                         _lastViewportWidth = constraints.maxWidth;
                         return OrbitExpandableHeaderSnap(
                           controller: _scrollController,
-                          collapseExtent: _heroExtent,
+                          collapseExtent: desktop ? 0 : _heroExtent,
                           child: CustomScrollView(
                             controller: _scrollController,
                             slivers: [
-                              SliverToBoxAdapter(
-                                child: SizedBox(
-                                  height: _heroExtent,
-                                  child: Center(
-                                    child: ValueListenableBuilder<bool>(
-                                      valueListenable: _collapsed,
-                                      builder: (context, collapsed, _) =>
-                                          Semantics(
-                                        header: true,
-                                        child: Text(
-                                          titleText,
-                                          key: collapsed
-                                              ? null
-                                              : const ValueKey(
-                                                  'category-title',
-                                                ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          textAlign: TextAlign.center,
-                                          style: cleanTitleStyle(context)
-                                              ?.copyWith(fontSize: 42),
+                              if (!desktop)
+                                SliverToBoxAdapter(
+                                  child: SizedBox(
+                                    height: _heroExtent,
+                                    child: Center(
+                                      child: ValueListenableBuilder<bool>(
+                                        valueListenable: _collapsed,
+                                        builder: (context, collapsed, _) =>
+                                            Semantics(
+                                          header: true,
+                                          child: Text(
+                                            titleText,
+                                            key: collapsed
+                                                ? null
+                                                : const ValueKey(
+                                                    'category-title',
+                                                  ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            textAlign: TextAlign.center,
+                                            style: cleanTitleStyle(context)
+                                                ?.copyWith(fontSize: 42),
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
                               if (_selecting) ...[
                                 SliverAppBar(
                                   pinned: true,
@@ -1320,7 +1339,7 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
                                   title: ValueListenableBuilder<bool>(
                                     valueListenable: _collapsed,
                                     builder: (context, collapsed, _) {
-                                      if (!collapsed) {
+                                      if (!collapsed && !desktop) {
                                         return const SizedBox.shrink();
                                       }
                                       return Semantics(
@@ -1355,7 +1374,7 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
                                     ),
                                   ],
                                 ),
-                              ] else ...[
+                              ] else if (!desktop) ...[
                                 SliverAppBar(
                                   pinned: true,
                                   automaticallyImplyLeading: false,
@@ -1426,8 +1445,8 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
                                 thumbnailUpdates,
                                 constraints.maxWidth,
                               ),
-                              const SliverToBoxAdapter(
-                                child: SizedBox(height: 124),
+                              SliverToBoxAdapter(
+                                child: SizedBox(height: desktop ? 24 : 124),
                               ),
                             ],
                           ),
@@ -1758,7 +1777,7 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
       tooltip: _grid
           ? context.l10n.libraryShowListTooltip
           : context.l10n.libraryShowGridTooltip,
-      onPressed: () => setState(() => _grid = !_grid),
+      onPressed: () => setState(() => _phoneGrid = !_phoneGrid),
     );
   }
 
@@ -2173,7 +2192,7 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
       gallery = images;
       initialIndex = tapped;
     }
-    Navigator.of(context).push<bool>(
+    Navigator.of(context, rootNavigator: true).push<bool>(
       OrbitPageRoute(
         builder: (context) => ViewerScreen(
           nodeId: row.id,

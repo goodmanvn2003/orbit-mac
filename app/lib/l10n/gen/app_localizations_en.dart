@@ -3438,4 +3438,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get keepLocalFailed => 'Could not finish the download. Your vault is unchanged. Check your connection and free space, then try again to continue.';
+
+  @override
+  String get macHome => 'Home';
+
+  @override
+  String get macForward => 'Forward';
+
+  @override
+  String get macShowSidebar => 'Show sidebar';
+
+  @override
+  String get macHideSidebar => 'Hide sidebar';
+
+  @override
+  String get macAdd => 'Add';
+
+  @override
+  String get macSyncOff => 'Sync is off';
+
+  @override
+  String macSyncProgress(int done, int total) {
+    return 'Syncing $done of $total';
+  }
 }

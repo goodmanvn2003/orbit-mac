@@ -35,7 +35,11 @@ class SearchScreen extends ConsumerStatefulWidget {
     super.key,
     this.scopeFolderId,
     this.scopeName,
+    this.toolbarController,
   });
+
+  /// The Mac toolbar's search text. This screen then shows only results.
+  final TextEditingController? toolbarController;
 
   /// When set, the "This folder" scope limits results to this folder subtree.
   final String? scopeFolderId;
@@ -47,7 +51,7 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen>
     with SingleTickerProviderStateMixin {
-  final _controller = TextEditingController();
+  late final _controller = widget.toolbarController ?? TextEditingController();
   final _focusNode = FocusNode();
   late final AnimationController _debounce;
   var _focused = false;
@@ -83,6 +87,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
       duration: const Duration(milliseconds: 150),
     )..addStatusListener(_onDebounceStatus);
     _loadRecent();
+    if (widget.toolbarController != null) {
+      _controller.addListener(_onToolbarText);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _onToolbarText());
+    }
+  }
+
+  void _onToolbarText() {
+    if (mounted && _controller.text.trim() != _query) {
+      _onChanged(_controller.text);
+    }
   }
 
   @override
@@ -91,7 +105,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     _debounce.dispose();
     _focusNode.removeListener(_onFocusChanged);
     _focusNode.dispose();
-    _controller.dispose();
+    if (widget.toolbarController == null) {
+      _controller.dispose();
+    } else {
+      _controller.removeListener(_onToolbarText);
+    }
     super.dispose();
   }
 
@@ -501,91 +519,92 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
             bottom: !selecting,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final inset = cleanContentInset(constraints.maxWidth);
+                final inset = fileListInset(constraints.maxWidth);
                 return Column(
                   children: [
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        OrbitSpacing.page + inset,
-                        10,
-                        OrbitSpacing.page + inset,
-                        10,
-                      ),
-                      child: selecting
-                          ? ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minHeight: CleanMetrics.headerHeight,
-                              ),
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: CleanCircleButton(
-                                      key: const ValueKey('selection-close'),
-                                      glyph: OrbitGlyph.close,
-                                      tooltip: l10n.actionCloseSelection,
-                                      onPressed: () =>
-                                          setState(_selected.clear),
+                    if (selecting || widget.toolbarController == null)
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          OrbitSpacing.page + inset,
+                          10,
+                          OrbitSpacing.page + inset,
+                          10,
+                        ),
+                        child: selecting
+                            ? ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: CleanMetrics.headerHeight,
+                                ),
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: CleanCircleButton(
+                                        key: const ValueKey('selection-close'),
+                                        glyph: OrbitGlyph.close,
+                                        tooltip: l10n.actionCloseSelection,
+                                        onPressed: () =>
+                                            setState(_selected.clear),
+                                      ),
                                     ),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 92,
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 92,
+                                      ),
+                                      child: Semantics(
+                                        header: true,
+                                        child: Text(
+                                          l10n.selectionCount(_selected.length),
+                                          key: const ValueKey(
+                                            'search-selection-count',
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.center,
+                                          style: orbitTabularStyle(
+                                            cleanTitleStyle(context),
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                    child: Semantics(
-                                      header: true,
-                                      child: Text(
-                                        l10n.selectionCount(_selected.length),
+                                    Align(
+                                      alignment: Alignment.centerRight,
+                                      child: TextButton(
                                         key: const ValueKey(
-                                          'search-selection-count',
+                                          'selection-select-all',
                                         ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
-                                        style: orbitTabularStyle(
-                                          cleanTitleStyle(context),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Align(
-                                    alignment: Alignment.centerRight,
-                                    child: TextButton(
-                                      key: const ValueKey(
-                                        'selection-select-all',
-                                      ),
-                                      onPressed: visible.isEmpty
-                                          ? null
-                                          : _toggleSelectAll,
-                                      child: Text(
-                                        allSelected
-                                            ? l10n.actionClearAll
-                                            : l10n.actionSelectAll,
-                                        style: TextStyle(
-                                          color: OrbitColors.accent,
-                                          fontWeight: FontWeight.w600,
+                                        onPressed: visible.isEmpty
+                                            ? null
+                                            : _toggleSelectAll,
+                                        child: Text(
+                                          allSelected
+                                              ? l10n.actionClearAll
+                                              : l10n.actionSelectAll,
+                                          style: TextStyle(
+                                            color: OrbitColors.accent,
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                         ),
                                       ),
                                     ),
+                                  ],
+                                ),
+                              )
+                            : Align(
+                                alignment: Alignment.centerLeft,
+                                child: IconButton(
+                                  tooltip: l10n.actionBack,
+                                  onPressed: () =>
+                                      Navigator.of(context).maybePop(),
+                                  icon: OrbitIcon(
+                                    OrbitGlyph.chevronLeft,
+                                    size: 26,
+                                    color: OrbitColors.textPrimary,
                                   ),
-                                ],
-                              ),
-                            )
-                          : Align(
-                              alignment: Alignment.centerLeft,
-                              child: IconButton(
-                                tooltip: l10n.actionBack,
-                                onPressed: () =>
-                                    Navigator.of(context).maybePop(),
-                                icon: OrbitIcon(
-                                  OrbitGlyph.chevronLeft,
-                                  size: 26,
-                                  color: OrbitColors.textPrimary,
                                 ),
                               ),
-                            ),
-                    ),
+                      ),
                     Expanded(
                       child: Padding(
                         padding: EdgeInsets.symmetric(horizontal: inset),
@@ -593,7 +612,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                             _body(context, visible, loadThumbnail, selecting),
                       ),
                     ),
-                    if (!selecting)
+                    if (!selecting && widget.toolbarController == null)
                       Padding(
                         padding: EdgeInsets.fromLTRB(
                           OrbitSpacing.page + inset,
@@ -1277,7 +1296,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     ];
     final index = images.indexWhere((entry) => entry.nodeId == row.id);
     final isImage = index >= 0;
-    Navigator.of(context).push(
+    Navigator.of(context, rootNavigator: true).push(
       OrbitPageRoute<void>(
         builder: (context) => ViewerScreen(
           nodeId: row.id,

@@ -7,6 +7,7 @@ class MainFlutterWindow: NSWindow {
   private var ownerCheck: OwnerCheckChannel?
   private var mediaPlayer: MediaPlayerBridge?
   private var mediaThumbnails: MediaThumbnailBridge?
+  private var titleBar: TitleBarChannel?
 
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
@@ -18,6 +19,7 @@ class MainFlutterWindow: NSWindow {
       windowFrame.origin.y = visible.midY - windowFrame.height / 2
     }
     self.contentViewController = flutterViewController
+    TitleBarChannel.style(self)
     self.setFrame(windowFrame, display: true)
     self.contentMinSize = NSSize(width: 640, height: 480)
     // The autosaved frame remembers size and position. System window restoration
@@ -33,8 +35,68 @@ class MainFlutterWindow: NSWindow {
       registrar: flutterViewController.registrar(forPlugin: "OrbitMediaPlayer"), window: self)
     mediaThumbnails = MediaThumbnailBridge(
       messenger: flutterViewController.engine.binaryMessenger)
+    titleBar = TitleBarChannel(
+      messenger: flutterViewController.engine.binaryMessenger, window: self)
 
     super.awakeFromNib()
+  }
+}
+
+/// Flutter draws the toolbar under a transparent title bar, so window moves and
+/// title bar double-clicks have to come back from Dart.
+final class TitleBarChannel {
+  private let channel: FlutterMethodChannel
+  private weak var window: NSWindow?
+  private var observers: [NSObjectProtocol] = []
+
+  static func style(_ window: NSWindow) {
+    window.styleMask.insert(.fullSizeContentView)
+    window.titlebarAppearsTransparent = true
+    window.titleVisibility = .hidden
+    // An empty toolbar only makes the title bar tall enough to center the
+    // window buttons beside Orbit's own controls.
+    window.toolbar = NSToolbar(identifier: "OrbitToolbar")
+    window.toolbarStyle = .unified
+    window.titlebarSeparatorStyle = .none
+  }
+
+  init(messenger: FlutterBinaryMessenger, window: NSWindow) {
+    channel = FlutterMethodChannel(name: "orbit/window", binaryMessenger: messenger)
+    self.window = window
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let window = self?.window else { return result(nil) }
+      switch call.method {
+      case "startDrag":
+        if let event = NSApp.currentEvent, event.type == .leftMouseDragged {
+          window.performDrag(with: event)
+        }
+        result(nil)
+      case "titleBarDoubleClick":
+        switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
+        case "Minimize": window.performMiniaturize(nil)
+        case "None": break
+        default: window.performZoom(nil)
+        }
+        result(nil)
+      default: result(FlutterMethodNotImplemented)
+      }
+    }
+    // The empty toolbar would cover the content in full screen.
+    observe(NSWindow.willEnterFullScreenNotification) { $0.toolbar?.isVisible = false }
+    observe(NSWindow.willExitFullScreenNotification) { $0.toolbar?.isVisible = true }
+  }
+
+  deinit { observers.forEach(NotificationCenter.default.removeObserver) }
+
+  private func observe(_ name: NSNotification.Name, _ change: @escaping (NSWindow) -> Void) {
+    observers.append(
+      NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) {
+        [weak self] _ in
+        guard let self, let window = self.window else { return }
+        change(window)
+        self.channel.invokeMethod(
+          "fullScreen", arguments: name == NSWindow.willEnterFullScreenNotification)
+      })
   }
 }
 

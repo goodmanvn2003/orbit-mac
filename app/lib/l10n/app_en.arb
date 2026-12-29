@@ -2164,5 +2164,22 @@
       }
     }
   },
-  "keepLocalFailed": "Could not finish the download. Your vault is unchanged. Check your connection and free space, then try again to continue."
+  "keepLocalFailed": "Could not finish the download. Your vault is unchanged. Check your connection and free space, then try again to continue.",
+  "macHome": "Home",
+  "macForward": "Forward",
+  "macShowSidebar": "Show sidebar",
+  "macHideSidebar": "Hide sidebar",
+  "macAdd": "Add",
+  "macSyncOff": "Sync is off",
+  "macSyncProgress": "Syncing {done} of {total}",
+  "@macSyncProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }

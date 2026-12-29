@@ -3438,4 +3438,27 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get keepLocalFailed => 'No se pudo terminar la descarga. Tu bóveda no ha cambiado. Comprueba tu conexión y el espacio libre, y vuelve a intentarlo para continuar.';
+
+  @override
+  String get macHome => 'Inicio';
+
+  @override
+  String get macForward => 'Adelante';
+
+  @override
+  String get macShowSidebar => 'Mostrar barra lateral';
+
+  @override
+  String get macHideSidebar => 'Ocultar barra lateral';
+
+  @override
+  String get macAdd => 'Añadir';
+
+  @override
+  String get macSyncOff => 'La sincronización está desactivada';
+
+  @override
+  String macSyncProgress(int done, int total) {
+    return 'Sincronizando $done de $total';
+  }
 }

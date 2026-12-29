@@ -288,7 +288,8 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
                                   }
                                   return;
                                 }
-                                Navigator.of(sheetContext).push(
+                                Navigator.of(sheetContext, rootNavigator: true)
+                                    .push(
                                   OrbitPageRoute<void>(
                                     builder: (context) => ViewerScreen(
                                       nodeId: row.id,
@@ -399,7 +400,7 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
       title: l10n.ocrTagsLabel,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final inset = cleanContentInset(constraints.maxWidth);
+          final inset = fileListInset(constraints.maxWidth);
           return Column(
             children: [
               Padding(
