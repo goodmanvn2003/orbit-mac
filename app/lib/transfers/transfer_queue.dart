@@ -855,6 +855,40 @@ class TransferQueue {
     }
   }
 
+  /// Queues a file Orbit made itself, such as a ZIP, and returns its node id
+  /// once the file is encrypted and listed. The upload then continues.
+  Future<String> enqueueBytes({
+    String? parentId,
+    required String name,
+    required List<int> bytes,
+  }) async {
+    _ensureUsable();
+    // Starting clears leftovers, so it comes before writing here. A crash
+    // leaves a file that the next start removes.
+    await start();
+    final source = _pendingFile(_randomHex(16));
+    try {
+      await source.parent.create(recursive: true);
+      await source.writeAsBytes(bytes, flush: true);
+    } on Object {
+      await _deleteFileQuietly(source);
+      rethrow;
+    }
+    final jobId = await enqueueUpload(
+      parentId: parentId,
+      name: name,
+      source: source,
+      moveSource: true,
+    );
+    final row = await _db.jobById(jobId);
+    if (row == null || row.state == JobState.failed.index) {
+      throw const VaultServiceException('Staged upload file is missing.');
+    }
+    return UploadJob.fromJson(
+      jsonDecode(row.payload) as Map<String, Object?>,
+    ).nodeId;
+  }
+
   Future<String> _enqueueUpload({
     String? parentId,
     required String name,

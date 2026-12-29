@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core_models/models.dart';
 import '../db/database.dart';
 import '../l10n/l10n.dart';
+import '../mac/mac_selection.dart';
 import '../main.dart';
 import '../ui/clean_surfaces.dart';
 import '../ui/clean_timeline.dart';
@@ -78,6 +79,31 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
   var _actionMenuInFlight = false;
   String? _busyNodeId;
 
+  // Only on the Mac, instead of the selection mode.
+  late final MacFileSelection? _files = orbitIsDesktop
+      ? MacFileSelection(
+          onOpen: _openById,
+          onChanged: () => unawaited(_reloadResults()),
+        )
+      : null;
+
+  void _openById(String id) {
+    final visible = _currentVisible();
+    for (final row in visible) {
+      if (row.id == id) return _openResult(row, visible);
+    }
+  }
+
+  void _openResult(NodeRow row, List<NodeRow> visible) {
+    HapticFeedback.selectionClick();
+    _rememberQuery(_query);
+    if (row.kind == NodeKind.folder.index) {
+      Navigator.of(context).pop(row);
+    } else {
+      _openFile(row, visible);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -105,6 +131,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     _debounce.dispose();
     _focusNode.removeListener(_onFocusChanged);
     _focusNode.dispose();
+    _files?.dispose();
     if (widget.toolbarController == null) {
       _controller.dispose();
     } else {
@@ -499,6 +526,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     final hidden =
         ref.watch(nodeHiddenIdsProvider).valueOrNull ?? const <String>{};
     final visible = _filteredResults(hidden);
+    // A new search briefly has no results, and keeps the selection till then.
+    if (_answered) _files?.update(visible.map(macFileOf));
     final selecting = _selected.isNotEmpty;
     final allSelected = selecting &&
         visible.isNotEmpty &&
@@ -872,29 +901,38 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                       title: l10n.searchNoMatchesTitle,
                       body: l10n.searchNoMatchesBody,
                     )
-                  : CustomScrollView(
-                      key: const ValueKey('search-content'),
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      slivers: [
-                        CleanSliverList(
-                          padding: const EdgeInsets.fromLTRB(
-                            OrbitSpacing.page,
-                            OrbitSpacing.two,
-                            OrbitSpacing.page,
-                            OrbitSpacing.six,
+                  : MacFileArea(
+                      files: _files,
+                      child: CustomScrollView(
+                        key: const ValueKey('search-content'),
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        slivers: [
+                          CleanSliverList(
+                            padding: const EdgeInsets.fromLTRB(
+                              OrbitSpacing.page,
+                              OrbitSpacing.two,
+                              OrbitSpacing.page,
+                              OrbitSpacing.six,
+                            ),
+                            dividerIndent: 74,
+                            itemCount: filtered.length,
+                            itemBuilder: (context, index) => macFileTile(
+                              files: _files,
+                              id: filtered[index].id,
+                              selected: _selected.contains(filtered[index].id),
+                              builder: (selected) => _row(
+                                context,
+                                filtered[index],
+                                loadThumbnail,
+                                selecting,
+                                selected,
+                                filtered,
+                              ),
+                            ),
                           ),
-                          dividerIndent: 74,
-                          itemCount: filtered.length,
-                          itemBuilder: (context, index) => _row(
-                            context,
-                            filtered[index],
-                            loadThumbnail,
-                            selecting,
-                            filtered,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
         ),
       ],
@@ -1131,12 +1169,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
     NodeRow row,
     ThumbnailLoader loadThumbnail,
     bool selecting,
+    bool selected,
     List<NodeRow> visible,
   ) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final folder = row.kind == NodeKind.folder.index;
-    final selected = _selected.contains(row.id);
     final location = vaultLocationFor(row.parentId, _nodesById, l10n);
     final busy = _busyNodeId == row.id;
     final size = folder ? null : _sizes[row.id];
@@ -1177,19 +1215,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
           color: selected ? OrbitColors.accentSoft : Colors.transparent,
           child: InkWell(
             onTap: () {
-              if (selecting) {
+              final files = _files;
+              if (files != null) {
+                files.tap(row.id);
+              } else if (selecting) {
                 _toggleSelected(row.id);
-                return;
-              }
-              HapticFeedback.selectionClick();
-              _rememberQuery(_query);
-              if (folder) {
-                Navigator.of(context).pop(row);
               } else {
-                _openFile(row, visible);
+                _openResult(row, visible);
               }
             },
-            onLongPress: () => _toggleSelected(row.id),
+            onLongPress: _files == null ? () => _toggleSelected(row.id) : null,
             child: ConstrainedBox(
               constraints: const BoxConstraints(
                 minHeight: CleanMetrics.rowMinHeight + 2,
@@ -1263,7 +1298,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                       IconButton(
                         key: ValueKey('search-menu-${row.id}'),
                         tooltip: l10n.libraryMoreActionsTooltip(row.name),
-                        onPressed: busy ? null : () => _openMenu(row),
+                        onPressed: busy
+                            ? null
+                            : () => _files == null
+                                ? unawaited(_openMenu(row))
+                                : _files.openMenu(context, row.id),
                         icon: busy
                             ? const SizedBox(
                                 width: 18,

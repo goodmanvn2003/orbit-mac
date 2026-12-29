@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../db/database.dart';
 import '../l10n/l10n.dart';
 import '../mac/mac_nav.dart';
+import '../mac/mac_selection.dart';
 import '../main.dart';
 import '../ui/clean_surfaces.dart';
 import '../ui/clean_timeline.dart';
@@ -585,6 +586,48 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
   var _selecting = false;
   var _isDragging = false;
 
+  // Only on the Mac, instead of the selection mode.
+  late final MacFileSelection? _files = orbitIsDesktop
+      ? MacFileSelection(onOpen: _openById, loadAll: _allFiles)
+      : null;
+
+  void _openById(String id) {
+    for (final entry in _entries) {
+      if (entry.row.id == id) return _openInOrder(entry);
+    }
+  }
+
+  Future<List<MacFile>> _allFiles() async {
+    final db = ref.read(databaseProvider);
+    final entries = <CategoryFileEntry>[];
+    String? cursor;
+    var more = true;
+    while (more && mounted) {
+      final page = await db.categoryFilesPageResult(
+        widget.filter,
+        limit: 500,
+        afterCursor: cursor,
+      );
+      entries.addAll(page.entries);
+      more = page.hasMore && page.nextCursor != null;
+      cursor = page.nextCursor;
+    }
+    if (!mounted) return const [];
+    // Grouped by date like the screen, which sorts within each date.
+    return _displayOrder([
+      for (final entry in entries)
+        if (!_hiddenIds.contains(entry.row.id)) entry,
+    ]);
+  }
+
+  List<MacFile> _displayOrder(List<CategoryFileEntry> entries) => [
+        for (final group in groupCategoryEntriesByDate(
+          sortCategoryEntries(entries, ref.read(libraryViewProvider)),
+          l10n: context.l10n,
+        ))
+          for (final entry in group.entries) macFileOf(entry.row),
+      ];
+
   @visibleForTesting
   int get debugLoadedCount => _entries.length;
 
@@ -1132,6 +1175,7 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _collapsed.dispose();
+    _files?.dispose();
     _firstPageSub?.cancel();
     _hiddenSub?.cancel();
     _favoriteSub?.cancel();
@@ -1219,6 +1263,13 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
         ? const <CategoryDateGroup>[]
         : groupCategoryEntriesByDate(entries, l10n: l10n);
     _pruneHeaderKeys(groups);
+    _files?.update(
+      [
+        for (final group in groups)
+          for (final entry in group.entries) macFileOf(entry.row),
+      ],
+      complete: entries != null && !_hasMoreAfter && !_hasMoreBefore,
+    );
     final sections = [
       for (final group in groups)
         TimelineSection(
@@ -1285,170 +1336,176 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
                         return OrbitExpandableHeaderSnap(
                           controller: _scrollController,
                           collapseExtent: desktop ? 0 : _heroExtent,
-                          child: CustomScrollView(
-                            controller: _scrollController,
-                            slivers: [
-                              if (!desktop)
-                                SliverToBoxAdapter(
-                                  child: SizedBox(
-                                    height: _heroExtent,
-                                    child: Center(
-                                      child: ValueListenableBuilder<bool>(
-                                        valueListenable: _collapsed,
-                                        builder: (context, collapsed, _) =>
-                                            Semantics(
-                                          header: true,
-                                          child: Text(
-                                            titleText,
-                                            key: collapsed
-                                                ? null
-                                                : const ValueKey(
-                                                    'category-title',
-                                                  ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            textAlign: TextAlign.center,
-                                            style: cleanTitleStyle(context)
-                                                ?.copyWith(fontSize: 42),
+                          child: MacFileArea(
+                            files: _files,
+                            topInset: timelineDateHeaderExtent(context),
+                            child: CustomScrollView(
+                              controller: _scrollController,
+                              slivers: [
+                                if (!desktop)
+                                  SliverToBoxAdapter(
+                                    child: SizedBox(
+                                      height: _heroExtent,
+                                      child: Center(
+                                        child: ValueListenableBuilder<bool>(
+                                          valueListenable: _collapsed,
+                                          builder: (context, collapsed, _) =>
+                                              Semantics(
+                                            header: true,
+                                            child: Text(
+                                              titleText,
+                                              key: collapsed
+                                                  ? null
+                                                  : const ValueKey(
+                                                      'category-title',
+                                                    ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
+                                              style: cleanTitleStyle(context)
+                                                  ?.copyWith(fontSize: 42),
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              if (_selecting) ...[
-                                SliverAppBar(
-                                  pinned: true,
-                                  automaticallyImplyLeading: false,
-                                  toolbarHeight: 60,
-                                  titleSpacing: 0,
-                                  backgroundColor:
-                                      OrbitColors.settingsBackground,
-                                  surfaceTintColor: Colors.transparent,
-                                  scrolledUnderElevation: 0,
-                                  leading: IconButton(
-                                    key: const ValueKey('selection-close'),
-                                    tooltip: l10n.actionCloseSelection,
-                                    icon: OrbitIcon(
-                                      OrbitGlyph.close,
-                                      size: 24,
-                                      color: OrbitColors.textPrimary,
-                                    ),
-                                    onPressed: _endSelection,
-                                  ),
-                                  title: ValueListenableBuilder<bool>(
-                                    valueListenable: _collapsed,
-                                    builder: (context, collapsed, _) {
-                                      if (!collapsed && !desktop) {
-                                        return const SizedBox.shrink();
-                                      }
-                                      return Semantics(
-                                        header: true,
-                                        child: Text(
-                                          titleText,
-                                          key: const ValueKey('category-title'),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: orbitTabularStyle(
-                                            cleanTitleStyle(context),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      key: const ValueKey(
-                                        'selection-select-all',
-                                      ),
-                                      onPressed: _toggleSelectAll,
-                                      child: Text(
-                                        allSelected
-                                            ? l10n.actionClearAll
-                                            : l10n.actionSelectAll,
-                                        style: TextStyle(
-                                          color: OrbitColors.accent,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ] else if (!desktop) ...[
-                                SliverAppBar(
-                                  pinned: true,
-                                  automaticallyImplyLeading: false,
-                                  toolbarHeight: 60,
-                                  titleSpacing: 0,
-                                  backgroundColor:
-                                      OrbitColors.settingsBackground,
-                                  surfaceTintColor: Colors.transparent,
-                                  scrolledUnderElevation: 0,
-                                  leading: IconButton(
-                                    tooltip: l10n.actionBack,
-                                    icon: OrbitIcon(
-                                      OrbitGlyph.chevronLeft,
-                                      size: 26,
-                                      color: OrbitColors.textPrimary,
-                                    ),
-                                    onPressed: () =>
-                                        Navigator.of(context).maybePop(),
-                                  ),
-                                  title: ValueListenableBuilder<bool>(
-                                    valueListenable: _collapsed,
-                                    builder: (context, collapsed, _) {
-                                      if (!collapsed) {
-                                        return const SizedBox.shrink();
-                                      }
-                                      return Semantics(
-                                        header: true,
-                                        child: Text(
-                                          titleText,
-                                          key: const ValueKey('category-title'),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: cleanTitleStyle(context),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                  actions: [
-                                    IconButton(
-                                      key: const ValueKey('category-search'),
-                                      tooltip: l10n.searchHint,
+                                if (_selecting) ...[
+                                  SliverAppBar(
+                                    pinned: true,
+                                    automaticallyImplyLeading: false,
+                                    toolbarHeight: 60,
+                                    titleSpacing: 0,
+                                    backgroundColor:
+                                        OrbitColors.settingsBackground,
+                                    surfaceTintColor: Colors.transparent,
+                                    scrolledUnderElevation: 0,
+                                    leading: IconButton(
+                                      key: const ValueKey('selection-close'),
+                                      tooltip: l10n.actionCloseSelection,
                                       icon: OrbitIcon(
-                                        OrbitGlyph.search,
+                                        OrbitGlyph.close,
                                         size: 24,
                                         color: OrbitColors.textPrimary,
                                       ),
-                                      onPressed: () {
-                                        HapticFeedback.selectionClick();
-                                        Navigator.of(context).push<NodeRow>(
-                                          OrbitPageRoute<NodeRow>(
-                                            builder: (_) =>
-                                                const SearchScreen(),
+                                      onPressed: _endSelection,
+                                    ),
+                                    title: ValueListenableBuilder<bool>(
+                                      valueListenable: _collapsed,
+                                      builder: (context, collapsed, _) {
+                                        if (!collapsed && !desktop) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        return Semantics(
+                                          header: true,
+                                          child: Text(
+                                            titleText,
+                                            key: const ValueKey(
+                                                'category-title'),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: orbitTabularStyle(
+                                              cleanTitleStyle(context),
+                                            ),
                                           ),
                                         );
                                       },
                                     ),
-                                    if (entries != null && entries.isNotEmpty)
-                                      _viewToggle(),
-                                  ],
+                                    actions: [
+                                      TextButton(
+                                        key: const ValueKey(
+                                          'selection-select-all',
+                                        ),
+                                        onPressed: _toggleSelectAll,
+                                        child: Text(
+                                          allSelected
+                                              ? l10n.actionClearAll
+                                              : l10n.actionSelectAll,
+                                          style: TextStyle(
+                                            color: OrbitColors.accent,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ] else if (!desktop) ...[
+                                  SliverAppBar(
+                                    pinned: true,
+                                    automaticallyImplyLeading: false,
+                                    toolbarHeight: 60,
+                                    titleSpacing: 0,
+                                    backgroundColor:
+                                        OrbitColors.settingsBackground,
+                                    surfaceTintColor: Colors.transparent,
+                                    scrolledUnderElevation: 0,
+                                    leading: IconButton(
+                                      tooltip: l10n.actionBack,
+                                      icon: OrbitIcon(
+                                        OrbitGlyph.chevronLeft,
+                                        size: 26,
+                                        color: OrbitColors.textPrimary,
+                                      ),
+                                      onPressed: () =>
+                                          Navigator.of(context).maybePop(),
+                                    ),
+                                    title: ValueListenableBuilder<bool>(
+                                      valueListenable: _collapsed,
+                                      builder: (context, collapsed, _) {
+                                        if (!collapsed) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        return Semantics(
+                                          header: true,
+                                          child: Text(
+                                            titleText,
+                                            key: const ValueKey(
+                                                'category-title'),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: cleanTitleStyle(context),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                    actions: [
+                                      IconButton(
+                                        key: const ValueKey('category-search'),
+                                        tooltip: l10n.searchHint,
+                                        icon: OrbitIcon(
+                                          OrbitGlyph.search,
+                                          size: 24,
+                                          color: OrbitColors.textPrimary,
+                                        ),
+                                        onPressed: () {
+                                          HapticFeedback.selectionClick();
+                                          Navigator.of(context).push<NodeRow>(
+                                            OrbitPageRoute<NodeRow>(
+                                              builder: (_) =>
+                                                  const SearchScreen(),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                      if (entries != null && entries.isNotEmpty)
+                                        _viewToggle(),
+                                    ],
+                                  ),
+                                ],
+                                ..._body(
+                                  context,
+                                  entries,
+                                  groups,
+                                  loadThumbnail,
+                                  loadThumbnailHandle,
+                                  thumbnailUpdates,
+                                  constraints.maxWidth,
+                                ),
+                                SliverToBoxAdapter(
+                                  child: SizedBox(height: desktop ? 24 : 124),
                                 ),
                               ],
-                              ..._body(
-                                context,
-                                entries,
-                                groups,
-                                loadThumbnail,
-                                loadThumbnailHandle,
-                                thumbnailUpdates,
-                                constraints.maxWidth,
-                              ),
-                              SliverToBoxAdapter(
-                                child: SizedBox(height: desktop ? 24 : 124),
-                              ),
-                            ],
+                            ),
                           ),
                         );
                       },
@@ -1937,23 +1994,29 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
       delegate: SliverChildBuilderDelegate(
         (context, index) {
           final entry = group.entries[index];
-          return CleanPhotoTile(
-            key: ValueKey('category-item-${entry.row.id}'),
-            nodeId: entry.row.id,
-            name: entry.row.name,
-            bytes: entry.size,
-            tileSize: tileSize,
-            isVideo: matchesFileFilter(entry.row.name, FileFilter.videos),
-            loadThumbnail: loadThumbnail,
-            loadThumbnailHandle: loadThumbnailHandle,
-            thumbnailFingerprint:
-                '${entry.row.kind}:${entry.row.name}:${entry.row.updatedPhysical}:${entry.row.updatedCounter}',
-            thumbnailUpdates: thumbnailUpdates,
-            heroTag: 'category-${entry.row.id}',
-            onTap: () => _onEntryTap(entry),
-            onLongPress: () => _enterSelection(entry.row),
-            selecting: _selecting,
+          return macFileTile(
+            files: _files,
+            id: entry.row.id,
             selected: _selected.contains(entry.row.id),
+            builder: (selected) => CleanPhotoTile(
+              key: ValueKey('category-item-${entry.row.id}'),
+              nodeId: entry.row.id,
+              name: entry.row.name,
+              bytes: entry.size,
+              tileSize: tileSize,
+              isVideo: matchesFileFilter(entry.row.name, FileFilter.videos),
+              loadThumbnail: loadThumbnail,
+              loadThumbnailHandle: loadThumbnailHandle,
+              thumbnailFingerprint:
+                  '${entry.row.kind}:${entry.row.name}:${entry.row.updatedPhysical}:${entry.row.updatedCounter}',
+              thumbnailUpdates: thumbnailUpdates,
+              heroTag: 'category-${entry.row.id}',
+              onTap: () => _onEntryTap(entry),
+              onLongPress:
+                  _files == null ? () => _enterSelection(entry.row) : null,
+              selecting: _selecting,
+              selected: selected,
+            ),
           );
         },
         childCount: group.entries.length,
@@ -1962,10 +2025,17 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
   }
 
   void _onEntryTap(CategoryFileEntry entry) {
-    if (_selecting) {
+    final files = _files;
+    if (files != null) {
+      files.tap(entry.row.id);
+    } else if (_selecting) {
       _toggleSelected(entry.row);
-      return;
+    } else {
+      _openInOrder(entry);
     }
+  }
+
+  void _openInOrder(CategoryFileEntry entry) {
     final settings = ref.read(libraryViewProvider);
     final entries = sortCategoryEntries(
       [
@@ -1993,7 +2063,11 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
               size: 19,
               color: OrbitColors.textSecondary,
             ),
-      onPressed: busy ? null : () => _openActions(entry),
+      onPressed: busy
+          ? null
+          : () => _files == null
+              ? unawaited(_openActions(entry))
+              : _files.openMenu(context, entry.row.id),
     );
   }
 
@@ -2016,12 +2090,18 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
           ),
           dividerIndent: 74,
           itemCount: group.entries.length,
-          itemBuilder: (context, index) => _listRow(
-            context,
-            group.entries[index],
-            loadThumbnail,
-            loadThumbnailHandle,
-            thumbnailUpdates,
+          itemBuilder: (context, index) => macFileTile(
+            files: _files,
+            id: group.entries[index].row.id,
+            selected: _selected.contains(group.entries[index].row.id),
+            builder: (selected) => _listRow(
+              context,
+              group.entries[index],
+              loadThumbnail,
+              loadThumbnailHandle,
+              thumbnailUpdates,
+              selected,
+            ),
           ),
         ),
       ],
@@ -2034,9 +2114,9 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
     ThumbnailLoader loadThumbnail,
     ThumbnailHandleLoader loadThumbnailHandle,
     Stream<String> thumbnailUpdates,
+    bool selected,
   ) {
     final row = entry.row;
-    final selected = _selected.contains(row.id);
     final isVideo = matchesFileFilter(row.name, FileFilter.videos);
     final isAudio = matchesFileFilter(row.name, FileFilter.audio);
     Widget thumb = ThumbnailImage(
@@ -2082,7 +2162,7 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
           color: selected ? OrbitColors.accentSoft : Colors.transparent,
           child: InkWell(
             onTap: () => _onEntryTap(entry),
-            onLongPress: () => _enterSelection(row),
+            onLongPress: _files == null ? () => _enterSelection(row) : null,
             child: ConstrainedBox(
               constraints: const BoxConstraints(
                 minHeight: CleanMetrics.rowMinHeight + 2,

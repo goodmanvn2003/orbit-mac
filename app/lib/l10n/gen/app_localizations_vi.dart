@@ -3446,6 +3446,152 @@ class AppLocalizationsVi extends AppLocalizations {
   String get macAdd => 'Thêm';
 
   @override
+  String get macMenuFile => 'Tệp';
+
+  @override
+  String get macMenuEdit => 'Sửa';
+
+  @override
+  String get macMenuView => 'Xem';
+
+  @override
+  String get macMenuGo => 'Đi';
+
+  @override
+  String get macMenuWindow => 'Cửa sổ';
+
+  @override
+  String get macMoveTo => 'Di chuyển đến…';
+
+  @override
+  String get macCopyTo => 'Sao chép đến…';
+
+  @override
+  String get macMoveToTrash => 'Chuyển vào Thùng rác';
+
+  @override
+  String get macDeselectAll => 'Bỏ chọn tất cả';
+
+  @override
+  String get macToggleSidebar => 'Hiện hoặc ẩn thanh bên';
+
+  @override
+  String get macEnclosingFolder => 'Thư mục chứa';
+
+  @override
+  String get macRedo => 'Làm lại';
+
+  @override
+  String get macCut => 'Cắt';
+
+  @override
+  String get macPaste => 'Dán';
+
+  @override
+  String get macMenuHelp => 'Trợ giúp';
+
+  @override
+  String get macShortcutsTitle => 'Phím tắt';
+
+  @override
+  String get macHelpSelecting => 'Chọn';
+
+  @override
+  String get macHelpFiles => 'Tệp và thư mục';
+
+  @override
+  String get macHelpWindow => 'Cửa sổ';
+
+  @override
+  String get macHelpSelectOne => 'Chọn một mục';
+
+  @override
+  String get macHelpSelectRange => 'Chọn một dải';
+
+  @override
+  String get macHelpSelectMore => 'Thêm hoặc bớt một mục';
+
+  @override
+  String get macHelpSelectBox => 'Chọn bằng khung';
+
+  @override
+  String get macHelpMoveSelection => 'Di chuyển vùng chọn';
+
+  @override
+  String get macHelpExtendSelection => 'Mở rộng vùng chọn';
+
+  @override
+  String get macHelpMoreActions => 'Thao tác khác';
+
+  @override
+  String get macHelpClick => 'Nhấp';
+
+  @override
+  String get macHelpDoubleClick => 'Nhấp đúp';
+
+  @override
+  String get macHelpShiftClick => 'Shift + nhấp';
+
+  @override
+  String get macHelpCommandClick => 'Command + nhấp';
+
+  @override
+  String get macHelpRightClick => 'Nhấp chuột phải';
+
+  @override
+  String get macHelpDrag => 'Kéo từ chỗ trống';
+
+  @override
+  String get macFilterFolders => 'Lọc thư mục';
+
+  @override
+  String macAddingFiles(int count, int percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tệp',
+    );
+    return 'Đang thêm $_temp0 · $percent%';
+  }
+
+  @override
+  String get detailsBackup => 'Sao lưu';
+
+  @override
+  String get backupOnTelegram => 'Trên Telegram';
+
+  @override
+  String get backupWaiting => 'Đang chờ tải lên';
+
+  @override
+  String backupLocalOnly(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'máy Mac',
+        'pc': 'máy tính',
+        'other': 'điện thoại',
+      },
+    );
+    return 'Chỉ có trên $_temp0 này';
+  }
+
+  @override
+  String get macCompressing => 'Đang nén…';
+
+  @override
+  String get macDeletingRemote => 'Đang xóa khỏi Telegram…';
+
+  @override
+  String get macDeleteWaiting => 'Đang chờ xóa khỏi Telegram';
+
+  @override
+  String get macDeleteKept => 'Các tệp đã xóa vẫn được giữ trên Telegram vì một thiết bị khác đã thay đổi kho này';
+
+  @override
+  String get trashDeleteRemoteNote => 'Bản sao mã hóa trên Telegram cũng bị xóa. Cụm từ khôi phục không thể lấy lại bản sao này.';
+
+  @override
   String get macSyncOff => 'Đồng bộ đang tắt';
 
   @override

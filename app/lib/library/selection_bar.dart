@@ -55,7 +55,10 @@ class _FileSelectionBarState extends State<FileSelectionBar> {
   void didUpdateWidget(covariant FileSelectionBar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.busyKey != widget.busyKey) {
-      _busyKeyNotifier.value = widget.busyKey;
+      // The More sheet may still be open, and cannot rebuild during a build.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _busyKeyNotifier.value = widget.busyKey;
+      });
     }
   }
 

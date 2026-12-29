@@ -3455,6 +3455,153 @@ class AppLocalizationsEn extends AppLocalizations {
   String get macAdd => 'Add';
 
   @override
+  String get macMenuFile => 'File';
+
+  @override
+  String get macMenuEdit => 'Edit';
+
+  @override
+  String get macMenuView => 'View';
+
+  @override
+  String get macMenuGo => 'Go';
+
+  @override
+  String get macMenuWindow => 'Window';
+
+  @override
+  String get macMoveTo => 'Move to…';
+
+  @override
+  String get macCopyTo => 'Copy to…';
+
+  @override
+  String get macMoveToTrash => 'Move to Trash';
+
+  @override
+  String get macDeselectAll => 'Deselect all';
+
+  @override
+  String get macToggleSidebar => 'Show or hide sidebar';
+
+  @override
+  String get macEnclosingFolder => 'Enclosing folder';
+
+  @override
+  String get macRedo => 'Redo';
+
+  @override
+  String get macCut => 'Cut';
+
+  @override
+  String get macPaste => 'Paste';
+
+  @override
+  String get macMenuHelp => 'Help';
+
+  @override
+  String get macShortcutsTitle => 'Keyboard shortcuts';
+
+  @override
+  String get macHelpSelecting => 'Selecting';
+
+  @override
+  String get macHelpFiles => 'Files and folders';
+
+  @override
+  String get macHelpWindow => 'Window';
+
+  @override
+  String get macHelpSelectOne => 'Select one item';
+
+  @override
+  String get macHelpSelectRange => 'Select a range';
+
+  @override
+  String get macHelpSelectMore => 'Add or remove one item';
+
+  @override
+  String get macHelpSelectBox => 'Select with a box';
+
+  @override
+  String get macHelpMoveSelection => 'Move the selection';
+
+  @override
+  String get macHelpExtendSelection => 'Extend the selection';
+
+  @override
+  String get macHelpMoreActions => 'More actions';
+
+  @override
+  String get macHelpClick => 'Click';
+
+  @override
+  String get macHelpDoubleClick => 'Double-click';
+
+  @override
+  String get macHelpShiftClick => 'Shift-click';
+
+  @override
+  String get macHelpCommandClick => 'Command-click';
+
+  @override
+  String get macHelpRightClick => 'Right-click';
+
+  @override
+  String get macHelpDrag => 'Drag from empty space';
+
+  @override
+  String get macFilterFolders => 'Filter folders';
+
+  @override
+  String macAddingFiles(int count, int percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return 'Adding $_temp0 · $percent%';
+  }
+
+  @override
+  String get detailsBackup => 'Backup';
+
+  @override
+  String get backupOnTelegram => 'On Telegram';
+
+  @override
+  String get backupWaiting => 'Waiting to upload';
+
+  @override
+  String backupLocalOnly(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'phone',
+      },
+    );
+    return 'Only on this $_temp0';
+  }
+
+  @override
+  String get macCompressing => 'Compressing…';
+
+  @override
+  String get macDeletingRemote => 'Deleting from Telegram…';
+
+  @override
+  String get macDeleteWaiting => 'Waiting to delete from Telegram';
+
+  @override
+  String get macDeleteKept => 'Deleted files were kept on Telegram, because another device changed this vault';
+
+  @override
+  String get trashDeleteRemoteNote => 'The encrypted copy on Telegram is deleted too. Your recovery phrase cannot bring it back.';
+
+  @override
   String get macSyncOff => 'Sync is off';
 
   @override

@@ -4,14 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../db/database.dart';
 import '../core_models/models.dart';
 import '../l10n/l10n.dart';
+import '../library/library_file_actions.dart';
 import '../library/recent_screen.dart';
 import '../library/rewind_screen.dart';
 import '../main.dart';
+import '../telegram_gateway/local_gateway.dart';
 import '../transfers/transfer_ui.dart';
 import '../ui/format.dart';
 import '../ui/orbit_icons.dart';
 import '../ui/theme.dart';
 import '../ui/tokens.dart';
+import '../vault/remote_deletions.dart';
 import '../vault/telegram_sync.dart';
 import 'mac_nav.dart';
 import 'mac_window.dart';
@@ -313,7 +316,8 @@ class _SidebarRow extends StatelessWidget {
   }
 }
 
-/// Always at the bottom: running imports and uploads first, then sync.
+/// Always at the bottom: a ZIP being built, then imports and uploads, then
+/// anything that failed, then sync.
 class _SyncStatusRow extends ConsumerWidget {
   const _SyncStatusRow({required this.selected, required this.onTap});
 
@@ -323,38 +327,73 @@ class _SyncStatusRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final pill = transferPillInfo(
-      ref.watch(transferJobsProvider).valueOrNull ?? const [],
-    );
+    final zip = ref.watch(zipProgressProvider);
+    final jobs = ref.watch(transferJobsProvider).valueOrNull ?? const [];
+    final pill = zip == null ? transferPillInfo(jobs) : null;
+    final failed = jobs.any((job) => job.state == JobState.failed.index);
     final sync = ref.watch(syncStatusProvider).valueOrNull ??
         const SyncStatus(SyncPhase.off);
     final syncing = sync.phase == SyncPhase.syncing;
-    final attention = sync.phase == SyncPhase.needsAttention;
-    final label = pill != null
-        ? l10n.transfersPillLabel(pill.count, pill.percent)
-        : switch (sync.phase) {
-            SyncPhase.off => l10n.macSyncOff,
-            SyncPhase.notConnected => l10n.syncStatusNotConnected,
-            SyncPhase.paused => l10n.syncStatusPaused,
-            SyncPhase.syncing when sync.total > 0 =>
-              l10n.macSyncProgress(sync.done, sync.total),
-            SyncPhase.syncing => l10n.syncStatusSyncing,
-            SyncPhase.waiting => l10n.syncStatusWaiting,
-            SyncPhase.needsAttention => l10n.syncStatusAttention,
-            SyncPhase.upToDate => l10n.syncStatusUpToDate,
-          };
-    final progress = pill?.progress ??
+    // A vault that lives on Telegram has no separate sync to be off.
+    final onTelegram = ref.watch(telegramGatewayProvider) is! LocalGateway;
+    final attention = failed || sync.phase == SyncPhase.needsAttention;
+    final deletion = ref.watch(remoteDeletionStatusProvider).valueOrNull;
+    final deleting = deletion?.phase == RemoteDeletionPhase.deleting;
+    final busy = zip != null || pill != null;
+    final label = zip != null
+        ? l10n.macCompressing
+        : pill != null
+            ? onTelegram
+                ? l10n.transfersPillLabel(pill.count, pill.percent)
+                // Only into the vault on this Mac. Sync comes after.
+                : l10n.macAddingFiles(pill.count, pill.percent)
+            : failed
+                ? l10n.syncStatusAttention
+                : deletion != null
+                    ? switch (deletion.phase) {
+                        RemoteDeletionPhase.deleting => l10n.macDeletingRemote,
+                        RemoteDeletionPhase.waiting => l10n.macDeleteWaiting,
+                        RemoteDeletionPhase.kept => l10n.macDeleteKept,
+                      }
+                    : switch (sync.phase) {
+                        SyncPhase.off when onTelegram =>
+                          l10n.settingsTelegramConnectedTitle,
+                        SyncPhase.off => l10n.macSyncOff,
+                        SyncPhase.notConnected => l10n.syncStatusNotConnected,
+                        SyncPhase.paused => l10n.syncStatusPaused,
+                        SyncPhase.syncing when sync.total > 0 =>
+                          l10n.macSyncProgress(sync.done, sync.total),
+                        SyncPhase.syncing => l10n.syncStatusSyncing,
+                        SyncPhase.waiting => l10n.syncStatusWaiting,
+                        SyncPhase.needsAttention => l10n.syncStatusAttention,
+                        SyncPhase.upToDate => l10n.syncStatusUpToDate,
+                      };
+    final progress = zip ??
+        pill?.progress ??
+        (deleting ? deletion!.done / deletion.total : null) ??
         (syncing && sync.total > 0 ? sync.done / sync.total : null);
-    final glyph = pill != null
-        ? OrbitGlyph.upload
-        : switch (sync.phase) {
-            SyncPhase.off || SyncPhase.notConnected => OrbitGlyph.lock,
-            SyncPhase.paused => OrbitGlyph.pause,
-            SyncPhase.needsAttention => OrbitGlyph.alert,
-            SyncPhase.upToDate => OrbitGlyph.cloudCheck,
-            _ => OrbitGlyph.cloud,
-          };
-    final color = attention && pill == null
+    final glyph = zip != null
+        ? OrbitGlyph.archive
+        : pill != null
+            ? OrbitGlyph.upload
+            : failed
+                ? OrbitGlyph.alert
+                : deletion != null
+                    ? switch (deletion.phase) {
+                        RemoteDeletionPhase.kept => OrbitGlyph.info,
+                        _ => OrbitGlyph.trash,
+                      }
+                    : switch (sync.phase) {
+                        SyncPhase.off when onTelegram => OrbitGlyph.cloudCheck,
+                        SyncPhase.off ||
+                        SyncPhase.notConnected =>
+                          OrbitGlyph.lock,
+                        SyncPhase.paused => OrbitGlyph.pause,
+                        SyncPhase.needsAttention => OrbitGlyph.alert,
+                        SyncPhase.upToDate => OrbitGlyph.cloudCheck,
+                        _ => OrbitGlyph.cloud,
+                      };
+    final color = attention && !busy
         ? Theme.of(context).colorScheme.error
         : selected
             ? OrbitColors.accent
@@ -384,7 +423,7 @@ class _SyncStatusRow extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           label,
-                          maxLines: 2,
+                          maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: orbitTabularStyle(
                             Theme.of(context)
@@ -402,7 +441,9 @@ class _SyncStatusRow extends ConsumerWidget {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(OrbitRadii.full),
                         child: LinearProgressIndicator(
-                          value: progress.clamp(0, 1).toDouble(),
+                          // Small files go in one piece, so there is no
+                          // number between the start and the end.
+                          value: progress > 0 && progress < 1 ? progress : null,
                           minHeight: 3,
                           backgroundColor: OrbitColors.hairline,
                           color: OrbitColors.accent,

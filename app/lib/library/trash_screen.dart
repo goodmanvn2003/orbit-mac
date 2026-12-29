@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core_models/models.dart';
 import '../l10n/l10n.dart';
+import '../mac/mac_selection.dart';
 import '../main.dart';
 import '../ui/clean_surfaces.dart';
 import '../ui/components.dart';
@@ -12,6 +13,7 @@ import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
 import '../ui/theme.dart';
 import '../ui/tokens.dart';
+import '../vault/telegram_sync.dart';
 import '../vault/vault_service.dart';
 import 'library_file_actions.dart' show vaultLocationFor;
 
@@ -50,6 +52,37 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
   final Map<String, String> _busy = <String, String>{};
   final Set<String> _confirming = <String>{};
   String? _batchBusy;
+
+  // Only on the Mac, instead of the selection mode.
+  late final MacFileSelection? _files = orbitIsDesktop
+      ? MacFileSelection(
+          kind: MacFileKind.trash,
+          onOpen: (_) {},
+          onRestore: (ids) => _onSelected(ids, _restoreSelected),
+          onPurge: (ids) => _onSelected(ids, _purgeSelected),
+        )
+      : null;
+
+  Future<void> _onSelected(
+    Set<String> ids,
+    Future<void> Function() action,
+  ) async {
+    _commandIds = ids;
+    try {
+      await action();
+    } finally {
+      _commandIds = null;
+    }
+  }
+
+  /// Items a Mac command is working on. The phone uses [_selected].
+  Set<String>? _commandIds;
+
+  @override
+  void dispose() {
+    _files?.dispose();
+    super.dispose();
+  }
 
   void _toast(String message) {
     OrbitToast.showOn(
@@ -146,7 +179,7 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
     final entries = _entries ?? const <_TrashEntry>[];
     return [
       for (final entry in entries)
-        if (_selected.contains(entry.id)) entry,
+        if ((_commandIds ?? _selected).contains(entry.id)) entry,
     ];
   }
 
@@ -156,6 +189,16 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
     final l10n = context.l10n;
     final entries = _entries;
     final selecting = _selected.isNotEmpty;
+    if (entries != null) {
+      _files?.update([
+        for (final entry in entries)
+          (
+            id: entry.id,
+            folder: entry.node.kind == NodeKind.folder,
+            zip: false
+          ),
+      ]);
+    }
     final embedded = EmbeddedPage.of(context);
     final emptyBusy = _busy.containsKey(_emptyBusyKey);
     final batchBusy = _batchBusy != null;
@@ -284,61 +327,73 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
                                       title: l10n.trashEmptyTitle,
                                       body: l10n.trashEmptyBody,
                                     )
-                                  : CustomScrollView(
-                                      key: const ValueKey('trash-content'),
-                                      slivers: [
-                                        SliverPadding(
-                                          padding: EdgeInsets.fromLTRB(
-                                            OrbitSpacing.page + inset,
-                                            2,
-                                            OrbitSpacing.page + inset,
-                                            0,
-                                          ),
-                                          sliver: SliverToBoxAdapter(
-                                            child: Padding(
-                                              padding:
-                                                  const EdgeInsets.fromLTRB(
-                                                10,
-                                                0,
-                                                4,
-                                                10,
-                                              ),
-                                              child: Text(
-                                                l10n.itemsCount(entries.length),
-                                                key: const ValueKey(
-                                                  'trash-count',
+                                  : MacFileArea(
+                                      files: _files,
+                                      child: CustomScrollView(
+                                        key: const ValueKey('trash-content'),
+                                        slivers: [
+                                          SliverPadding(
+                                            padding: EdgeInsets.fromLTRB(
+                                              OrbitSpacing.page + inset,
+                                              2,
+                                              OrbitSpacing.page + inset,
+                                              0,
+                                            ),
+                                            sliver: SliverToBoxAdapter(
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.fromLTRB(
+                                                  10,
+                                                  0,
+                                                  4,
+                                                  10,
                                                 ),
-                                                style: orbitTabularStyle(
-                                                  Theme.of(context)
-                                                      .textTheme
-                                                      .bodyMedium
-                                                      ?.copyWith(
-                                                        fontSize: 14,
-                                                        fontWeight:
-                                                            FontWeight.w500,
-                                                        color: OrbitColors
-                                                            .textSecondary,
-                                                      ),
+                                                child: Text(
+                                                  l10n.itemsCount(
+                                                      entries.length),
+                                                  key: const ValueKey(
+                                                    'trash-count',
+                                                  ),
+                                                  style: orbitTabularStyle(
+                                                    Theme.of(context)
+                                                        .textTheme
+                                                        .bodyMedium
+                                                        ?.copyWith(
+                                                          fontSize: 14,
+                                                          fontWeight:
+                                                              FontWeight.w500,
+                                                          color: OrbitColors
+                                                              .textSecondary,
+                                                        ),
+                                                  ),
                                                 ),
                                               ),
                                             ),
                                           ),
-                                        ),
-                                        CleanSliverList(
-                                          padding: EdgeInsets.fromLTRB(
-                                            OrbitSpacing.page + inset,
-                                            0,
-                                            OrbitSpacing.page + inset,
-                                            36,
+                                          CleanSliverList(
+                                            padding: EdgeInsets.fromLTRB(
+                                              OrbitSpacing.page + inset,
+                                              0,
+                                              OrbitSpacing.page + inset,
+                                              36,
+                                            ),
+                                            dividerIndent: 72,
+                                            itemCount: entries.length,
+                                            itemBuilder: (context, index) =>
+                                                macFileTile(
+                                              files: _files,
+                                              id: entries[index].id,
+                                              selected: _selected
+                                                  .contains(entries[index].id),
+                                              builder: (selected) => _row(
+                                                context,
+                                                entries[index],
+                                                selected,
+                                              ),
+                                            ),
                                           ),
-                                          dividerIndent: 72,
-                                          itemCount: entries.length,
-                                          itemBuilder: (context, index) => _row(
-                                            context,
-                                            entries[index],
-                                          ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                     ),
                   ],
@@ -462,12 +517,11 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
     );
   }
 
-  Widget _row(BuildContext context, _TrashEntry entry) {
+  Widget _row(BuildContext context, _TrashEntry entry, bool selected) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final node = entry.node;
     final folder = node.kind == NodeKind.folder;
-    final selected = _selected.contains(node.id);
     final loadThumbnail = ref.read(vaultServiceProvider).thumbnailEntryFor;
     final busyAction = _busy[node.id];
     final emptyBusy = _busy.containsKey(_emptyBusyKey);
@@ -481,7 +535,9 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
       child: Ink(
         color: selected ? OrbitColors.accentSoft : Colors.transparent,
         child: InkWell(
-          onLongPress: busy ? null : () => _toggleSelected(node.id),
+          onTap: _files == null ? null : () => _files.tap(node.id),
+          onLongPress:
+              busy || _files != null ? null : () => _toggleSelected(node.id),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               OrbitSpacing.two,
@@ -495,15 +551,16 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Semantics(
-                      label: node.name,
-                      child: Checkbox(
-                        key: ValueKey('trash-check-${node.id}'),
-                        value: selected,
-                        onChanged:
-                            busy ? null : (_) => _toggleSelected(node.id),
+                    if (_files == null)
+                      Semantics(
+                        label: node.name,
+                        child: Checkbox(
+                          key: ValueKey('trash-check-${node.id}'),
+                          value: selected,
+                          onChanged:
+                              busy ? null : (_) => _toggleSelected(node.id),
+                        ),
                       ),
-                    ),
                     const SizedBox(width: OrbitSpacing.one),
                     if (folder)
                       TypeTile(name: node.name, folder: true, size: 44)
@@ -615,6 +672,15 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
     }
   }
 
+  /// Permanent deletion also covers the copy on Telegram, if there is one.
+  String _withRemoteNote(String body) {
+    // Read here so that it is running whichever vault is open.
+    final remote = ref.read(remoteDeletionsProvider) != null ||
+        (ref.read(syncStatusProvider).valueOrNull?.phase ?? SyncPhase.off) !=
+            SyncPhase.off;
+    return remote ? '$body\n\n${context.l10n.trashDeleteRemoteNote}' : body;
+  }
+
   Future<void> _purge(_TrashEntry entry) async {
     if (_busy.containsKey(entry.id) ||
         _confirming.contains(entry.id) ||
@@ -629,7 +695,7 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
       confirmKey: const ValueKey('trash-purge-confirm'),
       cancelKey: const ValueKey('trash-purge-cancel'),
       title: l10n.trashDeleteConfirmTitle,
-      body: l10n.trashDeleteConfirmBody(entry.name),
+      body: _withRemoteNote(l10n.trashDeleteConfirmBody(entry.name)),
       confirmLabel: l10n.actionDelete,
       destructive: true,
     );
@@ -667,7 +733,7 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
       confirmKey: const ValueKey('trash-empty-confirm'),
       cancelKey: const ValueKey('trash-empty-cancel'),
       title: l10n.trashEmptyConfirmTitle,
-      body: l10n.trashEmptyConfirmBody(l10n.itemsCount(count)),
+      body: _withRemoteNote(l10n.trashEmptyConfirmBody(l10n.itemsCount(count))),
       confirmLabel: l10n.trashEmptyAction,
       destructive: true,
     );
@@ -732,9 +798,11 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
       confirmKey: const ValueKey('trash-batch-purge-confirm'),
       cancelKey: const ValueKey('trash-batch-purge-cancel'),
       title: l10n.trashDeleteConfirmTitle,
-      body: entries.length == 1
-          ? l10n.trashDeleteConfirmBody(entries.single.name)
-          : l10n.trashPurgeSelectedBody(entries.length),
+      body: _withRemoteNote(
+        entries.length == 1
+            ? l10n.trashDeleteConfirmBody(entries.single.name)
+            : l10n.trashPurgeSelectedBody(entries.length),
+      ),
       confirmLabel: l10n.actionDelete,
       destructive: true,
     );

@@ -18,6 +18,7 @@ import 'core_crypto/block_crypto.dart' show cipherBlockOverhead;
 import 'core_models/models.dart';
 import 'db/database.dart';
 import 'l10n/l10n.dart';
+import 'mac/mac_menu.dart';
 import 'mac/mac_window.dart';
 import 'ocr/mlkit_ocr_service.dart';
 import 'ocr/ocr_service.dart';
@@ -49,6 +50,7 @@ import 'ui/locale_store.dart';
 import 'ui/theme_store.dart';
 import 'sharing/orbit_picker.dart';
 import 'sharing/share_inbox.dart';
+import 'vault/remote_deletions.dart';
 import 'vault/metadata_sync.dart';
 import 'vault/resilient_channel.dart';
 import 'vault/secret_store.dart';
@@ -443,6 +445,23 @@ final syncStatusProvider = StreamProvider<SyncStatus>(
       Stream.value(const SyncStatus(SyncPhase.off)),
 );
 
+/// Removes permanently deleted files from Telegram. Null for local vaults,
+/// where sync does it.
+final remoteDeletionsProvider = Provider<RemoteDeletions?>((ref) {
+  if (ref.watch(vaultSessionProvider) == null ||
+      ref.watch(telegramGatewayProvider) is LocalGateway) {
+    return null;
+  }
+  final deletions = RemoteDeletions(ref.watch(vaultServiceProvider));
+  unawaited(deletions.start());
+  ref.onDispose(deletions.dispose);
+  return deletions;
+});
+
+final remoteDeletionStatusProvider = StreamProvider<RemoteDeletionStatus?>(
+  (ref) => ref.watch(remoteDeletionsProvider)?.watch() ?? Stream.value(null),
+);
+
 /// The app's strings for work that has no widget context.
 AppLocalizations _currentStrings(String? preference) => lookupAppLocalizations(
       resolveAppLocale(
@@ -712,6 +731,7 @@ class _OrbitAppState extends ConsumerState<OrbitApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     ref.read(telegramSyncProvider);
+    ref.read(remoteDeletionsProvider);
     unawaited(
       ref.read(updateControllerProvider.notifier).checkForUpdate(silent: true),
     );
@@ -836,10 +856,12 @@ class _OrbitAppState extends ConsumerState<OrbitApp>
       themeMode: ThemeMode.light,
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: overlayStyle,
-        child: MacWindowFrame(
-          child: session == null
-              ? (child ?? const SizedBox.shrink())
-              : _AppLockGate(child: child ?? const SizedBox.shrink()),
+        child: MacMenuBar(
+          child: MacWindowFrame(
+            child: session == null
+                ? (child ?? const SizedBox.shrink())
+                : _AppLockGate(child: child ?? const SizedBox.shrink()),
+          ),
         ),
       ),
       home: session == null

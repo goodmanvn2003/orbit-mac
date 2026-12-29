@@ -3455,6 +3455,153 @@ class AppLocalizationsEs extends AppLocalizations {
   String get macAdd => 'Añadir';
 
   @override
+  String get macMenuFile => 'Archivo';
+
+  @override
+  String get macMenuEdit => 'Edición';
+
+  @override
+  String get macMenuView => 'Visualización';
+
+  @override
+  String get macMenuGo => 'Ir';
+
+  @override
+  String get macMenuWindow => 'Ventana';
+
+  @override
+  String get macMoveTo => 'Mover a…';
+
+  @override
+  String get macCopyTo => 'Copiar en…';
+
+  @override
+  String get macMoveToTrash => 'Mover a la Papelera';
+
+  @override
+  String get macDeselectAll => 'Deseleccionar todo';
+
+  @override
+  String get macToggleSidebar => 'Mostrar u ocultar barra lateral';
+
+  @override
+  String get macEnclosingFolder => 'Carpeta contenedora';
+
+  @override
+  String get macRedo => 'Rehacer';
+
+  @override
+  String get macCut => 'Cortar';
+
+  @override
+  String get macPaste => 'Pegar';
+
+  @override
+  String get macMenuHelp => 'Ayuda';
+
+  @override
+  String get macShortcutsTitle => 'Atajos de teclado';
+
+  @override
+  String get macHelpSelecting => 'Selección';
+
+  @override
+  String get macHelpFiles => 'Archivos y carpetas';
+
+  @override
+  String get macHelpWindow => 'Ventana';
+
+  @override
+  String get macHelpSelectOne => 'Seleccionar un elemento';
+
+  @override
+  String get macHelpSelectRange => 'Seleccionar un rango';
+
+  @override
+  String get macHelpSelectMore => 'Añadir o quitar un elemento';
+
+  @override
+  String get macHelpSelectBox => 'Seleccionar con un recuadro';
+
+  @override
+  String get macHelpMoveSelection => 'Mover la selección';
+
+  @override
+  String get macHelpExtendSelection => 'Ampliar la selección';
+
+  @override
+  String get macHelpMoreActions => 'Más acciones';
+
+  @override
+  String get macHelpClick => 'Clic';
+
+  @override
+  String get macHelpDoubleClick => 'Doble clic';
+
+  @override
+  String get macHelpShiftClick => 'Mayúsculas + clic';
+
+  @override
+  String get macHelpCommandClick => 'Comando + clic';
+
+  @override
+  String get macHelpRightClick => 'Clic derecho';
+
+  @override
+  String get macHelpDrag => 'Arrastrar desde un espacio vacío';
+
+  @override
+  String get macFilterFolders => 'Filtrar carpetas';
+
+  @override
+  String macAddingFiles(int count, int percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count archivos',
+      one: '1 archivo',
+    );
+    return 'Añadiendo $_temp0 · $percent%';
+  }
+
+  @override
+  String get detailsBackup => 'Copia de seguridad';
+
+  @override
+  String get backupOnTelegram => 'En Telegram';
+
+  @override
+  String get backupWaiting => 'Pendiente de subir';
+
+  @override
+  String backupLocalOnly(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': 'Mac',
+        'pc': 'PC',
+        'other': 'teléfono',
+      },
+    );
+    return 'Solo en este $_temp0';
+  }
+
+  @override
+  String get macCompressing => 'Comprimiendo…';
+
+  @override
+  String get macDeletingRemote => 'Eliminando de Telegram…';
+
+  @override
+  String get macDeleteWaiting => 'En espera para eliminar de Telegram';
+
+  @override
+  String get macDeleteKept => 'Los archivos eliminados se conservaron en Telegram porque otro dispositivo cambió esta bóveda';
+
+  @override
+  String get trashDeleteRemoteNote => 'También se elimina la copia cifrada de Telegram. Tu frase de recuperación no puede recuperarla.';
+
+  @override
   String get macSyncOff => 'La sincronización está desactivada';
 
   @override

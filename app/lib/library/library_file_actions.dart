@@ -21,6 +21,7 @@ import '../vault/vault_service.dart';
 import 'archive_screen.dart';
 import 'archive_service.dart';
 import 'favorites_store.dart';
+import 'file_backup_state.dart';
 import 'node_history_screen.dart';
 import 'save_copy_dialog.dart';
 
@@ -30,8 +31,18 @@ final archiveServiceProvider = Provider<ArchiveService>(
   (ref) => ArchiveService(
     db: ref.watch(databaseProvider),
     vault: ref.watch(vaultServiceProvider),
+    // The same queue as imports, for its progress, retries, and rules.
+    saveZip: (parentId, name, bytes) =>
+        ref.read(transferQueueProvider).enqueueBytes(
+              parentId: parentId,
+              name: name,
+              bytes: bytes,
+            ),
   ),
 );
+
+/// How far building a ZIP has come, or null when none is being built.
+final zipProgressProvider = StateProvider<double?>((ref) => null);
 
 enum FileAction {
   rename,
@@ -721,7 +732,7 @@ String _fileTypeLabel(String name, AppLocalizations l10n) {
   return l10n.detailsFileType(ext.toUpperCase());
 }
 
-class _DetailsSheet extends StatelessWidget {
+class _DetailsSheet extends ConsumerWidget {
   const _DetailsSheet({
     required this.row,
     required this.size,
@@ -739,8 +750,11 @@ class _DetailsSheet extends StatelessWidget {
   final Key sheetKey;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final folder = row.kind == NodeKind.folder.index;
+    final backup = orbitIsDesktop && !folder
+        ? ref.watch(fileBackupStateProvider(row.id)).valueOrNull
+        : null;
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final rows = <(OrbitGlyph, String, String)>[
@@ -772,6 +786,20 @@ class _DetailsSheet extends StatelessWidget {
         l10n.detailsStored,
         l10n.detailsEncryptedBeforeStorage,
       ),
+      if (backup != null)
+        (
+          switch (backup) {
+            FileBackupState.onTelegram => OrbitGlyph.cloudCheck,
+            FileBackupState.waiting => OrbitGlyph.upload,
+            FileBackupState.localOnly => OrbitGlyph.cloud,
+          },
+          l10n.detailsBackup,
+          switch (backup) {
+            FileBackupState.onTelegram => l10n.backupOnTelegram,
+            FileBackupState.waiting => l10n.backupWaiting,
+            FileBackupState.localOnly => l10n.backupLocalOnly(deviceKind),
+          },
+        ),
     ];
     return SafeArea(
       top: false,
@@ -1486,13 +1514,16 @@ Future<bool> compressNodes(
 }) async {
   if (rows.isEmpty) return false;
   onBusy?.call(true);
+  final db = ref.read(databaseProvider);
+  final progress = ref.read(zipProgressProvider.notifier);
   try {
     final service = ref.read(archiveServiceProvider);
     final newId = await service.createZipFromNodes(
       [for (final row in rows) row.id],
       parentId: parentId,
+      onProgress: (value) => progress.state = value,
     );
-    final created = await ref.read(databaseProvider).nodeById(newId);
+    final created = await db.nodeById(newId);
     _toast(
       messenger,
       l10n.compressCreated(created?.name ?? 'archive.zip'),
@@ -1512,6 +1543,7 @@ Future<bool> compressNodes(
   } on Object {
     _toast(messenger, l10n.compressFailed, bottomOffset: bottomOffset);
   } finally {
+    progress.state = null;
     onBusy?.call(false);
   }
   return false;

@@ -3462,6 +3462,152 @@ class AppLocalizationsJa extends AppLocalizations {
   String get macAdd => '追加';
 
   @override
+  String get macMenuFile => 'ファイル';
+
+  @override
+  String get macMenuEdit => '編集';
+
+  @override
+  String get macMenuView => '表示';
+
+  @override
+  String get macMenuGo => '移動';
+
+  @override
+  String get macMenuWindow => 'ウインドウ';
+
+  @override
+  String get macMoveTo => '移動先を選択…';
+
+  @override
+  String get macCopyTo => 'コピー先を選択…';
+
+  @override
+  String get macMoveToTrash => 'ゴミ箱に移動';
+
+  @override
+  String get macDeselectAll => '選択を解除';
+
+  @override
+  String get macToggleSidebar => 'サイドバーを表示/非表示';
+
+  @override
+  String get macEnclosingFolder => '上の階層のフォルダ';
+
+  @override
+  String get macRedo => 'やり直す';
+
+  @override
+  String get macCut => 'カット';
+
+  @override
+  String get macPaste => 'ペースト';
+
+  @override
+  String get macMenuHelp => 'ヘルプ';
+
+  @override
+  String get macShortcutsTitle => 'キーボードショートカット';
+
+  @override
+  String get macHelpSelecting => '選択';
+
+  @override
+  String get macHelpFiles => 'ファイルとフォルダ';
+
+  @override
+  String get macHelpWindow => 'ウインドウ';
+
+  @override
+  String get macHelpSelectOne => '1 項目を選択';
+
+  @override
+  String get macHelpSelectRange => '範囲を選択';
+
+  @override
+  String get macHelpSelectMore => '1 項目を追加または解除';
+
+  @override
+  String get macHelpSelectBox => '囲んで選択';
+
+  @override
+  String get macHelpMoveSelection => '選択を移動';
+
+  @override
+  String get macHelpExtendSelection => '選択範囲を広げる';
+
+  @override
+  String get macHelpMoreActions => 'その他の操作';
+
+  @override
+  String get macHelpClick => 'クリック';
+
+  @override
+  String get macHelpDoubleClick => 'ダブルクリック';
+
+  @override
+  String get macHelpShiftClick => 'Shift + クリック';
+
+  @override
+  String get macHelpCommandClick => 'Command + クリック';
+
+  @override
+  String get macHelpRightClick => '右クリック';
+
+  @override
+  String get macHelpDrag => '空いている場所からドラッグ';
+
+  @override
+  String get macFilterFolders => 'フォルダを絞り込む';
+
+  @override
+  String macAddingFiles(int count, int percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個のファイル',
+    );
+    return '$_temp0を追加中 · $percent%';
+  }
+
+  @override
+  String get detailsBackup => 'バックアップ';
+
+  @override
+  String get backupOnTelegram => 'Telegram にあります';
+
+  @override
+  String get backupWaiting => 'アップロード待ち';
+
+  @override
+  String backupLocalOnly(String device) {
+    String _temp0 = intl.Intl.selectLogic(
+      device,
+      {
+        'mac': ' Mac',
+        'pc': ' PC',
+        'other': 'スマートフォン',
+      },
+    );
+    return 'この$_temp0のみ';
+  }
+
+  @override
+  String get macCompressing => '圧縮中…';
+
+  @override
+  String get macDeletingRemote => 'Telegram から削除中…';
+
+  @override
+  String get macDeleteWaiting => 'Telegram からの削除待ち';
+
+  @override
+  String get macDeleteKept => '別のデバイスがこの保管庫を変更したため、削除したファイルは Telegram に残されています';
+
+  @override
+  String get trashDeleteRemoteNote => 'Telegram 上の暗号化されたコピーも削除されます。リカバリーフレーズでも元に戻せません。';
+
+  @override
   String get macSyncOff => '同期はオフです';
 
   @override

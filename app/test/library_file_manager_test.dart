@@ -6,8 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orbit/l10n/l10n.dart';
 import 'package:orbit/core_models/file_kinds.dart';
 import 'package:orbit/db/database.dart';
+import 'package:orbit/library/archive_service.dart';
+import 'package:orbit/library/library_file_actions.dart';
+import 'package:orbit/library/selection_bar.dart';
 import 'package:orbit/library/library_view_store.dart';
 import 'package:orbit/main.dart';
 import 'package:orbit/sharing/share_service.dart';
@@ -107,6 +111,15 @@ Future<_TestApp> _pumpApp(
     service: container.read(vaultServiceProvider),
   );
 }
+
+/// Saves ZIPs directly. The upload queue needs real time, and has its own
+/// tests.
+final _directZips = archiveServiceProvider.overrideWith(
+  (ref) => ArchiveService(
+    db: ref.watch(databaseProvider),
+    vault: ref.watch(vaultServiceProvider),
+  ),
+);
 
 Future<void> _stop(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox.shrink());
@@ -508,7 +521,8 @@ void main() {
 
   testWidgets('favorites, hidden items, compress and archive actions work',
       (tester) async {
-    final app = await _pumpApp(tester, width: 600, height: 1600);
+    final app = await _pumpApp(tester,
+        overrides: [_directZips], width: 600, height: 1600);
     final box = await app.service.createFolder(null, 'Box');
     final a = await app.service.importFile(box, 'a.txt', utf8.encode('a'));
     final b = await app.service.importFile(box, 'b.txt', utf8.encode('b'));
@@ -874,7 +888,8 @@ void main() {
 
   testWidgets('category pages support action sheet and batch selection',
       (tester) async {
-    final app = await _pumpApp(tester, width: 390, height: 900);
+    final app = await _pumpApp(tester,
+        overrides: [_directZips], width: 390, height: 900);
     final photo1 = await app.service.importFile(
       null,
       'one.png',
@@ -1178,5 +1193,43 @@ void main() {
       'Archived Box',
     );
     await _stop(tester);
+  });
+
+  testWidgets('a slow action can finish while the More sheet closes',
+      (tester) async {
+    const key = ValueKey('selection-compress');
+    final busy = ValueNotifier<Key?>(null);
+    addTearDown(busy.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ValueListenableBuilder<Key?>(
+            valueListenable: busy,
+            builder: (_, value, __) => FileSelectionBar(
+              busyKey: value,
+              actions: [
+                SelectionAction(
+                  key: key,
+                  icon: Icons.archive,
+                  label: 'Compress',
+                  onTap: () => busy.value = key,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('selection-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(key));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    busy.value = null;
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(key), findsNothing);
   });
 }

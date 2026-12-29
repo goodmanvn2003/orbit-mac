@@ -47,7 +47,8 @@ const int maxBundleImportBytes = 36 * 1024 * 1024;
 /// Sentinel chat id and remote id prefix for Stage-1 local encrypted files.
 const String pendingUploadChatId = 'pending_upload';
 
-bool _isPendingUploadParts(List<PartRef> parts) =>
+/// Whether [parts] are still only staged on this device.
+bool isPendingUploadParts(List<PartRef> parts) =>
     parts.length == 1 &&
     parts.single.chatId == pendingUploadChatId &&
     parts.single.remoteFileId.startsWith(localStagedRemotePrefix);
@@ -65,7 +66,7 @@ Future<VaultSnapshot> readVaultSnapshot(
       final syncedNodeIds = <String>{};
       final syncedVersions = <VersionWithParts>[];
       for (final entry in await db.allVersionsWithParts()) {
-        if (_isPendingUploadParts(entry.parts)) {
+        if (isPendingUploadParts(entry.parts)) {
           pendingNodeIds.add(entry.version.nodeId);
         } else {
           syncedNodeIds.add(entry.version.nodeId);
@@ -89,6 +90,11 @@ Future<VaultSnapshot> readVaultSnapshot(
         appliedOpIds: appliedOpIds,
       );
     });
+
+/// Telegram messages of purged files that still have to be deleted, by chat.
+const String pendingRemoteDeletesSettingKey = 'vault.pending_remote_deletes_v1';
+
+enum RemoteDeletionResult { nothing, deleted, kept }
 
 const String localStagedRemotePrefix = 'local-staged:';
 const int _opsBatchSize = 200;
@@ -651,7 +657,7 @@ class VaultService {
   Future<void> removeLocalStagedNode(String nodeId) async {
     final versions = await _db.versionsWithPartsForNodes({nodeId});
     if (versions.isEmpty) return;
-    if (versions.any((entry) => !_isPendingUploadParts(entry.parts))) {
+    if (versions.any((entry) => !isPendingUploadParts(entry.parts))) {
       return;
     }
     await _db.transaction(() async {
@@ -1083,7 +1089,7 @@ class VaultService {
       final stalePendingVersions = reusedNodeIds.isEmpty
           ? const <VersionWithParts>[]
           : (await _db.versionsWithPartsForNodes(reusedNodeIds))
-              .where((entry) => _isPendingUploadParts(entry.parts))
+              .where((entry) => isPendingUploadParts(entry.parts))
               .toList(growable: false);
 
       final memberOpNames = List<String>.from(names);
@@ -1859,8 +1865,7 @@ class VaultService {
       processed.add(id);
     }
     if (processed.isEmpty) return const <String>[];
-    await _purgeSubtrees(roots);
-    await _saveSnapshot();
+    await _purgeAndPublish(roots);
     return processed;
   }
 
@@ -1868,8 +1873,7 @@ class VaultService {
   Future<void> emptyTrash() async {
     final roots = await trash();
     if (roots.isEmpty) return;
-    await _purgeSubtrees({for (final root in roots) root.id});
-    await _saveSnapshot();
+    await _purgeAndPublish({for (final root in roots) root.id});
   }
 
   Future<List<String>> renameMany(Map<String, String> names) async {
@@ -1939,7 +1943,8 @@ class VaultService {
     await _deleteThumbnail(nodeId);
   }
 
-  /// Deletes a trashed subtree and its local ciphertext. A part stays while
+  /// Deletes a trashed subtree and its local ciphertext. Parts on Telegram
+  /// are queued for [deletePurgedRemoteParts]. A part stays while
   /// any other version in the database still points at it, including one in
   /// Trash, so restoring that item cannot yield a broken file. A bundle
   /// stream retires with its last member. Until then its parts stay, and
@@ -1952,9 +1957,143 @@ class VaultService {
     if (!node.isDeleted) {
       throw const VaultServiceException('Only trashed items can be purged.');
     }
-    await _purgeSubtrees({nodeId});
-    await _saveSnapshot();
+    await _purgeAndPublish({nodeId});
   }
+
+  final StreamController<void> _remoteDeletionsQueued =
+      StreamController.broadcast();
+
+  /// Fires when purged files may still have to be deleted from Telegram.
+  Stream<void> get remoteDeletionsQueued => _remoteDeletionsQueued.stream;
+
+  Future<void> _purgeAndPublish(Set<String> rootIds) async {
+    try {
+      await _purgeSubtrees(rootIds);
+      await _saveSnapshot();
+    } finally {
+      if (_gateway is! LocalGateway) _remoteDeletionsQueued.add(null);
+    }
+  }
+
+  /// Deletes the Telegram messages of purged files.
+  ///
+  /// The file list without them is published first, so an interruption never
+  /// leaves a listed file without its data. Messages that any version still
+  /// uses are skipped. Everything stays if another device changed this vault
+  /// in a way this one does not know, because its files may share the data.
+  Future<RemoteDeletionResult> deletePurgedRemoteParts({
+    void Function(int done, int total)? onProgress,
+    bool Function()? shouldStop,
+  }) async {
+    final gateway = _gateway;
+    if (gateway is LocalGateway || gateway is! PartDeletionGateway) {
+      return RemoteDeletionResult.nothing;
+    }
+    final pending = await _pendingRemoteDeletes();
+    if (pending.isEmpty) return RemoteDeletionResult.nothing;
+    final total = pending.values.fold(0, (sum, ids) => sum + ids.length);
+    onProgress?.call(0, total);
+    await flushPendingSnapshot();
+    if (await _changedElsewhere()) {
+      await _forgetRemoteDeletes(pending);
+      return RemoteDeletionResult.kept;
+    }
+    var done = 0;
+    for (final MapEntry(key: chatId, value: ids) in pending.entries) {
+      for (var start = 0; start < ids.length; start += _remoteDeleteBatch) {
+        if (shouldStop?.call() ?? false) return RemoteDeletionResult.nothing;
+        final end = start + _remoteDeleteBatch;
+        final batch = ids.sublist(start, end < ids.length ? end : ids.length);
+        final used = await _db.usedMessageIds(chatId, batch);
+        await (gateway as PartDeletionGateway).deletePartRefs([
+          for (final id in batch)
+            if (!used.contains(id))
+              PartRef(
+                versionId: '',
+                partNumber: 1,
+                chatId: chatId,
+                messageId: id,
+                remoteFileId: '',
+                remoteUniqueId: '',
+                offset: 0,
+                size: 0,
+                blockCount: 0,
+              ),
+        ]);
+        await _forgetRemoteDeletes({chatId: batch});
+        done += batch.length;
+        onProgress?.call(done, total);
+      }
+    }
+    return RemoteDeletionResult.deleted;
+  }
+
+  static const int _remoteDeleteBatch = 100;
+
+  Future<Map<String, List<int>>> _pendingRemoteDeletes() async {
+    final raw = await _db.getSetting(pendingRemoteDeletesSettingKey);
+    if (raw == null || raw.isEmpty) return {};
+    return {
+      for (final MapEntry(:key, :value)
+          in (jsonDecode(raw) as Map<String, dynamic>).entries)
+        key: (value as List).cast<int>(),
+    };
+  }
+
+  /// Call inside the transaction that removes the rows, so that neither
+  /// happens alone.
+  Future<void> _queueRemoteDeletes(Iterable<PartRef> refs) async {
+    final pending = {
+      for (final MapEntry(:key, :value)
+          in (await _pendingRemoteDeletes()).entries)
+        key: {...value},
+    };
+    var added = false;
+    for (final ref in refs) {
+      if (ref.messageId <= 0 || (int.tryParse(ref.chatId) ?? 0) == 0) continue;
+      added = (pending[ref.chatId] ??= {}).add(ref.messageId) || added;
+    }
+    if (!added) return;
+    await _savePendingRemoteDeletes(pending);
+    await _db.setSetting(_pendingSnapshotSettingKey, '1');
+  }
+
+  Future<void> _forgetRemoteDeletes(Map<String, List<int>> finished) =>
+      _db.transaction(() async {
+        final pending = await _pendingRemoteDeletes();
+        await _savePendingRemoteDeletes({
+          for (final MapEntry(:key, :value) in pending.entries)
+            key: value.toSet().difference({...?finished[key]}),
+        });
+      });
+
+  Future<void> _savePendingRemoteDeletes(Map<String, Set<int>> pending) =>
+      _db.setSetting(
+        pendingRemoteDeletesSettingKey,
+        jsonEncode({
+          for (final MapEntry(:key, :value) in pending.entries)
+            if (value.isNotEmpty) key: [...value],
+        }),
+      );
+
+  /// Whether the channel has changes to items this device does not have.
+  /// Deletions cannot need data, and a change to a known item may be our own
+  /// whose reply was lost.
+  Future<bool> _changedElsewhere() => _withMetadataLock(() async {
+        await _ensureAppliedOpIdsLoaded();
+        final unknown = {
+          for (final op in await _sync.loadOps())
+            if (!_appliedOpIds.contains(op.id) &&
+                op.kind != OpKind.purge &&
+                op.kind != OpKind.deleteTombstone)
+              op.nodeId,
+        };
+        if (unknown.isEmpty) return false;
+        final known = {
+          for (final node in await _db.nodesByIds(unknown.toList())) node.id,
+        };
+        return !known.containsAll(unknown);
+      });
 
   Future<void> _purgeSubtrees(Set<String> rootIds) async {
     if (rootIds.isEmpty) return;
@@ -1984,50 +2123,64 @@ class VaultService {
       deletedVersionIds,
     );
 
-    await _db.transaction(() async {
-      for (final entry in [...purgedVersions, ...dyingBundles]) {
-        await (_db.delete(_db.parts)
-              ..where((row) => row.versionId.equals(entry.version.id)))
-            .go();
-        await (_db.delete(_db.parityShards)
-              ..where((row) => row.versionId.equals(entry.version.id)))
-            .go();
-        await (_db.delete(_db.paritySets)
-              ..where((row) => row.versionId.equals(entry.version.id)))
-            .go();
-        await (_db.delete(_db.fileVersions)
-              ..where((row) => row.id.equals(entry.version.id)))
-            .go();
-      }
-      for (final entry in purgedVersions) {
-        await (_db.delete(_db.bundleEntries)
-              ..where((row) => row.versionId.equals(entry.version.id)))
-            .go();
-      }
-      for (final bundle in dyingBundles) {
-        await (_db.delete(_db.bundleEntries)
-              ..where((row) => row.bundleId.equals(bundle.version.id)))
-            .go();
-        await (_db.delete(_db.bundles)
-              ..where((row) => row.id.equals(bundle.version.id)))
-            .go();
-      }
-      for (final id in subtree) {
-        await (_db.delete(_db.favorites)..where((row) => row.nodeId.equals(id)))
-            .go();
-        await (_db.delete(_db.hiddenNodes)
-              ..where((row) => row.nodeId.equals(id)))
-            .go();
-        await (_db.delete(_db.playbackPositions)
-              ..where((row) => row.nodeId.equals(id)))
-            .go();
-        await (_db.delete(_db.nodeOcr)..where((row) => row.nodeId.equals(id)))
-            .go();
-        await (_db.delete(_db.nodeTags)..where((row) => row.nodeId.equals(id)))
-            .go();
-        await _db.deleteNode(id);
-      }
-    });
+    // Locked so that a file list already being saved cannot count as the one
+    // without these files.
+    await _withMetadataLock(() => _db.transaction(() async {
+          for (final entry in [...purgedVersions, ...dyingBundles]) {
+            await (_db.delete(_db.parts)
+                  ..where((row) => row.versionId.equals(entry.version.id)))
+                .go();
+            await (_db.delete(_db.parityShards)
+                  ..where((row) => row.versionId.equals(entry.version.id)))
+                .go();
+            await (_db.delete(_db.paritySets)
+                  ..where((row) => row.versionId.equals(entry.version.id)))
+                .go();
+            await (_db.delete(_db.fileVersions)
+                  ..where((row) => row.id.equals(entry.version.id)))
+                .go();
+          }
+          for (final entry in purgedVersions) {
+            await (_db.delete(_db.bundleEntries)
+                  ..where((row) => row.versionId.equals(entry.version.id)))
+                .go();
+          }
+          for (final bundle in dyingBundles) {
+            await (_db.delete(_db.bundleEntries)
+                  ..where((row) => row.bundleId.equals(bundle.version.id)))
+                .go();
+            await (_db.delete(_db.bundles)
+                  ..where((row) => row.id.equals(bundle.version.id)))
+                .go();
+          }
+          for (final id in subtree) {
+            await (_db.delete(_db.favorites)
+                  ..where((row) => row.nodeId.equals(id)))
+                .go();
+            await (_db.delete(_db.hiddenNodes)
+                  ..where((row) => row.nodeId.equals(id)))
+                .go();
+            await (_db.delete(_db.playbackPositions)
+                  ..where((row) => row.nodeId.equals(id)))
+                .go();
+            await (_db.delete(_db.nodeOcr)
+                  ..where((row) => row.nodeId.equals(id)))
+                .go();
+            await (_db.delete(_db.nodeTags)
+                  ..where((row) => row.nodeId.equals(id)))
+                .go();
+            await _db.deleteNode(id);
+          }
+          if (_gateway is! LocalGateway) {
+            await _queueRemoteDeletes([
+              for (final entry in [...purgedVersions, ...dyingBundles])
+                for (final part in entry.parts)
+                  if (part.chatId != pendingUploadChatId &&
+                      !stillReferenced.contains(part.remoteFileId))
+                    part,
+            ]);
+          }
+        }));
     await _emitOps([
       for (final id in subtree) _PendingOp(clock, OpKind.purge, nodeId: id),
     ]);
@@ -2123,7 +2276,7 @@ class VaultService {
         entry.version.wrappedFileKey,
       );
       final BlockSource source = bundled ??
-          (_isPendingUploadParts(entry.parts)
+          (isPendingUploadParts(entry.parts)
               ? _localSourceFor(entry, fileKey, cacheBlocks: cacheBlocks)
               : GatewayBlockSource(
                   parts: entry.parts,
@@ -2259,7 +2412,7 @@ class VaultService {
       );
     }
     final fileKey = unwrapFileKey(_session.filewrapKey, version.wrappedFileKey);
-    final BlockSource source = _isPendingUploadParts(entry.parts)
+    final BlockSource source = isPendingUploadParts(entry.parts)
         ? _localSourceFor(entry, fileKey, cacheBlocks: 1)
         : GatewayBlockSource(
             parts: entry.parts,
@@ -2356,7 +2509,7 @@ class VaultService {
           (_thumbnailGenerations[nodeId] ?? 0) != generation) {
         return null;
       }
-      final needsRemote = !_isPendingUploadParts(current.parts);
+      final needsRemote = !isPendingUploadParts(current.parts);
       if (needsRemote &&
           _activePlaybackStreams > 0 &&
           _gateway is StreamingDownloadGateway) {
@@ -2432,7 +2585,7 @@ class VaultService {
       _session.filewrapKey,
       entry.version.wrappedFileKey,
     );
-    if (_isPendingUploadParts(entry.parts)) {
+    if (isPendingUploadParts(entry.parts)) {
       final local = _localSourceFor(entry, fileKey);
       return local.readPlaintextRange(0, local.plainSize);
     }
@@ -2628,7 +2781,7 @@ class VaultService {
       _session.filewrapKey,
       entry.version.wrappedFileKey,
     );
-    final BlockSource source = _isPendingUploadParts(entry.parts)
+    final BlockSource source = isPendingUploadParts(entry.parts)
         ? _localSourceFor(entry, fileKey, cacheBlocks: 1)
         : GatewayBlockSource(
             parts: entry.parts,

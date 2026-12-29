@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core_models/models.dart';
 import '../db/database.dart';
 import '../l10n/l10n.dart';
+import '../mac/mac_selection.dart';
 import '../main.dart';
 import '../ui/clean_surfaces.dart';
 import '../ui/components.dart';
@@ -32,6 +33,16 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   var _loaded = false;
   final Set<String> _removing = <String>{};
 
+  // Only on the Mac, instead of opening with one click.
+  late final MacFileSelection? _files =
+      orbitIsDesktop ? MacFileSelection(onOpen: _openById) : null;
+
+  void _openById(String id) {
+    for (final row in _nodes) {
+      if (row.id == id) return _openRow(row);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -54,6 +65,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   @override
   void dispose() {
     _favoritesSub?.cancel();
+    _files?.dispose();
     super.dispose();
   }
 
@@ -92,6 +104,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
     final l10n = context.l10n;
     final loadThumbnail = ref.read(vaultServiceProvider).thumbnailEntryFor;
     final items = _nodes;
+    if (_loaded) _files?.update(items.map(macFileOf));
     return CleanPageScaffold(
       key: const ValueKey('favorites-screen'),
       title: l10n.favoritesTitle,
@@ -109,25 +122,34 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
               : LayoutBuilder(
                   builder: (context, constraints) {
                     final inset = fileListInset(constraints.maxWidth);
-                    return CustomScrollView(
-                      key: const ValueKey('favorites-content'),
-                      slivers: [
-                        CleanSliverList(
-                          padding: EdgeInsets.fromLTRB(
-                            OrbitSpacing.page + inset,
-                            4,
-                            OrbitSpacing.page + inset,
-                            36,
+                    return MacFileArea(
+                      files: _files,
+                      child: CustomScrollView(
+                        key: const ValueKey('favorites-content'),
+                        slivers: [
+                          CleanSliverList(
+                            padding: EdgeInsets.fromLTRB(
+                              OrbitSpacing.page + inset,
+                              4,
+                              OrbitSpacing.page + inset,
+                              36,
+                            ),
+                            dividerIndent: 74,
+                            itemCount: items.length,
+                            itemBuilder: (context, index) => macFileTile(
+                              files: _files,
+                              id: items[index].id,
+                              selected: false,
+                              builder: (selected) => _row(
+                                context,
+                                items[index],
+                                loadThumbnail,
+                                selected,
+                              ),
+                            ),
                           ),
-                          dividerIndent: 74,
-                          itemCount: items.length,
-                          itemBuilder: (context, index) => _row(
-                            context,
-                            items[index],
-                            loadThumbnail,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     );
                   },
                 ),
@@ -138,6 +160,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
     BuildContext context,
     NodeRow row,
     ThumbnailLoader loadThumbnail,
+    bool selected,
   ) {
     final l10n = context.l10n;
     final folder = row.kind == NodeKind.folder.index;
@@ -145,81 +168,86 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
     return Material(
       key: ValueKey('favorite-item-${row.id}'),
       type: MaterialType.transparency,
-      child: InkWell(
-        onTap: () => _openRow(row),
-        child: ConstrainedBox(
-          constraints:
-              const BoxConstraints(minHeight: CleanMetrics.rowMinHeight + 2),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              CleanMetrics.rowHorizontalPadding - 2,
-              10,
-              OrbitSpacing.two,
-              10,
-            ),
-            child: Row(
-              children: [
-                if (folder)
-                  TypeTile(name: row.name, folder: true, size: 44)
-                else
-                  FileTile(
-                    nodeId: row.id,
-                    name: row.name,
-                    size: 44,
-                    loadThumbnail: loadThumbnail,
-                  ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        row.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style:
-                            Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w500,
-                                  color: OrbitColors.textPrimary,
-                                ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        folder ? l10n.commonFolder : l10n.commonFile,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: OrbitColors.textSecondary,
-                            ),
-                      ),
-                    ],
-                  ),
-                ),
-                MergeSemantics(
-                  child: Semantics(
-                    identifier: 'favorite-remove-${row.id}',
-                    label: l10n.favoriteRemove,
-                    button: true,
-                    child: IconButton(
-                      key: ValueKey('favorite-remove-${row.id}'),
-                      tooltip: l10n.favoriteRemove,
-                      onPressed: removing ? null : () => _removeFavorite(row),
-                      icon: removing
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const OrbitIcon(
-                              OrbitGlyph.star,
-                              size: 21,
-                              filled: true,
-                            ),
-                      color: OrbitColors.accent,
+      child: Ink(
+        color: selected ? OrbitColors.accentSoft : null,
+        child: InkWell(
+          onTap: () => _files == null ? _openRow(row) : _files.tap(row.id),
+          child: ConstrainedBox(
+            constraints:
+                const BoxConstraints(minHeight: CleanMetrics.rowMinHeight + 2),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                CleanMetrics.rowHorizontalPadding - 2,
+                10,
+                OrbitSpacing.two,
+                10,
+              ),
+              child: Row(
+                children: [
+                  if (folder)
+                    TypeTile(name: row.name, folder: true, size: 44)
+                  else
+                    FileTile(
+                      nodeId: row.id,
+                      name: row.name,
+                      size: 44,
+                      loadThumbnail: loadThumbnail,
+                    ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          row.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                    color: OrbitColors.textPrimary,
+                                  ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          folder ? l10n.commonFolder : l10n.commonFile,
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: OrbitColors.textSecondary,
+                                  ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              ],
+                  MergeSemantics(
+                    child: Semantics(
+                      identifier: 'favorite-remove-${row.id}',
+                      label: l10n.favoriteRemove,
+                      button: true,
+                      child: IconButton(
+                        key: ValueKey('favorite-remove-${row.id}'),
+                        tooltip: l10n.favoriteRemove,
+                        onPressed: removing ? null : () => _removeFavorite(row),
+                        icon: removing
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const OrbitIcon(
+                                OrbitGlyph.star,
+                                size: 21,
+                                filled: true,
+                              ),
+                        color: OrbitColors.accent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

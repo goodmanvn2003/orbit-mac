@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import '../core_models/models.dart';
 import '../db/database.dart';
 import '../l10n/l10n.dart';
 import '../mac/mac_nav.dart';
+import '../mac/mac_selection.dart';
 import '../main.dart';
 import '../ui/clean_surfaces.dart';
 import '../ui/clean_timeline.dart';
@@ -242,6 +244,33 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
   var _phoneGrid = true;
   var _isDragging = false;
 
+  // Only on the Mac, instead of the selection mode.
+  late final MacFileSelection? _files =
+      orbitIsDesktop ? MacFileSelection(onOpen: _openById) : null;
+
+  void _openById(String id) {
+    final rows = _visibleRows(
+      ref.read(recentFilesProvider),
+      ref.read(nodeHiddenIdsProvider).valueOrNull ?? const <String>{},
+    );
+    for (final row in rows) {
+      if (row.id != id) continue;
+      final gallery = _galleryOf(rows);
+      return _openRow(row, gallery, _indexOf(gallery));
+    }
+  }
+
+  static List<GalleryEntry> _galleryOf(List<NodeRow> rows) => [
+        for (final row in rows)
+          if (row.kind == NodeKind.fileNode.index &&
+              matchesFileFilter(row.name, FileFilter.images))
+            GalleryEntry(nodeId: row.id, name: row.name),
+      ];
+
+  static Map<String, int> _indexOf(List<GalleryEntry> gallery) => {
+        for (var i = 0; i < gallery.length; i++) gallery[i].nodeId: i,
+      };
+
   @override
   void initState() {
     super.initState();
@@ -253,6 +282,7 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _collapsed.dispose();
+    _files?.dispose();
     super.dispose();
   }
 
@@ -300,10 +330,21 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
     Map<String, int> galleryIndex,
     bool selecting,
   ) {
-    if (selecting) {
+    final files = _files;
+    if (files != null) {
+      files.tap(row.id);
+    } else if (selecting) {
       _toggleSelected(row.id);
-      return;
+    } else {
+      _openRow(row, gallery, galleryIndex);
     }
+  }
+
+  void _openRow(
+    NodeRow row,
+    List<GalleryEntry> gallery,
+    Map<String, int> galleryIndex,
+  ) {
     HapticFeedback.selectionClick();
     final imageIndex = galleryIndex[row.id];
     Navigator.of(context, rootNavigator: true).push(
@@ -511,6 +552,10 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
         ref.watch(nodeHiddenIdsProvider).valueOrNull ?? const <String>{};
     final rows = _visibleRows(files, hidden);
     final selecting = _selected.isNotEmpty;
+    _files?.update(rows.map(macFileOf));
+    ref.listen(macNavProvider.select((nav) => nav.entry.id), (_, __) {
+      _files?.clear();
+    });
     final vault = ref.read(vaultServiceProvider);
     final loadThumbnail = vault.thumbnailEntryFor;
     final loadThumbnailHandle = vault.thumbnailHandleFor;
@@ -574,155 +619,160 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
                   }
                 },
                 child: LayoutBuilder(
-                  builder: (context, constraints) => CustomScrollView(
-                    controller: _scrollController,
-                    slivers: [
-                      if (!desktop)
-                        SliverToBoxAdapter(
-                          child: SizedBox(
-                            height: _heroExtent,
-                            child: Center(
-                              child: ValueListenableBuilder<bool>(
-                                valueListenable: _collapsed,
-                                builder: (context, collapsed, _) => Semantics(
+                  builder: (context, constraints) => MacFileArea(
+                    files: _files,
+                    topInset: timelineDateHeaderExtent(context),
+                    child: CustomScrollView(
+                      controller: _scrollController,
+                      slivers: [
+                        if (!desktop)
+                          SliverToBoxAdapter(
+                            child: SizedBox(
+                              height: _heroExtent,
+                              child: Center(
+                                child: ValueListenableBuilder<bool>(
+                                  valueListenable: _collapsed,
+                                  builder: (context, collapsed, _) => Semantics(
+                                    header: true,
+                                    child: Text(
+                                      titleText,
+                                      key: collapsed ? null : titleKey,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                      style: cleanTitleStyle(context)
+                                          ?.copyWith(fontSize: 42),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (selecting) ...[
+                          SliverAppBar(
+                            pinned: true,
+                            automaticallyImplyLeading: false,
+                            centerTitle: false,
+                            toolbarHeight: 60,
+                            titleSpacing: 0,
+                            backgroundColor: OrbitColors.settingsBackground,
+                            surfaceTintColor: Colors.transparent,
+                            scrolledUnderElevation: 0,
+                            leading: IconButton(
+                              key: const ValueKey('selection-close'),
+                              tooltip: l10n.actionCloseSelection,
+                              icon: OrbitIcon(
+                                OrbitGlyph.close,
+                                size: 24,
+                                color: OrbitColors.textPrimary,
+                              ),
+                              onPressed: _clearSelection,
+                            ),
+                            title: ValueListenableBuilder<bool>(
+                              valueListenable: _collapsed,
+                              builder: (context, collapsed, _) {
+                                if (!collapsed && !desktop) {
+                                  return const SizedBox.shrink();
+                                }
+                                return Semantics(
                                   header: true,
                                   child: Text(
                                     titleText,
-                                    key: collapsed ? null : titleKey,
+                                    key: titleKey,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.center,
-                                    style: cleanTitleStyle(context)
-                                        ?.copyWith(fontSize: 42),
+                                    style: orbitTabularStyle(
+                                      cleanTitleStyle(context),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            actions: [
+                              TextButton(
+                                key: const ValueKey('selection-select-all'),
+                                onPressed: rows.isEmpty
+                                    ? null
+                                    : () => _toggleSelectAll(rows),
+                                child: Text(
+                                  _allSelected(rows)
+                                      ? l10n.actionClearAll
+                                      : l10n.actionSelectAll,
+                                  style: TextStyle(
+                                    color: OrbitColors.accent,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
-                        ),
-                      if (selecting) ...[
-                        SliverAppBar(
-                          pinned: true,
-                          automaticallyImplyLeading: false,
-                          centerTitle: false,
-                          toolbarHeight: 60,
-                          titleSpacing: 0,
-                          backgroundColor: OrbitColors.settingsBackground,
-                          surfaceTintColor: Colors.transparent,
-                          scrolledUnderElevation: 0,
-                          leading: IconButton(
-                            key: const ValueKey('selection-close'),
-                            tooltip: l10n.actionCloseSelection,
-                            icon: OrbitIcon(
-                              OrbitGlyph.close,
-                              size: 24,
-                              color: OrbitColors.textPrimary,
-                            ),
-                            onPressed: _clearSelection,
-                          ),
-                          title: ValueListenableBuilder<bool>(
-                            valueListenable: _collapsed,
-                            builder: (context, collapsed, _) {
-                              if (!collapsed && !desktop) {
-                                return const SizedBox.shrink();
-                              }
-                              return Semantics(
-                                header: true,
-                                child: Text(
-                                  titleText,
-                                  key: titleKey,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: orbitTabularStyle(
-                                    cleanTitleStyle(context),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                          actions: [
-                            TextButton(
-                              key: const ValueKey('selection-select-all'),
-                              onPressed: rows.isEmpty
-                                  ? null
-                                  : () => _toggleSelectAll(rows),
-                              child: Text(
-                                _allSelected(rows)
-                                    ? l10n.actionClearAll
-                                    : l10n.actionSelectAll,
-                                style: TextStyle(
-                                  color: OrbitColors.accent,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                        ] else if (!desktop) ...[
+                          SliverAppBar(
+                            pinned: true,
+                            automaticallyImplyLeading: false,
+                            centerTitle: false,
+                            toolbarHeight: 60,
+                            titleSpacing: 0,
+                            backgroundColor: OrbitColors.settingsBackground,
+                            surfaceTintColor: Colors.transparent,
+                            scrolledUnderElevation: 0,
+                            leading: IconButton(
+                              key: const ValueKey('recent-back-home'),
+                              tooltip: l10n.actionBack,
+                              onPressed: () {
+                                HapticFeedback.selectionClick();
+                                ref.read(selectedTabProvider.notifier).state =
+                                    0;
+                              },
+                              icon: OrbitIcon(
+                                OrbitGlyph.chevronLeft,
+                                size: 24,
+                                color: OrbitColors.textPrimary,
                               ),
                             ),
-                          ],
+                            title: ValueListenableBuilder<bool>(
+                              valueListenable: _collapsed,
+                              builder: (context, collapsed, _) {
+                                if (!collapsed) {
+                                  return const SizedBox.shrink();
+                                }
+                                return Semantics(
+                                  header: true,
+                                  child: Text(
+                                    titleText,
+                                    key: titleKey,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: cleanTitleStyle(context),
+                                  ),
+                                );
+                              },
+                            ),
+                            actions: [
+                              _trailingActions(
+                                showViewToggle: rows.isNotEmpty,
+                              ),
+                            ],
+                          ),
+                        ],
+                        ..._body(
+                          context,
+                          files,
+                          rows,
+                          groups,
+                          sizes,
+                          loadThumbnail,
+                          loadThumbnailHandle,
+                          thumbnailUpdates,
+                          selecting,
+                          constraints.maxWidth,
                         ),
-                      ] else if (!desktop) ...[
-                        SliverAppBar(
-                          pinned: true,
-                          automaticallyImplyLeading: false,
-                          centerTitle: false,
-                          toolbarHeight: 60,
-                          titleSpacing: 0,
-                          backgroundColor: OrbitColors.settingsBackground,
-                          surfaceTintColor: Colors.transparent,
-                          scrolledUnderElevation: 0,
-                          leading: IconButton(
-                            key: const ValueKey('recent-back-home'),
-                            tooltip: l10n.actionBack,
-                            onPressed: () {
-                              HapticFeedback.selectionClick();
-                              ref.read(selectedTabProvider.notifier).state = 0;
-                            },
-                            icon: OrbitIcon(
-                              OrbitGlyph.chevronLeft,
-                              size: 24,
-                              color: OrbitColors.textPrimary,
-                            ),
-                          ),
-                          title: ValueListenableBuilder<bool>(
-                            valueListenable: _collapsed,
-                            builder: (context, collapsed, _) {
-                              if (!collapsed) {
-                                return const SizedBox.shrink();
-                              }
-                              return Semantics(
-                                header: true,
-                                child: Text(
-                                  titleText,
-                                  key: titleKey,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: cleanTitleStyle(context),
-                                ),
-                              );
-                            },
-                          ),
-                          actions: [
-                            _trailingActions(
-                              showViewToggle: rows.isNotEmpty,
-                            ),
-                          ],
+                        // Clears the floating bottom bar on phones.
+                        SliverToBoxAdapter(
+                          child: SizedBox(height: desktop ? 24 : 112),
                         ),
                       ],
-                      ..._body(
-                        context,
-                        files,
-                        rows,
-                        groups,
-                        sizes,
-                        loadThumbnail,
-                        loadThumbnailHandle,
-                        thumbnailUpdates,
-                        selecting,
-                        constraints.maxWidth,
-                      ),
-                      // Clears the floating bottom bar on phones.
-                      SliverToBoxAdapter(
-                        child: SizedBox(height: desktop ? 24 : 112),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -848,15 +898,8 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
         ),
       ];
     }
-    final gallery = <GalleryEntry>[
-      for (final row in rows)
-        if (row.kind == NodeKind.fileNode.index &&
-            matchesFileFilter(row.name, FileFilter.images))
-          GalleryEntry(nodeId: row.id, name: row.name),
-    ];
-    final galleryIndex = <String, int>{
-      for (var i = 0; i < gallery.length; i++) gallery[i].nodeId: i,
-    };
+    final gallery = _galleryOf(rows);
+    final galleryIndex = _indexOf(gallery);
     return _grid
         ? _gridSlivers(
             context,
@@ -919,23 +962,29 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
       delegate: SliverChildBuilderDelegate(
         (context, index) {
           final row = group.rows[index];
-          return CleanPhotoTile(
-            key: ValueKey('recent-file-${row.id}'),
-            nodeId: row.id,
-            name: row.name,
-            bytes: sizes[row.id],
-            tileSize: tileSize,
-            isVideo: matchesFileFilter(row.name, FileFilter.videos),
-            loadThumbnail: loadThumbnail,
-            loadThumbnailHandle: loadThumbnailHandle,
-            thumbnailFingerprint:
-                '${row.kind}:${row.name}:${row.updatedPhysical}:${row.updatedCounter}',
-            thumbnailUpdates: thumbnailUpdates,
-            heroTag: 'recent-${row.id}',
-            selecting: selecting,
+          return macFileTile(
+            files: _files,
+            id: row.id,
             selected: _selected.contains(row.id),
-            onTap: () => _onRowTap(row, gallery, galleryIndex, selecting),
-            onLongPress: () => _toggleSelected(row.id),
+            builder: (selected) => CleanPhotoTile(
+              key: ValueKey('recent-file-${row.id}'),
+              nodeId: row.id,
+              name: row.name,
+              bytes: sizes[row.id],
+              tileSize: tileSize,
+              isVideo: matchesFileFilter(row.name, FileFilter.videos),
+              loadThumbnail: loadThumbnail,
+              loadThumbnailHandle: loadThumbnailHandle,
+              thumbnailFingerprint:
+                  '${row.kind}:${row.name}:${row.updatedPhysical}:${row.updatedCounter}',
+              thumbnailUpdates: thumbnailUpdates,
+              heroTag: 'recent-${row.id}',
+              selecting: selecting,
+              selected: selected,
+              onTap: () => _onRowTap(row, gallery, galleryIndex, selecting),
+              onLongPress:
+                  _files == null ? () => _toggleSelected(row.id) : null,
+            ),
           );
         },
         childCount: group.rows.length,
@@ -1017,16 +1066,22 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
           itemCount: group.rows.length,
           itemBuilder: (context, index) {
             final row = group.rows[index];
-            return _row(
-              context,
-              row,
-              sizes[row.id],
-              loadThumbnail,
-              loadThumbnailHandle,
-              thumbnailUpdates,
-              gallery,
-              galleryIndex,
-              selecting,
+            return macFileTile(
+              files: _files,
+              id: row.id,
+              selected: _selected.contains(row.id),
+              builder: (selected) => _row(
+                context,
+                row,
+                sizes[row.id],
+                loadThumbnail,
+                loadThumbnailHandle,
+                thumbnailUpdates,
+                gallery,
+                galleryIndex,
+                selecting,
+                selected,
+              ),
             );
           },
         ),
@@ -1044,11 +1099,11 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
     List<GalleryEntry> gallery,
     Map<String, int> galleryIndex,
     bool selecting,
+    bool selected,
   ) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final folder = row.kind == NodeKind.folder.index;
-    final selected = _selected.contains(row.id);
     final busy = _busyNodeId == row.id;
     Widget tile = folder
         ? TypeTile(name: row.name, folder: true, size: 44)
@@ -1091,7 +1146,7 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
           color: selected ? OrbitColors.accentSoft : Colors.transparent,
           child: InkWell(
             onTap: () => _onRowTap(row, gallery, galleryIndex, selecting),
-            onLongPress: () => _toggleSelected(row.id),
+            onLongPress: _files == null ? () => _toggleSelected(row.id) : null,
             child: ConstrainedBox(
               constraints: const BoxConstraints(
                 minHeight: CleanMetrics.rowMinHeight + 2,
@@ -1141,7 +1196,11 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
                       IconButton(
                         key: ValueKey('recent-menu-${row.id}'),
                         tooltip: l10n.libraryMoreActionsTooltip(row.name),
-                        onPressed: busy ? null : () => _openMenu(row),
+                        onPressed: busy
+                            ? null
+                            : () => _files == null
+                                ? unawaited(_openMenu(row))
+                                : _files.openMenu(context, row.id),
                         icon: busy
                             ? const SizedBox(
                                 width: 18,

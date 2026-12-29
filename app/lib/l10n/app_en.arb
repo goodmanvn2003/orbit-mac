@@ -2170,6 +2170,66 @@
   "macShowSidebar": "Show sidebar",
   "macHideSidebar": "Hide sidebar",
   "macAdd": "Add",
+  "macMenuFile": "File",
+  "macMenuEdit": "Edit",
+  "macMenuView": "View",
+  "macMenuGo": "Go",
+  "macMenuWindow": "Window",
+  "macMoveTo": "Move to…",
+  "macCopyTo": "Copy to…",
+  "macMoveToTrash": "Move to Trash",
+  "macDeselectAll": "Deselect all",
+  "macToggleSidebar": "Show or hide sidebar",
+  "macEnclosingFolder": "Enclosing folder",
+  "macRedo": "Redo",
+  "macCut": "Cut",
+  "macPaste": "Paste",
+  "macMenuHelp": "Help",
+  "macShortcutsTitle": "Keyboard shortcuts",
+  "macHelpSelecting": "Selecting",
+  "macHelpFiles": "Files and folders",
+  "macHelpWindow": "Window",
+  "macHelpSelectOne": "Select one item",
+  "macHelpSelectRange": "Select a range",
+  "macHelpSelectMore": "Add or remove one item",
+  "macHelpSelectBox": "Select with a box",
+  "macHelpMoveSelection": "Move the selection",
+  "macHelpExtendSelection": "Extend the selection",
+  "macHelpMoreActions": "More actions",
+  "macHelpClick": "Click",
+  "macHelpDoubleClick": "Double-click",
+  "macHelpShiftClick": "Shift-click",
+  "macHelpCommandClick": "Command-click",
+  "macHelpRightClick": "Right-click",
+  "macHelpDrag": "Drag from empty space",
+  "macFilterFolders": "Filter folders",
+  "macAddingFiles": "Adding {count, plural, =1{1 file} other{{count} files}} · {percent}%",
+  "@macAddingFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsBackup": "Backup",
+  "backupOnTelegram": "On Telegram",
+  "backupWaiting": "Waiting to upload",
+  "backupLocalOnly": "Only on this {device, select, mac{Mac} pc{PC} other{phone}}",
+  "@backupLocalOnly": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "macCompressing": "Compressing…",
+  "macDeletingRemote": "Deleting from Telegram…",
+  "macDeleteWaiting": "Waiting to delete from Telegram",
+  "macDeleteKept": "Deleted files were kept on Telegram, because another device changed this vault",
+  "trashDeleteRemoteNote": "The encrypted copy on Telegram is deleted too. Your recovery phrase cannot bring it back.",
   "macSyncOff": "Sync is off",
   "macSyncProgress": "Syncing {done} of {total}",
   "@macSyncProgress": {

@@ -22,6 +22,42 @@ class MoveCopyOutcome {
   final String message;
 }
 
+/// Moves or copies [nodeIds] and describes the result for a message.
+Future<MoveCopyOutcome> moveOrCopyNodes(
+  VaultService service,
+  AppLocalizations l10n, {
+  required List<String> nodeIds,
+  required bool moving,
+  required String? destinationId,
+  required String destinationName,
+}) async {
+  try {
+    if (moving) {
+      await service.moveMany(nodeIds, destinationId);
+    } else {
+      await service.copyMany(nodeIds, destinationId);
+    }
+    final count = nodeIds.length;
+    return MoveCopyOutcome(
+      success: true,
+      message: moving
+          ? (count == 1
+              ? l10n.pickerMovedOne(destinationName)
+              : l10n.pickerMovedMany(count, destinationName))
+          : (count == 1
+              ? l10n.pickerCopiedOne(destinationName)
+              : l10n.pickerCopiedMany(count, destinationName)),
+    );
+  } on VaultServiceException catch (error) {
+    return MoveCopyOutcome(success: false, message: error.message);
+  } on Object {
+    return MoveCopyOutcome(
+      success: false,
+      message: moving ? l10n.pickerMoveFailed : l10n.pickerCopyFailed,
+    );
+  }
+}
+
 class PickerCrumb {
   const PickerCrumb({required this.id, required this.name});
 
@@ -119,44 +155,17 @@ class _MoveCopyPickerState extends ConsumerState<MoveCopyPicker> {
     if (_busy) return;
     final l10n = context.l10n;
     setState(() => _busy = true);
-    final service = ref.read(vaultServiceProvider);
-    final destination = _destinationId;
-    final destinationName = _path.isEmpty ? l10n.tabLibrary : _path.last.name;
-    try {
-      if (widget.moving) {
-        await service.moveMany(widget.nodeIds, destination);
-      } else {
-        await service.copyMany(widget.nodeIds, destination);
-      }
-      if (!mounted) return;
-      final count = widget.nodeIds.length;
-      final message = widget.moving
-          ? (count == 1
-              ? l10n.pickerMovedOne(destinationName)
-              : l10n.pickerMovedMany(count, destinationName))
-          : (count == 1
-              ? l10n.pickerCopiedOne(destinationName)
-              : l10n.pickerCopiedMany(count, destinationName));
-      Navigator.of(context).pop(
-        MoveCopyOutcome(success: true, message: message),
-      );
-    } on VaultServiceException catch (error) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      Navigator.of(context).pop(
-        MoveCopyOutcome(success: false, message: error.message),
-      );
-    } on Object {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      Navigator.of(context).pop(
-        MoveCopyOutcome(
-          success: false,
-          message:
-              widget.moving ? l10n.pickerMoveFailed : l10n.pickerCopyFailed,
-        ),
-      );
-    }
+    final outcome = await moveOrCopyNodes(
+      ref.read(vaultServiceProvider),
+      l10n,
+      nodeIds: widget.nodeIds,
+      moving: widget.moving,
+      destinationId: _destinationId,
+      destinationName: _path.isEmpty ? l10n.tabLibrary : _path.last.name,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    Navigator.of(context).pop(outcome);
   }
 
   void _openFolder(NodeRow folder) {

@@ -9,6 +9,7 @@ import 'package:orbit/core_crypto/block_crypto.dart';
 import 'package:orbit/core_models/models.dart';
 import 'package:orbit/core_transfer/transfer.dart';
 import 'package:orbit/db/database.dart';
+import 'package:orbit/library/archive_service.dart';
 import 'package:orbit/telegram_gateway/gateway.dart';
 import 'package:orbit/telegram_gateway/local_gateway.dart';
 import 'package:orbit/transfers/transfer_queue.dart';
@@ -868,6 +869,77 @@ void main() {
     expect(payload.staging, isFalse);
     expect(payload.dedupHash, dedupHash(harness.session.dedupKey, bytes));
     expect(await harness.vault.readFileBytes(payload.nodeId), bytes);
+  });
+
+  test('a ZIP uploads through the queue and can be retried', () async {
+    final harness = await _openHarness();
+    final folder = await harness.vault.createFolder(null, 'docs');
+    final a = _patternBytes(5000, 3);
+    await harness.vault.importFile(folder, 'a.bin', a);
+    final b = await harness.vault.importFile(null, 'b.bin', _patternBytes(900));
+    final release = Completer<void>();
+    final gateway = _ControlGateway(harness.gateway)
+      ..failAtAttempt = 1
+      ..beforeSend = (_) => release.future;
+    final queue = TransferQueue(
+      db: harness.db,
+      vault: harness.vault,
+      gateway: gateway,
+      stagingRoot: harness.stagingRoot,
+      session: harness.session,
+      sleep: (_) async {},
+      clockFactory: harness.clock,
+      bundleThresholdBytes: null,
+      localFirstIngest: true,
+    );
+    addTearDown(queue.dispose);
+    final zips = ArchiveService(
+      db: harness.db,
+      vault: harness.vault,
+      saveZip: (parentId, name, bytes) =>
+          queue.enqueueBytes(parentId: parentId, name: name, bytes: bytes),
+    );
+    final progress = <double>[];
+    final id = await zips.createZipFromNodes(
+      [folder, b],
+      parentId: folder,
+      onProgress: progress.add,
+    );
+    expect(progress, [0, closeTo(5000 / 5900, 0.001), 1]);
+
+    // Listed and readable at once, but known to be still uploading.
+    expect((await harness.db.nodeById(id))!.name, 'archive.zip');
+    final job = (await harness.db.jobsNow()).single;
+    expect(job.state, isNot(JobState.complete.index));
+    var current = await harness.db.currentVersionWithParts(id);
+    expect(isPendingUploadParts(current!.parts), isTrue);
+
+    release.complete();
+    await _waitForJob(
+      harness.db,
+      job.id,
+      (row) => row.state == JobState.failed.index,
+    );
+    current = await harness.db.currentVersionWithParts(id);
+    expect(isPendingUploadParts(current!.parts), isTrue);
+    await queue.retry(job.id);
+    await _waitForJob(
+      harness.db,
+      job.id,
+      (row) => row.state == JobState.complete.index,
+    );
+    expect(gateway.sendAttempts, 2);
+    current = await harness.db.currentVersionWithParts(id);
+    expect(isPendingUploadParts(current!.parts), isFalse);
+    expect(
+      (await zips.listEntries(id)).map((entry) => entry.path),
+      containsAll(['docs/a.bin', 'b.bin']),
+    );
+    // No unencrypted copy is left behind.
+    expect(
+      harness.stagingRoot.listSync().where((f) => f.path.endsWith('.pending')),
+      isEmpty,
+    );
   });
 
   test('cancelling a staging job stops the copy and removes temp files',
