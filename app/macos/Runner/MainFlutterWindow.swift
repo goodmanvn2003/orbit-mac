@@ -5,6 +5,8 @@ import LocalAuthentication
 class MainFlutterWindow: NSWindow {
   private var vaultLocation: VaultLocationChannel?
   private var ownerCheck: OwnerCheckChannel?
+  private var mediaPlayer: MediaPlayerBridge?
+  private var mediaThumbnails: MediaThumbnailBridge?
 
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
@@ -27,6 +29,10 @@ class MainFlutterWindow: NSWindow {
     vaultLocation = VaultLocationChannel(
       messenger: flutterViewController.engine.binaryMessenger, window: self)
     ownerCheck = OwnerCheckChannel(messenger: flutterViewController.engine.binaryMessenger)
+    mediaPlayer = MediaPlayerBridge(
+      registrar: flutterViewController.registrar(forPlugin: "OrbitMediaPlayer"), window: self)
+    mediaThumbnails = MediaThumbnailBridge(
+      messenger: flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }

@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../core_models/background_work.dart';
 import 'media_tracks.dart';
 
 const String orbitMedia3ChannelName = 'orbit/media3';
@@ -172,15 +172,15 @@ class OrbitVideoSurface extends StatelessWidget {
   }
 }
 
-/// Dart controller for the Android Media3 playback channel.
+/// Dart controller for the native player: Media3 on Android, AVPlayer on macOS.
 ///
-/// On non-Android platforms (and when the native plugin is missing) every
+/// On other platforms (and when the native plugin is missing) every
 /// operation is a safe no-op and [available] stays false.
 class OrbitMedia3Player extends ChangeNotifier {
-  OrbitMedia3Player({MethodChannel? channel, bool? isAndroid})
+  OrbitMedia3Player({MethodChannel? channel, bool? supported})
       : _channel = channel ?? const MethodChannel(orbitMedia3ChannelName),
-        _isAndroid = isAndroid ?? Platform.isAndroid {
-    if (_isAndroid) {
+        _supported = supported ?? nativeMediaAvailable {
+    if (_supported) {
       _channel.setMethodCallHandler(_handleNativeCall);
       _handlerRegistered = true;
     }
@@ -190,7 +190,7 @@ class OrbitMedia3Player extends ChangeNotifier {
   static const double maxSpeed = 4.0;
 
   final MethodChannel _channel;
-  final bool _isAndroid;
+  final bool _supported;
   bool _handlerRegistered = false;
   bool _disposed = false;
   bool _available = false;
@@ -202,7 +202,7 @@ class OrbitMedia3Player extends ChangeNotifier {
   OrbitPlayerState get state => _state;
 
   Future<int?> create() async {
-    if (!_isAndroid || _disposed) return null;
+    if (!_supported || _disposed) return null;
     if (_available && _textureId != null) return _textureId;
     final id = await _invoke<int>('create');
     if (id == null || _disposed) return null;
@@ -319,6 +319,14 @@ class OrbitMedia3Player extends ChangeNotifier {
     return selectSubtitleTrack(_state.subtitleTracks.first);
   }
 
+  /// Puts the Mac window in or out of full screen. Android uses system UI modes.
+  Future<bool> setFullscreen(bool enabled) async {
+    final ok = await _invoke<bool>('setFullscreen', <String, Object?>{
+      'enabled': enabled,
+    });
+    return ok ?? false;
+  }
+
   Future<bool> enterPip() async => (await _invoke<bool>('enterPip')) ?? false;
 
   Future<bool> isInPip() async {
@@ -353,7 +361,7 @@ class OrbitMedia3Player extends ChangeNotifier {
     _textureId = null;
     _available = false;
     _state = const OrbitPlayerState();
-    if (_isAndroid && hadPlayer) {
+    if (_supported && hadPlayer) {
       try {
         await _channel.invokeMethod<void>('release');
       } on MissingPluginException {
@@ -372,7 +380,7 @@ class OrbitMedia3Player extends ChangeNotifier {
     _disposed = true;
     _textureId = null;
     _available = false;
-    if (_isAndroid && hadPlayer) {
+    if (_supported && hadPlayer) {
       unawaited(
         _channel.invokeMethod<void>('release').catchError((Object _) {}),
       );
@@ -385,7 +393,7 @@ class OrbitMedia3Player extends ChangeNotifier {
   }
 
   Future<T?> _invoke<T>(String method, [Object? arguments]) async {
-    if (!_isAndroid || _disposed) return null;
+    if (!_supported || _disposed) return null;
     try {
       return await _channel.invokeMethod<T>(method, arguments);
     } on MissingPluginException {

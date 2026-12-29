@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -133,7 +134,7 @@ class _FakeMedia3Player extends OrbitMedia3Player {
     this.pipSupported = true,
     this.failOpenMessage,
   })  : _fakeState = initial ?? _initialPlayerState(),
-        super(isAndroid: false);
+        super(supported: false);
 
   OrbitPlayerState _fakeState;
   final bool pipSupported;
@@ -143,6 +144,7 @@ class _FakeMedia3Player extends OrbitMedia3Player {
   int? _textureId;
   double volume = 1.0;
   bool backgroundResult = true;
+  final List<bool> fullscreenCalls = [];
 
   final List<String> openedUrls = [];
   final List<Duration> openStartPositions = [];
@@ -306,6 +308,12 @@ class _FakeMedia3Player extends OrbitMedia3Player {
   }
 
   @override
+  Future<bool> setFullscreen(bool enabled) async {
+    fullscreenCalls.add(enabled);
+    return true;
+  }
+
+  @override
   Future<bool> enterPip() async {
     enterPipCalls++;
     if (!pipSupported) return false;
@@ -457,6 +465,80 @@ Future<void> _tapMoreAction(WidgetTester tester, String key) async {
 }
 
 void main() {
+  group('on a Mac', () {
+    const mac = TargetPlatformVariant({TargetPlatform.macOS});
+
+    testWidgets('playback continues behind other windows', (tester) async {
+      _useView(tester);
+      final player = _FakeMedia3Player();
+      await tester.pumpWidget(_videoApp(_service(), player));
+      await tester.pumpAndSettle();
+      expect(player.state.playing, isTrue);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      await tester.pump();
+      expect(player.state.playing, isTrue);
+      expect(player.pauseCalls, 0);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }, variant: mac);
+
+    testWidgets('phone-only options are hidden and full screen uses the window',
+        (tester) async {
+      _useView(tester);
+      final player = _FakeMedia3Player();
+      await tester.pumpWidget(_videoApp(_service(), player));
+      await tester.pumpAndSettle();
+      await _openMore(tester);
+      expect(find.byKey(const ValueKey('media-fit')), findsOneWidget);
+      expect(find.byKey(const ValueKey('media-background')), findsNothing);
+      expect(find.byKey(const ValueKey('media-pip')), findsNothing);
+      expect(find.byKey(const ValueKey('media-orientation')), findsNothing);
+      await _closeMore(tester);
+
+      await _tapMoreAction(tester, 'media-fullscreen');
+      expect(player.fullscreenCalls, [true]);
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(player.fullscreenCalls, [true, false]);
+    }, variant: mac);
+
+    testWidgets('moving the mouse brings the controls back', (tester) async {
+      _useView(tester);
+      final player = _FakeMedia3Player();
+      await tester.pumpWidget(_videoApp(_service(), player));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.byKey(const ValueKey('media-controls')), findsNothing);
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: const Offset(100, 200));
+      await mouse.moveTo(const Offset(140, 240));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('media-controls')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }, variant: mac);
+
+    testWidgets('dragging on the left changes volume, not brightness',
+        (tester) async {
+      _useView(tester);
+      final player = _FakeMedia3Player();
+      final brightness = _FakeBrightnessService();
+      await tester.pumpWidget(
+        _videoApp(_service(), player, brightnessService: brightness),
+      );
+      await tester.pumpAndSettle();
+      await tester.dragFrom(const Offset(80, 200), const Offset(0, 200));
+      await tester.pump();
+      expect(player.volume, lessThan(1));
+      expect(brightness.writes, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
+    }, variant: mac);
+  });
+
   testWidgets('an mp4 opens the media view and reports a player failure',
       (tester) async {
     _useView(tester);
