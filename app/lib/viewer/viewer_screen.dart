@@ -15,6 +15,7 @@ import 'package:path/path.dart' as p;
 import '../l10n/l10n.dart';
 import '../library/favorites_store.dart';
 import '../library/save_copy_dialog.dart';
+import '../library/undo_history.dart';
 import '../main.dart';
 import '../sharing/share_service.dart';
 import '../ui/format.dart';
@@ -1168,7 +1169,12 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen>
   Future<String?> _renameEntry(GalleryEntry entry, String newName) async {
     final fallback = context.l10n.libraryRenameFailed;
     try {
-      await ref.read(vaultServiceProvider).rename(entry.nodeId, newName);
+      final service = ref.read(vaultServiceProvider);
+      await ref.read(undoHistoryProvider).track(
+            UndoKind.rename,
+            ids: [entry.nodeId],
+            () => service.rename(entry.nodeId, newName),
+          );
       return null;
     } on VaultServiceException catch (error) {
       return mounted
@@ -2003,28 +2009,38 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen>
     final gallery = _galleryActive;
     final entry = _currentEntry;
     final l10n = context.l10n;
-    final confirmed = await OrbitConfirmDialog.show(
-      context,
-      key: const ValueKey('viewer-delete-confirm'),
-      confirmKey: const ValueKey('viewer-delete-confirm-action'),
-      cancelKey: const ValueKey('viewer-delete-confirm-cancel'),
-      title: l10n.deleteConfirmTitle,
-      body: l10n.deleteConfirmSingleBody(entry.name),
-      confirmLabel: l10n.deleteConfirmAction,
-      destructive: true,
-    );
+    // On the Mac, Command-Z brings the file back, as in Finder.
+    final confirmed = orbitIsDesktop ||
+        await OrbitConfirmDialog.show(
+          context,
+          key: const ValueKey('viewer-delete-confirm'),
+          confirmKey: const ValueKey('viewer-delete-confirm-action'),
+          cancelKey: const ValueKey('viewer-delete-confirm-cancel'),
+          title: l10n.deleteConfirmTitle,
+          body: l10n.deleteConfirmSingleBody(entry.name),
+          confirmLabel: l10n.deleteConfirmAction,
+          destructive: true,
+        );
     if (!confirmed || !mounted) return;
     setState(() => _deleting = true);
     final messenger = ScaffoldMessenger.of(context);
     final service = ref.read(vaultServiceProvider);
     try {
-      await service.delete(entry.nodeId);
+      final history = ref.read(undoHistoryProvider);
+      await history.track(
+        UndoKind.trash,
+        ids: [entry.nodeId],
+        () => service.delete(entry.nodeId),
+      );
+      final undo = orbitIsDesktop ? history.latest : null;
       if (!mounted) return;
       _showToast(
         l10n.movedToTrash,
         actionLabel: l10n.actionUndo,
         onAction: () => _undoDelete(
-          service,
+          () => undo == null
+              ? service.restoreNode(entry.nodeId)
+              : history.undo(undo),
           messenger,
           entry.nodeId,
           entry.name,
@@ -2084,7 +2100,7 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen>
   }
 
   Future<void> _undoDelete(
-    VaultService service,
+    Future<void> Function() restore,
     ScaffoldMessengerState messenger,
     String nodeId,
     String name,
@@ -2096,10 +2112,10 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen>
       duration: const Duration(minutes: 1),
     );
     try {
-      await service.restoreNode(nodeId);
+      await restore();
       OrbitToast.showOn(messenger, l10n.libraryRestored(name));
     } on VaultServiceException catch (error) {
-      OrbitToast.showOn(messenger, error.message);
+      OrbitToast.showOn(messenger, localizeMessage(l10n, error.message));
     } on Object {
       OrbitToast.showOn(messenger, l10n.viewerRestoreFailed);
     }

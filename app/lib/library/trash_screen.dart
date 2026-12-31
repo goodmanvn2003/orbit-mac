@@ -194,6 +194,7 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
         for (final entry in entries)
           (
             id: entry.id,
+            name: entry.node.name,
             folder: entry.node.kind == NodeKind.folder,
             zip: false
           ),

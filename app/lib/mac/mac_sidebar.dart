@@ -16,6 +16,7 @@ import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import '../vault/remote_deletions.dart';
 import '../vault/telegram_sync.dart';
+import 'mac_drag.dart';
 import 'mac_nav.dart';
 import 'mac_window.dart';
 
@@ -132,31 +133,46 @@ class MacSidebar extends ConsumerWidget {
                       onTap: () => onOpen(MacLocation.category(filter)),
                     ),
                   _SectionLabel(l10n.homeFoldersTitle),
-                  place(
-                    MacPlace.folders,
-                    OrbitGlyph.folder,
-                    l10n.filterAll,
+                  MacDropTarget(
+                    drop: const MacDrop.folder(null),
+                    onHover: () => onOpen(const MacLocation(MacPlace.folders)),
+                    child: place(
+                      MacPlace.folders,
+                      OrbitGlyph.folder,
+                      l10n.filterAll,
+                    ),
                   ),
                   for (final folder in folders)
                     if (!hidden.contains(folder.id))
-                      _SidebarRow(
-                        key: ValueKey('mac-sidebar-folder-${folder.id}'),
-                        glyph: OrbitGlyph.folder,
-                        label: folder.name,
-                        selected: current.path.isNotEmpty &&
-                            current.path.first.id == folder.id,
-                        onTap: () => onOpen(
+                      MacDropTarget(
+                        drop: MacDrop.folder(folder.id),
+                        onHover: () => onOpen(
                           MacLocation.folder(
                             [FolderCrumb(id: folder.id, name: folder.name)],
                           ),
                         ),
+                        child: _SidebarRow(
+                          key: ValueKey('mac-sidebar-folder-${folder.id}'),
+                          glyph: OrbitGlyph.folder,
+                          label: folder.name,
+                          selected: current.path.isNotEmpty &&
+                              current.path.first.id == folder.id,
+                          onTap: () => onOpen(
+                            MacLocation.folder(
+                              [FolderCrumb(id: folder.id, name: folder.name)],
+                            ),
+                          ),
+                        ),
                       ),
                   _SectionLabel(l10n.utilitiesTitle),
-                  place(
-                    MacPlace.trash,
-                    OrbitGlyph.trash,
-                    l10n.settingsTrashTitle,
-                    count: trash,
+                  MacDropTarget(
+                    drop: const MacDrop.trash(),
+                    child: place(
+                      MacPlace.trash,
+                      OrbitGlyph.trash,
+                      l10n.settingsTrashTitle,
+                      count: trash,
+                    ),
                   ),
                   place(
                     MacPlace.storage,

@@ -3598,4 +3598,76 @@ class AppLocalizationsVi extends AppLocalizations {
   String macSyncProgress(int done, int total) {
     return 'Đang đồng bộ $done/$total';
   }
+
+  @override
+  String macUndoNamed(String action) {
+    String _temp0 = intl.Intl.selectLogic(
+      action,
+      {
+        'move': 'Hoàn tác di chuyển',
+        'copy': 'Hoàn tác sao chép',
+        'rename': 'Hoàn tác đổi tên',
+        'trash': 'Hoàn tác chuyển vào Thùng rác',
+        'newFolder': 'Hoàn tác thư mục mới',
+        'other': 'Hoàn tác',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String macRedoNamed(String action) {
+    String _temp0 = intl.Intl.selectLogic(
+      action,
+      {
+        'move': 'Làm lại di chuyển',
+        'copy': 'Làm lại sao chép',
+        'rename': 'Làm lại đổi tên',
+        'trash': 'Làm lại chuyển vào Thùng rác',
+        'newFolder': 'Làm lại thư mục mới',
+        'other': 'Làm lại',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get macUndone => 'Đã hoàn tác.';
+
+  @override
+  String get macRedone => 'Đã làm lại.';
+
+  @override
+  String get macUndoFailed => 'Không thực hiện được. Chưa có gì thay đổi.';
+
+  @override
+  String get macDuplicate => 'Nhân đôi';
+
+  @override
+  String macDuplicated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Đã nhân đôi $count mục.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get macMoveHere => 'Di chuyển đến đây';
+
+  @override
+  String get macNothingToPaste => 'Hãy sao chép tệp trong Orbit trước, rồi dán.';
+
+  @override
+  String get macHelpDragMove => 'Kéo vào thư mục';
+
+  @override
+  String get macHelpDragCopy => 'Option + kéo';
+
+  @override
+  String get errorPlacesChanged => 'Các mục này đã thay đổi kể từ đó, nên chưa có gì được thực hiện.';
+
+  @override
+  String get errorFolderNotEmpty => 'Thư mục này hiện đã có mục bên trong nên được giữ lại.';
 }

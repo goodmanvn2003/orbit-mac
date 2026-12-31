@@ -23,7 +23,8 @@ right subsystem.
   clean, relevant tests green, full app suite green, and PR checks green.
 - Widget keys and semantics labels are contracts. Change them only with their
   tests and e2e in the same PR.
-- Destructive actions confirm first with `OrbitConfirmDialog`. Waiting actions
+- Destructive actions confirm first with `OrbitConfirmDialog`. On macOS, moving
+  to Trash does not, because Command-Z undoes it. Waiting actions
   show a busy state and ignore double taps.
 - New strings land in English, Spanish, Vietnamese, Simplified and Traditional Chinese, and Japanese in the same PR, followed by
   `flutter gen-l10n`. Commit `app/lib/l10n/gen/` with the ARB files.

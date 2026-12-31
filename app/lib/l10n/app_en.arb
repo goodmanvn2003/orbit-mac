@@ -2241,5 +2241,39 @@
         "type": "int"
       }
     }
-  }
+  },
+  "macUndoNamed": "{action, select, move{Undo Move} copy{Undo Copy} rename{Undo Rename} trash{Undo Move to Trash} newFolder{Undo New Folder} other{Undo}}",
+  "@macUndoNamed": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "macRedoNamed": "{action, select, move{Redo Move} copy{Redo Copy} rename{Redo Rename} trash{Redo Move to Trash} newFolder{Redo New Folder} other{Redo}}",
+  "@macRedoNamed": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "macUndone": "Undone.",
+  "macRedone": "Redone.",
+  "macUndoFailed": "That did not work. Nothing was changed.",
+  "macDuplicate": "Duplicate",
+  "macDuplicated": "{count, plural, =1{Duplicated 1 item.} other{Duplicated {count} items.}}",
+  "@macDuplicated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "macMoveHere": "Move here",
+  "macNothingToPaste": "Copy files in Orbit first, then paste.",
+  "macHelpDragMove": "Drag onto a folder",
+  "macHelpDragCopy": "Option + drag",
+  "errorPlacesChanged": "These items have changed since then, so nothing was changed.",
+  "errorFolderNotEmpty": "This folder has items in it now, so it was kept."
 }

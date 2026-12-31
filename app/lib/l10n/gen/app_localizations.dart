@@ -5987,6 +5987,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Syncing {done} of {total}'**
   String macSyncProgress(int done, int total);
+
+  /// No description provided for @macUndoNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'{action, select, move{Undo Move} copy{Undo Copy} rename{Undo Rename} trash{Undo Move to Trash} newFolder{Undo New Folder} other{Undo}}'**
+  String macUndoNamed(String action);
+
+  /// No description provided for @macRedoNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'{action, select, move{Redo Move} copy{Redo Copy} rename{Redo Rename} trash{Redo Move to Trash} newFolder{Redo New Folder} other{Redo}}'**
+  String macRedoNamed(String action);
+
+  /// No description provided for @macUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone.'**
+  String get macUndone;
+
+  /// No description provided for @macRedone.
+  ///
+  /// In en, this message translates to:
+  /// **'Redone.'**
+  String get macRedone;
+
+  /// No description provided for @macUndoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Nothing was changed.'**
+  String get macUndoFailed;
+
+  /// No description provided for @macDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get macDuplicate;
+
+  /// No description provided for @macDuplicated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Duplicated 1 item.} other{Duplicated {count} items.}}'**
+  String macDuplicated(int count);
+
+  /// No description provided for @macMoveHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Move here'**
+  String get macMoveHere;
+
+  /// No description provided for @macNothingToPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy files in Orbit first, then paste.'**
+  String get macNothingToPaste;
+
+  /// No description provided for @macHelpDragMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag onto a folder'**
+  String get macHelpDragMove;
+
+  /// No description provided for @macHelpDragCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Option + drag'**
+  String get macHelpDragCopy;
+
+  /// No description provided for @errorPlacesChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'These items have changed since then, so nothing was changed.'**
+  String get errorPlacesChanged;
+
+  /// No description provided for @errorFolderNotEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder has items in it now, so it was kept.'**
+  String get errorFolderNotEmpty;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

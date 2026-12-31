@@ -423,8 +423,8 @@ Favorites, and search results.
 #### Moving and copying
 
 - Dragging moves, and holding Option copies. Hovering over a folder opens it.
-- Copy and paste stays inside Orbit. It puts references on the clipboard, never
-  decrypted files. Pasting files copied in Finder imports them.
+- Copy and paste stays inside Orbit. Nothing from the vault goes on the clipboard,
+  not even file names. Pasting files copied in Finder imports them.
 - A folder cannot go inside itself, as today.
 - **Name clashes:** ask whether to keep both, replace, or skip, with "Apply to
   all". Folders can also be merged. Replaced items go to Trash, never straight to
@@ -573,9 +573,10 @@ the encrypted database.
 
 1. Sidebar, toolbar, and window sizes (built; Settings stays in the sidebar until
    its window exists)
-2. Selection, right-click menus, shortcuts, and menu bar (built; shortcuts for
-   paste, duplicate, and undo come with part 3, and Space with part 6)
-3. Move, copy, rename, delete, and undo
+2. Selection, right-click menus, shortcuts, and menu bar (built; Space comes with
+   part 6)
+3. Move, copy, rename, delete, and undo (undo, copy and paste, duplicate, and
+   dragging are built; name clashes, renaming in place, and the new Trash are next)
 4. Folder import, drag-in from Finder, and export of any selection
 5. List view and search
 6. Details panel and quick preview

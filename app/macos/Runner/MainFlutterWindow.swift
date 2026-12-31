@@ -78,6 +78,8 @@ final class TitleBarChannel {
         default: window.performZoom(nil)
         }
         result(nil)
+      case "takeClipboard": result(NSPasteboard.general.clearContents())
+      case "clipboardMark": result(NSPasteboard.general.changeCount)
       default: result(FlutterMethodNotImplemented)
       }
     }

@@ -28,6 +28,10 @@ String localizeMessage(AppLocalizations l10n, String message) {
 final Map<String, String Function(AppLocalizations)> _fixed = {
   // Vault and transfers.
   'A folder cannot be placed inside itself.': (l) => l.errorFolderInsideItself,
+  'These items have changed since then, so nothing was changed.': (l) =>
+      l.errorPlacesChanged,
+  'This folder has items in it now, so it was kept.': (l) =>
+      l.errorFolderNotEmpty,
   'Bundle member has no source file.': (l) => l.errorGeneric,
   'Choose a live folder as the destination.': (l) => l.errorChooseLiveFolder,
   'Choose an export folder outside the Orbit app data.': (l) =>

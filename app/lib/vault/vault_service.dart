@@ -209,6 +209,9 @@ class ExportManifest {
   final List<String> failed;
 }
 
+/// Where an item is: its folder, name, and whether it is in Trash.
+typedef NodePlace = ({String? parentId, String name, bool deleted});
+
 /// Owns the app data flow on top of the database, the storage gateway, and
 /// the encrypted metadata channel. Every stored byte stays ciphertext until
 /// [exportAll] writes plaintext into a folder the user picked.
@@ -1756,6 +1759,16 @@ class VaultService {
   Future<List<String>> copyMany(
     Iterable<String> nodeIds,
     String? newParentId,
+  ) =>
+      _copyEach(nodeIds, (_) async => newParentId);
+
+  /// Copies each item into the folder it is in.
+  Future<List<String>> duplicateMany(Iterable<String> nodeIds) =>
+      _copyEach(nodeIds, (id) async => (await _nodeById(id))?.parentId);
+
+  Future<List<String>> _copyEach(
+    Iterable<String> nodeIds,
+    Future<String?> Function(String id) parentOf,
   ) async {
     final ids = nodeIds.toList();
     if (ids.isEmpty) return const <String>[];
@@ -1764,7 +1777,7 @@ class VaultService {
     final parityCopies = <(String, String)>[];
     await _db.transaction(() async {
       for (final id in ids) {
-        final outcome = await _copyNodeLocal(id, newParentId);
+        final outcome = await _copyNodeLocal(id, await parentOf(id));
         newIds.add(outcome.nodeId);
         ops.addAll(outcome.ops);
         parityCopies.addAll(outcome.parityCopies);
@@ -1847,6 +1860,87 @@ class VaultService {
       await _deleteThumbnail(id);
     }
     return restored;
+  }
+
+  /// Where each of [nodeIds] is now. Purged items are left out.
+  Future<Map<String, NodePlace>> placesOf(Iterable<String> nodeIds) async => {
+        for (final node in await _db.nodesByIds(nodeIds))
+          node.id: _placeOf(node),
+      };
+
+  static NodePlace _placeOf(OrbitNode node) =>
+      (parentId: node.parentId, name: node.name, deleted: node.isDeleted);
+
+  /// Puts items back from [from] to [to], for undo and redo. Changes nothing
+  /// when an item is no longer where [from] says. Returns the resulting places,
+  /// where a name that was taken since gets a " (2)" suffix.
+  Future<Map<String, NodePlace>> changePlaces(
+    Map<String, NodePlace> from,
+    Map<String, NodePlace> to,
+  ) async {
+    final result = <String, NodePlace>{};
+    final ops = <_PendingOp>[];
+    final staleThumbnails = <String>[];
+    await _db.transaction(() async {
+      final nodes = {
+        for (final node in await _db.nodesByIds(from.keys)) node.id: node,
+      };
+      for (final MapEntry(key: id, value: place) in from.entries) {
+        final node = nodes[id];
+        if (node == null || _placeOf(node) != place) {
+          throw const VaultServiceException(
+            'These items have changed since then, so nothing was changed.',
+          );
+        }
+      }
+      final usedNames = <String?, Set<String>>{};
+      for (final MapEntry(key: id, value: place) in to.entries) {
+        final node = nodes[id]!;
+        var name = place.name;
+        if (!place.deleted) {
+          await _validateDestination(node, place.parentId);
+          final used = usedNames[place.parentId] ??= {
+            for (final sibling in await _db.childrenOf(place.parentId))
+              if (!to.containsKey(sibling.id)) sibling.name,
+          };
+          name = _uniqueName(name, used);
+        }
+        final moved = node.parentId != place.parentId;
+        final renamed = node.name != name;
+        final trashed = !node.isDeleted && place.deleted;
+        final restored = node.isDeleted && !place.deleted;
+        result[id] =
+            (parentId: place.parentId, name: name, deleted: place.deleted);
+        if (!moved && !renamed && !trashed && !restored) continue;
+        final clock = _clock();
+        node.parentId = place.parentId;
+        node.name = name;
+        node.updatedClock = clock;
+        if (trashed) node.deletedClock = clock;
+        if (restored) node.deletedClock = null;
+        await _db.saveNode(node);
+        ops.addAll([
+          if (restored) _PendingOp(clock, OpKind.restore, nodeId: id),
+          if (moved)
+            _PendingOp(
+              clock,
+              OpKind.move,
+              nodeId: id,
+              parentId: place.parentId,
+            ),
+          if (renamed) _PendingOp(clock, OpKind.rename, nodeId: id, name: name),
+          if (trashed) _PendingOp(clock, OpKind.deleteTombstone, nodeId: id),
+        ]);
+        if (renamed || trashed) staleThumbnails.add(id);
+      }
+    });
+    if (ops.isEmpty) return result;
+    await _emitOps(ops);
+    await _saveSnapshot();
+    for (final id in staleThumbnails) {
+      await _deleteThumbnail(id);
+    }
+    return result;
   }
 
   Future<List<String>> purgeMany(Iterable<String> nodeIds) async {

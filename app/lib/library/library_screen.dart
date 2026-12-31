@@ -46,6 +46,7 @@ import 'selection_bar.dart';
 import 'storage_screen.dart';
 import 'tags_screen.dart';
 import 'trash_screen.dart';
+import 'undo_history.dart';
 
 enum _LibraryAction {
   import,
@@ -2761,6 +2762,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     Widget child, {
     BorderRadius? borderRadius,
   }) {
+    // On the Mac, whole rows are dragged and MacFileTile takes the drops.
+    if (_files != null) return child;
     return DragTarget<String>(
       onWillAcceptWithDetails: (details) =>
           details.data.isNotEmpty && details.data != folder.id,
@@ -2780,6 +2783,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   }
 
   Widget _dragHandle(NodeRow row, {bool compact = false}) {
+    if (_files != null) return const SizedBox.shrink();
     return Draggable<String>(
       key: ValueKey('drag-${row.id}'),
       data: row.id,
@@ -3789,8 +3793,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     final parentId = path.isEmpty ? null : path.last.id;
     final created = await showNewFolderDialog(
       context: context,
-      onCreate: (name) =>
-          ref.read(vaultServiceProvider).createFolder(parentId, name),
+      onCreate: (name) => createFolderWithUndo(ref, parentId, name),
     );
     if (!created || !mounted) return;
     if (parentId == null && !_browsingRootFolders) {
