@@ -204,7 +204,7 @@ void main() {
     await press(tester, LogicalKeyboardKey.arrowUp);
     expect(selected(tester), {ids.last});
     await press(tester, LogicalKeyboardKey.enter);
-    expect(key('rename-field'), findsOneWidget);
+    expect(key('mac-rename-field'), findsOneWidget);
     await press(tester, LogicalKeyboardKey.escape);
     await press(tester, LogicalKeyboardKey.arrowDown, holding: meta);
     expect(find.byType(ViewerScreen), findsOneWidget);

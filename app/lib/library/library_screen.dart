@@ -15,6 +15,7 @@ import '../db/database.dart';
 import '../health/health_screen.dart';
 import '../l10n/l10n.dart';
 import '../mac/mac_nav.dart';
+import '../mac/mac_rename.dart';
 import '../mac/mac_selection.dart';
 import '../main.dart';
 import '../sharing/orbit_picker.dart';
@@ -2580,15 +2581,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                row.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w500,
-                                  color: OrbitColors.textPrimary,
-                                  height: 1.28,
+                              macFileName(
+                                Text(
+                                  row.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                    color: OrbitColors.textPrimary,
+                                    height: 1.28,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -2693,11 +2696,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Flexible(
-                                child: Text(
-                                  row.name,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.titleSmall,
+                                child: macFileName(
+                                  Text(
+                                    row.name,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.titleSmall,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 2),

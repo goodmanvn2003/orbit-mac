@@ -2567,6 +2567,44 @@ class OrbitDatabase extends _$OrbitDatabase {
     return result;
   }
 
+  /// Bytes in each of [rootIds] with everything inside, newest versions only.
+  Future<Map<String, int>> subtreeSizes(Iterable<String> rootIds) async {
+    final ids = rootIds.toSet().toList(growable: false);
+    final sizes = <String, int>{};
+    for (var start = 0; start < ids.length; start += _inClauseBatchSize) {
+      final chunk = ids.skip(start).take(_inClauseBatchSize).toList();
+      final placeholders = List.filled(chunk.length, '?').join(', ');
+      final rows = await customSelect(
+        'WITH RECURSIVE sub(root, id) AS ('
+        'SELECT id, id FROM nodes WHERE id IN ($placeholders) '
+        'UNION '
+        'SELECT s.root, n.id FROM nodes n JOIN sub s ON n.parent_id = s.id'
+        ') SELECT root, SUM(('
+        'SELECT fv.size FROM file_versions fv WHERE fv.node_id = sub.id '
+        'ORDER BY fv.created_physical DESC, fv.created_counter DESC, '
+        'fv.created_device DESC LIMIT 1'
+        ')) AS size FROM sub GROUP BY root',
+        variables: [for (final id in chunk) Variable.withString(id)],
+        readsFrom: {nodes, fileVersions},
+      ).get();
+      for (final row in rows) {
+        sizes[row.read<String>('root')] = row.readNullable<int>('size') ?? 0;
+      }
+    }
+    return sizes;
+  }
+
+  /// Everything directly inside [parentId], including items in Trash.
+  Future<List<OrbitNode>> childrenWithTrashed(String parentId) async {
+    final rows = await customSelect(
+      'SELECT * FROM nodes WHERE parent_id = ? '
+      'ORDER BY kind ASC, name ASC, id ASC',
+      variables: [Variable.withString(parentId)],
+      readsFrom: {nodes},
+    ).map((row) => nodes.map(row.data)).get();
+    return [for (final row in rows) _toNode(row)];
+  }
+
   /// Returns tombstoned nodes that have no tombstoned ancestor, sorted by
   /// lowercase name then id.
   Future<List<OrbitNode>> trashRootNodes({String? parentId}) async {

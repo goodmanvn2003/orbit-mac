@@ -3670,4 +3670,118 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get errorFolderNotEmpty => 'Thư mục này hiện đã có mục bên trong nên được giữ lại.';
+
+  @override
+  String clashTitle(String name) {
+    return '“$name” đã tồn tại';
+  }
+
+  @override
+  String clashBody(String folder) {
+    return 'Đã có một mục trùng tên trong $folder.';
+  }
+
+  @override
+  String get clashReplaceNote => 'Thay thế sẽ chuyển mục hiện có vào Thùng rác.';
+
+  @override
+  String get clashMergeNote => 'Gộp sẽ đưa mọi thứ vào một thư mục. Các tệp trùng tên đều được giữ lại.';
+
+  @override
+  String get clashKeepBoth => 'Giữ cả hai';
+
+  @override
+  String get clashReplace => 'Thay thế';
+
+  @override
+  String get clashMerge => 'Gộp';
+
+  @override
+  String get clashSkip => 'Bỏ qua';
+
+  @override
+  String clashApplyAll(int count) {
+    return 'Áp dụng cho tất cả (còn $count)';
+  }
+
+  @override
+  String get errorNameTaken => 'Tên đó đã được dùng trong thư mục này.';
+
+  @override
+  String get renameExtensionTitle => 'Đổi phần mở rộng?';
+
+  @override
+  String renameExtensionBody(String name) {
+    return 'Tệp sẽ có tên “$name”. Tệp có thể không mở được nữa.';
+  }
+
+  @override
+  String get renameExtensionKeep => 'Giữ phần mở rộng';
+
+  @override
+  String get renameExtensionChange => 'Đổi';
+
+  @override
+  String macRenameTitle(int count) {
+    return 'Đổi tên $count mục';
+  }
+
+  @override
+  String get macRenameReplaceMode => 'Thay văn bản';
+
+  @override
+  String get macRenameAddMode => 'Thêm văn bản';
+
+  @override
+  String get macRenameNumberMode => 'Đánh số';
+
+  @override
+  String get macRenameFind => 'Tìm';
+
+  @override
+  String get macRenameWith => 'Thay bằng';
+
+  @override
+  String get macRenameBefore => 'Trước tên';
+
+  @override
+  String get macRenameAfter => 'Sau tên';
+
+  @override
+  String get macRenameBase => 'Tên';
+
+  @override
+  String get macRenameProblem => 'Một số tên bị trống hoặc đã được dùng.';
+
+  @override
+  String get trashSearchHint => 'Tìm trong Thùng rác';
+
+  @override
+  String get trashFolderEmpty => 'Thư mục này trống.';
+
+  @override
+  String trashTotalSize(String size) {
+    return 'Tổng dung lượng: $size.';
+  }
+
+  @override
+  String get trashRestoreAskTitle => 'Khôi phục vào đâu?';
+
+  @override
+  String get trashRestoreInTrash => 'Thư mục gốc cũng đang ở trong Thùng rác.';
+
+  @override
+  String get trashRestoreGone => 'Thư mục gốc không còn tồn tại.';
+
+  @override
+  String get trashRestoreFolderToo => 'Khôi phục cả thư mục';
+
+  @override
+  String get trashRestoreChoose => 'Chọn thư mục…';
+
+  @override
+  String get trashRestoreTo => 'Khôi phục vào';
+
+  @override
+  String get trashDateDeleted => 'Ngày xóa';
 }

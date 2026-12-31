@@ -1,12 +1,12 @@
 # ADR-007 Trash grace period and export escape hatch
 
-Status. Proposed. Lands with the next Phase 1 unit.
+Status. Accepted.
 
 Context. Two promises need explicit semantics. Deletion must never lose data, and the user must always be able to take decrypted data out.
 
 Decision. Trash.
 - Delete writes a tombstone op. The node disappears from normal listings and appears under Trash.
-- Parts stay in Telegram untouched for 30 days. A purge job removes message ids only after the grace period and only for purged nodes.
+- Parts stay in Telegram for as long as an item is in Trash. Only the user empties Trash or deletes permanently, never a timer. Message ids are removed only for purged nodes that no other node needs.
 - Restore clears the tombstone with a newer clock. Undo is a restore op, so it is the same mechanism.
 - Every operation in the UI offers Undo for the duration of the session toast, and Trash is the durable longer window.
 

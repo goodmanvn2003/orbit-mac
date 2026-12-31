@@ -2275,5 +2275,81 @@
   "macHelpDragMove": "Drag onto a folder",
   "macHelpDragCopy": "Option + drag",
   "errorPlacesChanged": "These items have changed since then, so nothing was changed.",
-  "errorFolderNotEmpty": "This folder has items in it now, so it was kept."
+  "errorFolderNotEmpty": "This folder has items in it now, so it was kept.",
+  "clashTitle": "“{name}” already exists",
+  "@clashTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clashBody": "There is already an item with this name in {folder}.",
+  "@clashBody": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "clashReplaceNote": "Replace moves the existing item to Trash.",
+  "clashMergeNote": "Merge puts everything into one folder. Files with the same name are both kept.",
+  "clashKeepBoth": "Keep both",
+  "clashReplace": "Replace",
+  "clashMerge": "Merge",
+  "clashSkip": "Skip",
+  "clashApplyAll": "Apply to all ({count} left)",
+  "@clashApplyAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "errorNameTaken": "That name is already used in this folder.",
+  "renameExtensionTitle": "Change the extension?",
+  "renameExtensionBody": "The file will be named “{name}”. It may no longer open.",
+  "@renameExtensionBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "renameExtensionKeep": "Keep extension",
+  "renameExtensionChange": "Change",
+  "macRenameTitle": "Rename {count} items",
+  "@macRenameTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "macRenameReplaceMode": "Replace text",
+  "macRenameAddMode": "Add text",
+  "macRenameNumberMode": "Number",
+  "macRenameFind": "Find",
+  "macRenameWith": "Replace with",
+  "macRenameBefore": "Before the name",
+  "macRenameAfter": "After the name",
+  "macRenameBase": "Name",
+  "macRenameProblem": "Some names are empty or already used.",
+  "trashSearchHint": "Search Trash",
+  "trashFolderEmpty": "This folder is empty.",
+  "trashTotalSize": "Total size: {size}.",
+  "@trashTotalSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "trashRestoreAskTitle": "Where should this go?",
+  "trashRestoreInTrash": "The original folder is in Trash too.",
+  "trashRestoreGone": "The original folder no longer exists.",
+  "trashRestoreFolderToo": "Restore folder too",
+  "trashRestoreChoose": "Choose a folder…",
+  "trashRestoreTo": "Restore to",
+  "trashDateDeleted": "Date deleted"
 }

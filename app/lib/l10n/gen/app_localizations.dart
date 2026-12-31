@@ -6065,6 +6065,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This folder has items in it now, so it was kept.'**
   String get errorFolderNotEmpty;
+
+  /// No description provided for @clashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” already exists'**
+  String clashTitle(String name);
+
+  /// No description provided for @clashBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There is already an item with this name in {folder}.'**
+  String clashBody(String folder);
+
+  /// No description provided for @clashReplaceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace moves the existing item to Trash.'**
+  String get clashReplaceNote;
+
+  /// No description provided for @clashMergeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge puts everything into one folder. Files with the same name are both kept.'**
+  String get clashMergeNote;
+
+  /// No description provided for @clashKeepBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep both'**
+  String get clashKeepBoth;
+
+  /// No description provided for @clashReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get clashReplace;
+
+  /// No description provided for @clashMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get clashMerge;
+
+  /// No description provided for @clashSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get clashSkip;
+
+  /// No description provided for @clashApplyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to all ({count} left)'**
+  String clashApplyAll(int count);
+
+  /// No description provided for @errorNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'That name is already used in this folder.'**
+  String get errorNameTaken;
+
+  /// No description provided for @renameExtensionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the extension?'**
+  String get renameExtensionTitle;
+
+  /// No description provided for @renameExtensionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The file will be named “{name}”. It may no longer open.'**
+  String renameExtensionBody(String name);
+
+  /// No description provided for @renameExtensionKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep extension'**
+  String get renameExtensionKeep;
+
+  /// No description provided for @renameExtensionChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get renameExtensionChange;
+
+  /// No description provided for @macRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename {count} items'**
+  String macRenameTitle(int count);
+
+  /// No description provided for @macRenameReplaceMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace text'**
+  String get macRenameReplaceMode;
+
+  /// No description provided for @macRenameAddMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Add text'**
+  String get macRenameAddMode;
+
+  /// No description provided for @macRenameNumberMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get macRenameNumberMode;
+
+  /// No description provided for @macRenameFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get macRenameFind;
+
+  /// No description provided for @macRenameWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace with'**
+  String get macRenameWith;
+
+  /// No description provided for @macRenameBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before the name'**
+  String get macRenameBefore;
+
+  /// No description provided for @macRenameAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After the name'**
+  String get macRenameAfter;
+
+  /// No description provided for @macRenameBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get macRenameBase;
+
+  /// No description provided for @macRenameProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Some names are empty or already used.'**
+  String get macRenameProblem;
+
+  /// No description provided for @trashSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Trash'**
+  String get trashSearchHint;
+
+  /// No description provided for @trashFolderEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is empty.'**
+  String get trashFolderEmpty;
+
+  /// No description provided for @trashTotalSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Total size: {size}.'**
+  String trashTotalSize(String size);
+
+  /// No description provided for @trashRestoreAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where should this go?'**
+  String get trashRestoreAskTitle;
+
+  /// No description provided for @trashRestoreInTrash.
+  ///
+  /// In en, this message translates to:
+  /// **'The original folder is in Trash too.'**
+  String get trashRestoreInTrash;
+
+  /// No description provided for @trashRestoreGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The original folder no longer exists.'**
+  String get trashRestoreGone;
+
+  /// No description provided for @trashRestoreFolderToo.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore folder too'**
+  String get trashRestoreFolderToo;
+
+  /// No description provided for @trashRestoreChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder…'**
+  String get trashRestoreChoose;
+
+  /// No description provided for @trashRestoreTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore to'**
+  String get trashRestoreTo;
+
+  /// No description provided for @trashDateDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Date deleted'**
+  String get trashDateDeleted;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -151,6 +151,9 @@ class MacCommandCenter {
   /// Moves or copies dragged items to where they were dropped.
   void Function(Set<String> ids, MacDrop drop, {required bool copying})? drop;
 
+  /// Renames one item. Returns what went wrong, or null.
+  Future<String?> Function(String id, String name)? rename;
+
   /// Opens the right-click menu at a window position.
   void Function(Offset position, {required bool onFile})? showContextMenu;
 }

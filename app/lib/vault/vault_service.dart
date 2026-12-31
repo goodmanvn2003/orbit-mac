@@ -212,6 +212,31 @@ class ExportManifest {
 /// Where an item is: its folder, name, and whether it is in Trash.
 typedef NodePlace = ({String? parentId, String name, bool deleted});
 
+/// What [VaultService.placeMany] did: the changed items' places before and
+/// after, and how many of the given items were moved or copied.
+typedef PlaceChange = ({
+  Map<String, NodePlace> before,
+  Map<String, NodePlace> after,
+  int count,
+});
+
+/// What to do with an item whose name is taken where it goes.
+enum ClashChoice { keepBoth, replace, merge, skip }
+
+class NameClash {
+  const NameClash({
+    required this.id,
+    required this.name,
+    required this.canMerge,
+  });
+
+  final String id;
+  final String name;
+
+  /// Both items are folders.
+  final bool canMerge;
+}
+
 /// Owns the app data flow on top of the database, the storage gateway, and
 /// the encrypted metadata channel. Every stored byte stays ciphertext until
 /// [exportAll] writes plaintext into a folder the user picked.
@@ -1669,19 +1694,7 @@ class VaultService {
   Future<List<OrbitOp>> operations() => _sync.loadOps();
 
   Future<void> rename(String nodeId, String name) async {
-    final node = await _nodeById(nodeId);
-    if (node == null) {
-      throw const VaultServiceException('That item no longer exists.');
-    }
-    final newName = _checkedName(name);
-    if (node.name == newName) return;
-    final clock = _clock();
-    node.name = newName;
-    node.updatedClock = clock;
-    await _db.saveNode(node);
-    await _appendOp(clock, OpKind.rename, nodeId: nodeId, name: newName);
-    await _saveSnapshot();
-    await _deleteThumbnail(nodeId);
+    await renameMany({nodeId: name});
   }
 
   /// Moves a live node under [newParentId] (null is vault root). Name
@@ -1862,6 +1875,148 @@ class VaultService {
     return restored;
   }
 
+  /// Which of [nodeIds] would land beside an item with the same name in
+  /// [parentId]. Items already there are left out.
+  Future<List<NameClash>> clashesIn(
+    Iterable<String> nodeIds,
+    String? parentId,
+  ) async {
+    final existing = await _childrenByName(parentId);
+    if (existing.isEmpty) return const [];
+    final nodes = {
+      for (final node in await _db.nodesByIds(nodeIds)) node.id: node,
+    };
+    return [
+      for (final id in nodeIds)
+        if (nodes[id] case final node? when node.parentId != parentId)
+          // The first of several items with one name gets the question.
+          if (existing.remove(node.name) case final other?)
+            NameClash(
+              id: id,
+              name: node.name,
+              canMerge: node.kind == NodeKind.folder &&
+                  other.kind == NodeKind.folder.index,
+            ),
+    ];
+  }
+
+  Future<Map<String, NodeRow>> _childrenByName(String? parentId) async => {
+        for (final row in await _db.childrenOf(parentId)) row.name: row,
+      };
+
+  /// Moves or copies items into [parentId], with [choices] for the ones from
+  /// [clashesIn]. The rest keep both. Finishes completely or changes nothing.
+  ///
+  /// Replaced items go to Trash, and so does a folder that was merged away.
+  Future<PlaceChange> placeMany(
+    Iterable<String> nodeIds,
+    String? parentId, {
+    required bool copying,
+    Map<String, ClashChoice> choices = const {},
+  }) async {
+    // Null marks items this makes. The order matters for undo: a folder comes
+    // before what was moved out of it.
+    final touched = <String, NodePlace?>{};
+    final ops = <_PendingOp>[];
+    final parityCopies = <(String, String)>[];
+    final staleThumbnails = <String>[];
+    var count = 0;
+
+    Future<void> trash(OrbitNode node) async {
+      touched[node.id] ??= _placeOf(node);
+      final clock = _clock();
+      node.deletedClock = clock;
+      node.updatedClock = clock;
+      await _db.saveNode(node);
+      ops.add(_PendingOp(clock, OpKind.deleteTombstone, nodeId: node.id));
+      staleThumbnails.add(node.id);
+    }
+
+    Future<void> place(OrbitNode node, String? parent) async {
+      if (copying) {
+        final outcome = await _copyNodeLocal(node.id, parent);
+        touched[outcome.nodeId] = null;
+        ops.addAll(outcome.ops);
+        parityCopies.addAll(outcome.parityCopies);
+      } else {
+        touched[node.id] ??= _placeOf(node);
+        final outcome = await _moveLocal(node.id, parent);
+        ops.addAll(outcome.ops);
+        if (outcome.renamed) staleThumbnails.add(node.id);
+      }
+    }
+
+    Future<void> merge(OrbitNode source, String targetId) async {
+      await _validateDestination(source, targetId);
+      if (!copying) touched[source.id] ??= _placeOf(source);
+      final existing = await _childrenByName(targetId);
+      for (final row in await _db.childrenOf(source.id)) {
+        final child = (await _nodeById(row.id))!;
+        final other = existing[child.name];
+        if (other != null &&
+            other.id != source.id &&
+            child.kind == NodeKind.folder &&
+            other.kind == NodeKind.folder.index) {
+          await merge(child, other.id);
+        } else {
+          await place(child, targetId);
+        }
+      }
+      // Read again, because moving items out may have changed it.
+      if (!copying) await trash((await _nodeById(source.id))!);
+    }
+
+    await _db.transaction(() async {
+      final existing = await _childrenByName(parentId);
+      for (final id in nodeIds.toSet()) {
+        final choice = choices[id] ?? ClashChoice.keepBoth;
+        if (choice == ClashChoice.skip) continue;
+        final node = await _nodeById(id);
+        if (node == null || node.isDeleted) {
+          throw const VaultServiceException('That item no longer exists.');
+        }
+        if (!copying && node.parentId == parentId) continue;
+        count++;
+        final other =
+            choice == ClashChoice.keepBoth || node.parentId == parentId
+                ? null
+                : existing.remove(node.name);
+        if (other == null) {
+          await place(node, parentId);
+        } else if (choice == ClashChoice.merge &&
+            node.kind == NodeKind.folder &&
+            other.kind == NodeKind.folder.index) {
+          await merge(node, other.id);
+        } else {
+          await trash((await _nodeById(other.id))!);
+          await place(node, parentId);
+        }
+      }
+    });
+    for (final (from, to) in parityCopies) {
+      await _copyParity(from, to);
+    }
+    if (ops.isNotEmpty) {
+      await _emitOps(ops);
+      await _saveSnapshot();
+    }
+    for (final id in staleThumbnails) {
+      await _deleteThumbnail(id);
+    }
+    final places = await placesOf(touched.keys);
+    final before = <String, NodePlace>{};
+    final after = <String, NodePlace>{};
+    for (final MapEntry(key: id, value: was) in touched.entries) {
+      final now = places[id];
+      if (now == null || now == was) continue;
+      after[id] = now;
+      before[id] = was ??
+          // Undoing something new moves it to Trash.
+          (parentId: now.parentId, name: now.name, deleted: true);
+    }
+    return (before: before, after: after, count: count);
+  }
+
   /// Where each of [nodeIds] is now. Purged items are left out.
   Future<Map<String, NodePlace>> placesOf(Iterable<String> nodeIds) async => {
         for (final node in await _db.nodesByIds(nodeIds))
@@ -1974,6 +2129,7 @@ class VaultService {
     if (names.isEmpty) return const <String>[];
     final result = <String>[];
     final changedIds = <String>[];
+    final parents = <String?>{};
     final ops = <_PendingOp>[];
     await _db.transaction(() async {
       for (final entry in names.entries) {
@@ -1994,6 +2150,22 @@ class VaultService {
             _PendingOp(clock, OpKind.rename, nodeId: node.id, name: newName));
         result.add(newName);
         changedIds.add(node.id);
+        if (!node.isDeleted) parents.add(node.parentId);
+      }
+      // Checked at the end, so that items can swap names.
+      for (final parent in parents) {
+        final used = <String>{};
+        final taken = {
+          for (final sibling in await _db.childrenOf(parent))
+            if (!used.add(sibling.name)) sibling.name,
+        };
+        for (final id in changedIds) {
+          final node = await _nodeById(id);
+          if (node!.parentId != parent || !taken.contains(node.name)) continue;
+          throw const VaultServiceException(
+            'That name is already used in this folder.',
+          );
+        }
       }
     });
     if (changedIds.isNotEmpty) {

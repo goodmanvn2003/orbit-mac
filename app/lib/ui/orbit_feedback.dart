@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
 import 'motion.dart';
+import 'theme.dart';
 import 'tokens.dart';
 
 /// Semantic accent tone for the leading dot on [OrbitToast].
@@ -488,6 +489,8 @@ abstract final class OrbitConfirmDialog {
         actions: [
           TextButton(
             key: cancelKey,
+            // Return must not delete by accident on a Mac.
+            autofocus: destructive && orbitIsDesktop,
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(cancelLabel ?? l10n.actionCancel),
           ),
