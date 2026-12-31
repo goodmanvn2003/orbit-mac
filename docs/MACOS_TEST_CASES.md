@@ -1,6 +1,6 @@
 # macOS manual test cases
 
-Covers undo, copy and paste, and dragging on branch `feat/macos-organize`.
+Covers undo, copy and paste, dragging, names, and Trash.
 Mark each result Pass or Fail, and note what you saw if it failed.
 
 ## Before you start
@@ -66,10 +66,50 @@ your changes with Command-Z between cases.
 | 27 | Choose Empty Trash, then Cancel. | Orbit asks first, and Cancel keeps everything. | |
 | 28 | Open Help > Keyboard shortcuts. | The new shortcuts and drag actions are listed. | |
 
+## Taken names
+
+Put a file with the same name but different content in both `Test` and `One`.
+
+| # | Steps | Expected | Result |
+| --- | --- | --- | --- |
+| 29 | Drag the file from `Test` onto `One`, then Cancel. | Orbit asks what to do. Cancel changes nothing. | |
+| 30 | Drag it again and choose Keep both. | `One` has both, and the moved one ends in "(2)". | |
+| 31 | Undo, drag it again, and choose Replace. | `One` has only the moved file. The old one is in Trash. | |
+| 32 | Press Command-Z. | Both files are back where they were. | |
+| 33 | Repeat with two taken names and turn on "Apply to all". | One answer covers both. | |
+| 34 | Move a folder onto a place that has a folder with the same name, and choose Merge. | One folder with everything in it. Files with the same name are both kept. | |
+| 35 | Press Command-Z. | Both folders are back as they were. | |
+
+## Renaming
+
+| # | Steps | Expected | Result |
+| --- | --- | --- | --- |
+| 36 | Select a file and press Return. | The name becomes editable in the list, with everything before the extension selected. | |
+| 37 | Type a new name and press Return, then Command-Z. | The name changes, then changes back. | |
+| 38 | Start renaming, type, and press Escape. | The old name stays. | |
+| 39 | Start renaming, type, and click another file. | The new name is saved. | |
+| 40 | Change the extension. | Orbit asks whether to keep it. | |
+| 41 | Use a name that is already in the folder. | A message says it is taken, and you can keep editing. | |
+| 42 | Select three files and press Return. Try each of the three modes. | Old and new names are shown before anything changes. | |
+| 43 | Rename in grid view (Command-1). | Same as in the list. | |
+
+## Trash
+
+| # | Steps | Expected | Result |
+| --- | --- | --- | --- |
+| 44 | Move a folder with files and a single file to Trash, then open Trash. | Each shows its size, and the top shows the count and total size. | |
+| 45 | Search, and sort by name, date, and size. | The list follows. | |
+| 46 | Double-click the folder. | Its files are listed, with a way back above them. | |
+| 47 | Restore one file from inside it and choose a folder. | Only that file is restored there. | |
+| 48 | Restore another one with "Restore folder too". | The whole folder comes back. | |
+| 49 | Choose to delete a test file permanently, then press Return. | The question states the size. Return cancels. | |
+
 ## Known limits, not failures
 
 - Pasting files copied in Finder does not work yet.
 - The list does not scroll by itself while you drag.
-- When a name is taken, the item gets "(2)". Choosing to replace or skip comes
-  in the next part.
+- Importing or restoring a file whose name is taken adds "(2)" without asking.
+- Files in Trash cannot be previewed yet.
+- In Recent and Categories, photo tiles without a visible name are renamed in a
+  dialog.
 - Import, export, and permanent deletion cannot be undone.

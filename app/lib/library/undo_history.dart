@@ -52,23 +52,29 @@ class FileUndoHistory extends ChangeNotifier {
     final made = created?.call(result).toSet() ?? const <String>{};
     final after = await _vault.placesOf({...before.keys, ...made});
     after.removeWhere((id, place) => before[id] == place);
-    if (after.isEmpty) return result;
-    _undo.add(
-      UndoEntry(
-        kind,
-        {
-          for (final MapEntry(key: id, value: place) in after.entries)
-            // Undoing something new moves it to Trash.
-            id: before[id] ??
-                (parentId: place.parentId, name: place.name, deleted: true),
-        },
-        after,
-      ),
+    record(
+      kind,
+      {
+        for (final MapEntry(key: id, value: place) in after.entries)
+          // Undoing something new moves it to Trash.
+          id: before[id] ??
+              (parentId: place.parentId, name: place.name, deleted: true),
+      },
+      after,
     );
+    return result;
+  }
+
+  void record(
+    UndoKind kind,
+    Map<String, NodePlace> before,
+    Map<String, NodePlace> after,
+  ) {
+    if (after.isEmpty) return;
+    _undo.add(UndoEntry(kind, before, after));
     if (_undo.length > _limit) _undo.removeAt(0);
     _redo.clear();
     _changed();
-    return result;
   }
 
   /// Undoes [entry], or the newest action. Returns the items it changed, none

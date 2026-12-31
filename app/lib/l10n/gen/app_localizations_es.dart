@@ -3681,4 +3681,118 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get errorFolderNotEmpty => 'Esta carpeta ahora contiene elementos, así que se conservó.';
+
+  @override
+  String clashTitle(String name) {
+    return '«$name» ya existe';
+  }
+
+  @override
+  String clashBody(String folder) {
+    return 'Ya hay un elemento con este nombre en $folder.';
+  }
+
+  @override
+  String get clashReplaceNote => 'Reemplazar mueve el elemento existente a la Papelera.';
+
+  @override
+  String get clashMergeNote => 'Combinar reúne todo en una carpeta. Los archivos con el mismo nombre se conservan ambos.';
+
+  @override
+  String get clashKeepBoth => 'Conservar ambos';
+
+  @override
+  String get clashReplace => 'Reemplazar';
+
+  @override
+  String get clashMerge => 'Combinar';
+
+  @override
+  String get clashSkip => 'Omitir';
+
+  @override
+  String clashApplyAll(int count) {
+    return 'Aplicar a todos (quedan $count)';
+  }
+
+  @override
+  String get errorNameTaken => 'Ese nombre ya se usa en esta carpeta.';
+
+  @override
+  String get renameExtensionTitle => '¿Cambiar la extensión?';
+
+  @override
+  String renameExtensionBody(String name) {
+    return 'El archivo se llamará «$name». Es posible que ya no se abra.';
+  }
+
+  @override
+  String get renameExtensionKeep => 'Conservar extensión';
+
+  @override
+  String get renameExtensionChange => 'Cambiar';
+
+  @override
+  String macRenameTitle(int count) {
+    return 'Cambiar el nombre de $count elementos';
+  }
+
+  @override
+  String get macRenameReplaceMode => 'Reemplazar texto';
+
+  @override
+  String get macRenameAddMode => 'Añadir texto';
+
+  @override
+  String get macRenameNumberMode => 'Numerar';
+
+  @override
+  String get macRenameFind => 'Buscar';
+
+  @override
+  String get macRenameWith => 'Reemplazar por';
+
+  @override
+  String get macRenameBefore => 'Antes del nombre';
+
+  @override
+  String get macRenameAfter => 'Después del nombre';
+
+  @override
+  String get macRenameBase => 'Nombre';
+
+  @override
+  String get macRenameProblem => 'Algunos nombres están vacíos o ya se usan.';
+
+  @override
+  String get trashSearchHint => 'Buscar en la Papelera';
+
+  @override
+  String get trashFolderEmpty => 'Esta carpeta está vacía.';
+
+  @override
+  String trashTotalSize(String size) {
+    return 'Tamaño total: $size.';
+  }
+
+  @override
+  String get trashRestoreAskTitle => '¿Dónde debe ir?';
+
+  @override
+  String get trashRestoreInTrash => 'La carpeta original también está en la Papelera.';
+
+  @override
+  String get trashRestoreGone => 'La carpeta original ya no existe.';
+
+  @override
+  String get trashRestoreFolderToo => 'Restaurar también la carpeta';
+
+  @override
+  String get trashRestoreChoose => 'Elegir una carpeta…';
+
+  @override
+  String get trashRestoreTo => 'Restaurar en';
+
+  @override
+  String get trashDateDeleted => 'Fecha de eliminación';
 }

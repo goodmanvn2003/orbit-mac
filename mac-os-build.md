@@ -440,8 +440,8 @@ Favorites, and search results.
   changing the extension asks first.
 - For several items, choose find and replace, add text, or number them. Show old
   and new names before applying.
-- Renaming does not check for duplicate names today. Add the check in
-  `VaultService`, so that it covers single and batch renames.
+- `VaultService.renameMany` refuses a name that is already used in the folder, for
+  single and batch renames.
 
 #### Deleting and Trash
 
@@ -492,8 +492,7 @@ automatically.
 Restore, permanent delete, and Empty Trash already exist. The new parts are the
 item count, sizes, location, search, preview, opening trashed folders, and
 choosing where to restore. [ADR-007](docs/adr/ADR-007-trash-and-export.md)
-proposes a 30-day grace period and a cleanup job. The code has no timed cleanup,
-so update the ADR to say that only the user empties Trash.
+says that only the user empties Trash.
 
 #### Undo
 
@@ -575,8 +574,8 @@ the encrypted database.
    its window exists)
 2. Selection, right-click menus, shortcuts, and menu bar (built; Space comes with
    part 6)
-3. Move, copy, rename, delete, and undo (undo, copy and paste, duplicate, and
-   dragging are built; name clashes, renaming in place, and the new Trash are next)
+3. Move, copy, rename, delete, and undo (built; previewing
+   files in Trash comes with part 6)
 4. Folder import, drag-in from Finder, and export of any selection
 5. List view and search
 6. Details panel and quick preview

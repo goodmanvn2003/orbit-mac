@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../db/database.dart';
 import '../l10n/l10n.dart';
 import '../mac/mac_nav.dart';
+import '../mac/mac_rename.dart';
 import '../mac/mac_selection.dart';
 import '../main.dart';
 import '../ui/clean_surfaces.dart';
@@ -2190,19 +2191,21 @@ class _CategoryFilterPageState extends ConsumerState<_CategoryFilterPage> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            row.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w500,
-                                  color: OrbitColors.textPrimary,
-                                  height: 1.3,
-                                ),
+                          macFileName(
+                            Text(
+                              row.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                    color: OrbitColors.textPrimary,
+                                    height: 1.3,
+                                  ),
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(

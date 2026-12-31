@@ -3670,6 +3670,120 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get errorFolderNotEmpty => '此文件夹中现在有项目，因此已保留。';
+
+  @override
+  String clashTitle(String name) {
+    return '“$name”已存在';
+  }
+
+  @override
+  String clashBody(String folder) {
+    return '$folder 中已有同名项目。';
+  }
+
+  @override
+  String get clashReplaceNote => '替换会将现有项目移到回收站。';
+
+  @override
+  String get clashMergeNote => '合并会将所有内容放入一个文件夹，同名文件都会保留。';
+
+  @override
+  String get clashKeepBoth => '保留两者';
+
+  @override
+  String get clashReplace => '替换';
+
+  @override
+  String get clashMerge => '合并';
+
+  @override
+  String get clashSkip => '跳过';
+
+  @override
+  String clashApplyAll(int count) {
+    return '应用到全部（剩余 $count 个）';
+  }
+
+  @override
+  String get errorNameTaken => '此文件夹中已使用该名称。';
+
+  @override
+  String get renameExtensionTitle => '更改扩展名？';
+
+  @override
+  String renameExtensionBody(String name) {
+    return '文件将命名为“$name”，可能无法再打开。';
+  }
+
+  @override
+  String get renameExtensionKeep => '保留扩展名';
+
+  @override
+  String get renameExtensionChange => '更改';
+
+  @override
+  String macRenameTitle(int count) {
+    return '重命名 $count 个项目';
+  }
+
+  @override
+  String get macRenameReplaceMode => '替换文本';
+
+  @override
+  String get macRenameAddMode => '添加文本';
+
+  @override
+  String get macRenameNumberMode => '编号';
+
+  @override
+  String get macRenameFind => '查找';
+
+  @override
+  String get macRenameWith => '替换为';
+
+  @override
+  String get macRenameBefore => '名称之前';
+
+  @override
+  String get macRenameAfter => '名称之后';
+
+  @override
+  String get macRenameBase => '名称';
+
+  @override
+  String get macRenameProblem => '有些名称为空或已被使用。';
+
+  @override
+  String get trashSearchHint => '搜索回收站';
+
+  @override
+  String get trashFolderEmpty => '此文件夹为空。';
+
+  @override
+  String trashTotalSize(String size) {
+    return '总大小：$size。';
+  }
+
+  @override
+  String get trashRestoreAskTitle => '要恢复到哪里？';
+
+  @override
+  String get trashRestoreInTrash => '原文件夹也在回收站中。';
+
+  @override
+  String get trashRestoreGone => '原文件夹已不存在。';
+
+  @override
+  String get trashRestoreFolderToo => '同时恢复文件夹';
+
+  @override
+  String get trashRestoreChoose => '选择文件夹…';
+
+  @override
+  String get trashRestoreTo => '恢复到';
+
+  @override
+  String get trashDateDeleted => '删除日期';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -7338,4 +7452,118 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get errorFolderNotEmpty => '此資料夾中現在有項目，因此已保留。';
+
+  @override
+  String clashTitle(String name) {
+    return '「$name」已存在';
+  }
+
+  @override
+  String clashBody(String folder) {
+    return '$folder 中已有同名項目。';
+  }
+
+  @override
+  String get clashReplaceNote => '取代會將現有項目移到垃圾桶。';
+
+  @override
+  String get clashMergeNote => '合併會將所有內容放入一個資料夾，同名檔案都會保留。';
+
+  @override
+  String get clashKeepBoth => '保留兩者';
+
+  @override
+  String get clashReplace => '取代';
+
+  @override
+  String get clashMerge => '合併';
+
+  @override
+  String get clashSkip => '略過';
+
+  @override
+  String clashApplyAll(int count) {
+    return '套用到全部（剩餘 $count 個）';
+  }
+
+  @override
+  String get errorNameTaken => '此資料夾中已使用該名稱。';
+
+  @override
+  String get renameExtensionTitle => '更改副檔名？';
+
+  @override
+  String renameExtensionBody(String name) {
+    return '檔案將命名為「$name」，可能無法再開啟。';
+  }
+
+  @override
+  String get renameExtensionKeep => '保留副檔名';
+
+  @override
+  String get renameExtensionChange => '更改';
+
+  @override
+  String macRenameTitle(int count) {
+    return '重新命名 $count 個項目';
+  }
+
+  @override
+  String get macRenameReplaceMode => '取代文字';
+
+  @override
+  String get macRenameAddMode => '加入文字';
+
+  @override
+  String get macRenameNumberMode => '編號';
+
+  @override
+  String get macRenameFind => '尋找';
+
+  @override
+  String get macRenameWith => '取代為';
+
+  @override
+  String get macRenameBefore => '名稱之前';
+
+  @override
+  String get macRenameAfter => '名稱之後';
+
+  @override
+  String get macRenameBase => '名稱';
+
+  @override
+  String get macRenameProblem => '有些名稱為空或已被使用。';
+
+  @override
+  String get trashSearchHint => '搜尋垃圾桶';
+
+  @override
+  String get trashFolderEmpty => '此資料夾是空的。';
+
+  @override
+  String trashTotalSize(String size) {
+    return '總大小：$size。';
+  }
+
+  @override
+  String get trashRestoreAskTitle => '要還原到哪裡？';
+
+  @override
+  String get trashRestoreInTrash => '原資料夾也在垃圾桶中。';
+
+  @override
+  String get trashRestoreGone => '原資料夾已不存在。';
+
+  @override
+  String get trashRestoreFolderToo => '一併還原資料夾';
+
+  @override
+  String get trashRestoreChoose => '選擇資料夾…';
+
+  @override
+  String get trashRestoreTo => '還原到';
+
+  @override
+  String get trashDateDeleted => '刪除日期';
 }

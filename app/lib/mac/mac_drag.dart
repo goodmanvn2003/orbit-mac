@@ -39,8 +39,13 @@ class MacDrop {
 
 /// Lets the mouse drag [data] from [child].
 class MacFileDraggable extends Draggable<MacFileDrag> {
-  MacFileDraggable({super.key, required MacFileDrag data, required super.child})
-      : super(
+  MacFileDraggable({
+    super.key,
+    required MacFileDrag data,
+    bool enabled = true,
+    required super.child,
+  }) : super(
+          maxSimultaneousDrags: enabled ? null : 0,
           data: data,
           rootOverlay: true,
           dragAnchorStrategy: pointerDragAnchorStrategy,

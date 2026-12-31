@@ -71,7 +71,57 @@ class MacFileSelection extends ChangeNotifier {
   Timer? _doubleClickTimer;
 
   Set<String> get selected => _selected.keys.toSet();
-  List<MacFile> get selectedFiles => _selected.values.toList();
+
+  /// The selection in the order of the list.
+  List<MacFile> get selectedFiles {
+    final shown = {for (final file in _files) file.id};
+    return [
+      for (final file in _files)
+        if (_selected[file.id] case final selected?) selected,
+      for (final file in _selected.values)
+        if (!shown.contains(file.id)) file,
+    ];
+  }
+
+  bool isFolder(String id) => _file(id)?.folder ?? false;
+
+  // Renaming in place. Only names that are on screen can be edited there.
+
+  final Map<String, State> _names = {};
+  VoidCallback? _focusList;
+  String? _editing;
+
+  /// The item whose name is a text field now.
+  String? get editing => _editing;
+
+  void addName(String id, State name) => _names[id] = name;
+
+  void removeName(String id, State name) {
+    if (_names[id] == name) _names.remove(id);
+  }
+
+  /// Returns false when [id]'s name is not on screen.
+  bool startRename(String id) {
+    final name = _names[id];
+    if (name == null || !name.mounted) return false;
+    _editing = id;
+    _changed();
+    unawaited(
+      Scrollable.ensureVisible(
+        name.context,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
+        alignment: 0.5,
+      ),
+    );
+    return true;
+  }
+
+  void endRename({required bool focusList}) {
+    _editing = null;
+    if (focusList) _focusList?.call();
+    _changed();
+  }
+
   int get count => _selected.length;
   bool get isEmpty => _selected.isEmpty;
   bool get hasFiles => _files.isNotEmpty;
@@ -175,6 +225,11 @@ class MacFileSelection extends ChangeNotifier {
   void _press(String id, PointerDownEvent event, MacCommandCenter commands) {
     final keys = HardwareKeyboard.instance;
     _pressed = id;
+    if (_editing == id) {
+      // The text field handles it.
+      _pressPlain = false;
+      return;
+    }
     _pressPosition = event.position;
     _collapseOnTap = false;
     _pressPlain = false;
@@ -414,7 +469,12 @@ class _MacFileTileState extends ConsumerState<MacFileTile> {
   Widget _draggable(Widget child) {
     final files = widget.files;
     if (files.kind != MacFileKind.files) return child;
-    final draggable = MacFileDraggable(data: MacFileDrag(files), child: child);
+    final draggable = MacFileDraggable(
+      data: MacFileDrag(files),
+      // Dragging in the name's text field selects text.
+      enabled: files.editing != widget.id,
+      child: child,
+    );
     if (!(files._file(widget.id)?.folder ?? false)) return draggable;
     return MacDropTarget(
       drop: MacDrop.folder(widget.id),
@@ -429,11 +489,12 @@ class _MacFileTileState extends ConsumerState<MacFileTile> {
     return Listener(
       onPointerDown: (event) =>
           widget.files._press(widget.id, event, ref.read(macCommandsProvider)),
-      // Arrow keys move between items, so Tab skips over them.
-      child: ExcludeFocus(
-        child: ListenableBuilder(
-          listenable: widget.files,
-          builder: (context, _) => _draggable(
+      child: ListenableBuilder(
+        listenable: widget.files,
+        // Arrow keys move between items, so Tab skips over them.
+        builder: (context, _) => ExcludeFocus(
+          excluding: widget.files.editing != widget.id,
+          child: _draggable(
             widget.builder(widget.files.contains(widget.id)),
           ),
         ),
@@ -510,6 +571,7 @@ class _MacFileAreaState extends ConsumerState<MacFileArea> {
       if (!mounted || _active != active) return;
       if (active) {
         _commands.files.value = files;
+        files._focusList = _focus.requestFocus;
         _takeFocus();
       } else if (_commands.files.value == files) {
         _commands.files.value = null;
@@ -549,6 +611,9 @@ class _MacFileAreaState extends ConsumerState<MacFileArea> {
           box.hasSize &&
           (Offset.zero & box.size).contains(box.globalToLocal(event.position));
     });
+    if (_onTile && files._pressed != null && files._pressed == files._editing) {
+      return;
+    }
     _focus.requestFocus();
     if (_onTile) return;
     final keys = HardwareKeyboard.instance;

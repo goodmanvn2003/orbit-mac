@@ -37,11 +37,13 @@ import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import '../updates/update_controller.dart';
 import '../vault/vault_service.dart';
+import 'mac_clashes.dart';
 import 'mac_commands.dart';
 import 'mac_drag.dart';
 import 'mac_folder_picker.dart';
 import 'mac_menu.dart';
 import 'mac_nav.dart';
+import 'mac_rename.dart';
 import 'mac_selection.dart';
 import 'mac_shortcuts.dart';
 import 'mac_sidebar.dart';
@@ -93,6 +95,7 @@ class _MacShellState extends ConsumerState<MacShell> {
       ..isEnabled = _isEnabled
       ..showContextMenu = _showContextMenu
       ..drop = _drop
+      ..rename = _rename
       ..files.addListener(_onFiles);
     _onFiles();
     _favoritesSub = ref.read(databaseProvider).watchFavoriteIds().listen((ids) {
@@ -150,6 +153,7 @@ class _MacShellState extends ConsumerState<MacShell> {
       ..isEnabled = null
       ..showContextMenu = null
       ..drop = null
+      ..rename = null
       ..files.removeListener(_onFiles);
     _files?.removeListener(_syncMenu);
     unawaited(_favoritesSub?.cancel());
@@ -399,6 +403,10 @@ class _MacShellState extends ConsumerState<MacShell> {
   void _run(MacCommand command) {
     if (!_isEnabled(command)) return;
     final library = ref.read(macLibraryCommandsProvider);
+    if (command == MacCommand.rename) {
+      final file = _files!.single;
+      if (file != null && _files!.startRename(file.id)) return;
+    }
     switch (command) {
       case MacCommand.importFiles:
         library.importFiles?.call();
@@ -541,6 +549,82 @@ class _MacShellState extends ConsumerState<MacShell> {
         if (messenger.mounted) OrbitToast.showOn(messenger, message);
       });
 
+  Future<String?> _rename(String id, String name) async {
+    final l10n = context.l10n;
+    final service = ref.read(vaultServiceProvider);
+    String? error = l10n.libraryRenameFailed;
+    await _change(() async {
+      try {
+        await _history!.track(
+          UndoKind.rename,
+          ids: [id],
+          () => service.rename(id, name),
+        );
+        error = null;
+        if (mounted) _files?.onChanged?.call();
+      } on VaultServiceException catch (failure) {
+        error = localizeMessage(l10n, failure.message);
+      } on Object {
+        // Keeps the general message.
+      }
+    });
+    return error;
+  }
+
+  Future<bool> _renameSeveral(
+    ScaffoldMessengerState messenger,
+    MacFileSelection files,
+    List<NodeRow> rows,
+  ) async {
+    final l10n = context.l10n;
+    final db = ref.read(databaseProvider);
+    final service = ref.read(vaultServiceProvider);
+    final byId = {for (final row in rows) row.id: row};
+    final taken = <String?, Set<String>>{};
+    for (final parent in {for (final row in rows) row.parentId}) {
+      taken[parent] = {
+        for (final row in await db.childrenOf(parent))
+          if (!byId.containsKey(row.id)) row.name,
+      };
+    }
+    if (!mounted) return false;
+    final names = await showMacBatchRename(
+      context,
+      // Numbers follow the order on screen.
+      rows: [
+        for (final file in files.selectedFiles)
+          if (byId[file.id] case final row?) row,
+      ],
+      taken: taken,
+    );
+    if (names == null || !mounted) return false;
+    try {
+      await _history!.track(
+        UndoKind.rename,
+        ids: names.keys,
+        () => service.renameMany(names),
+      );
+      if (messenger.mounted) {
+        OrbitToast.showOn(
+          messenger,
+          names.length == 1
+              ? l10n.libraryRenamed
+              : l10n.batchRenamedMany(names.length),
+        );
+      }
+      return true;
+    } on VaultServiceException catch (error) {
+      if (messenger.mounted) {
+        OrbitToast.showOn(messenger, localizeMessage(l10n, error.message));
+      }
+    } on Object {
+      if (messenger.mounted) {
+        OrbitToast.showOn(messenger, l10n.batchRenameFailed);
+      }
+    }
+    return false;
+  }
+
   Future<void> _copy(Set<String> ids) async {
     final mark = await MacWindow.takeClipboard();
     if (!mounted) return;
@@ -601,15 +685,15 @@ class _MacShellState extends ConsumerState<MacShell> {
         : await ref.read(databaseProvider).nodeById(folderId);
     if (!mounted) return;
     final last = _history?.latest;
-    final outcome = await moveOrCopyNodes(
-      ref.read(vaultServiceProvider),
-      l10n,
+    final outcome = await macMoveOrCopy(
+      context,
+      ref,
       nodeIds: ids,
       moving: moving,
       destinationId: folderId,
       destinationName: folder?.name ?? l10n.tabLibrary,
-      undo: _history,
     );
+    if (outcome == null) return;
     if (mounted) _showOutcome(messenger, outcome, last);
     if (mounted && outcome.success) _files?.onChanged?.call();
   }
@@ -674,7 +758,7 @@ class _MacShellState extends ConsumerState<MacShell> {
             onRenamed: () => changed = true,
           );
         } else {
-          changed = await batchRenameNodes(context, ref, messenger, rows);
+          changed = await _renameSeveral(messenger, files, rows);
         }
       case MacCommand.move || MacCommand.copyTo:
         final last = _history?.latest;

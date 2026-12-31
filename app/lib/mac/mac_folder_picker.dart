@@ -14,6 +14,7 @@ import '../ui/motion.dart';
 import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
 import '../ui/tokens.dart';
+import 'mac_clashes.dart';
 
 /// Asks where to move or copy [rows], then does it. Returns null on cancel.
 Future<MoveCopyOutcome?> showMacFolderPicker(
@@ -26,6 +27,17 @@ Future<MoveCopyOutcome?> showMacFolderPicker(
       builder: (_) => _FolderPicker(rows: rows, moving: moving),
     );
 
+/// Asks where to put [rows] from Trash and returns the folder, whose id is null
+/// for the top of the vault. Returns null on cancel.
+Future<({String? id})?> pickMacRestoreFolder(
+  BuildContext context,
+  List<NodeRow> rows,
+) =>
+    showDialog<({String? id})>(
+      context: context,
+      builder: (_) => _FolderPicker(rows: rows, moving: true, restoring: true),
+    );
+
 typedef _Line = ({
   String? id,
   String name,
@@ -35,10 +47,17 @@ typedef _Line = ({
 });
 
 class _FolderPicker extends ConsumerStatefulWidget {
-  const _FolderPicker({required this.rows, required this.moving});
+  const _FolderPicker({
+    required this.rows,
+    required this.moving,
+    this.restoring = false,
+  });
 
   final List<NodeRow> rows;
   final bool moving;
+
+  /// Only returns the chosen folder.
+  final bool restoring;
 
   @override
   ConsumerState<_FolderPicker> createState() => _FolderPickerState();
@@ -75,7 +94,10 @@ class _FolderPickerState extends ConsumerState<_FolderPicker> {
   bool get _canConfirm =>
       !_busy &&
       _folders != null &&
-      !(widget.moving && _from.length == 1 && _from.single == _target) &&
+      !(widget.moving &&
+          !widget.restoring &&
+          _from.length == 1 &&
+          _from.single == _target) &&
       _lines.any((line) => line.id == _target);
 
   @override
@@ -137,7 +159,7 @@ class _FolderPickerState extends ConsumerState<_FolderPicker> {
       if (_placed) return;
       _placed = true;
       // Start where the items are.
-      if (_from.length == 1) _show(_from.single);
+      if (_from.length == 1 && !widget.restoring) _show(_from.single);
     });
   }
 
@@ -315,18 +337,21 @@ class _FolderPickerState extends ConsumerState<_FolderPicker> {
 
   Future<void> _confirm() async {
     if (!_canConfirm) return;
+    if (widget.restoring) return Navigator.of(context).pop((id: _target));
     final l10n = context.l10n;
     setState(() => _busy = true);
-    final outcome = await moveOrCopyNodes(
-      ref.read(vaultServiceProvider),
-      l10n,
+    final outcome = await macMoveOrCopy(
+      context,
+      ref,
       nodeIds: [for (final row in widget.rows) row.id],
       moving: widget.moving,
       destinationId: _target,
       destinationName: _byId[_target]?.name ?? l10n.tabLibrary,
-      undo: ref.read(undoHistoryProvider),
     );
-    if (mounted) Navigator.of(context).pop(outcome);
+    if (!mounted) return;
+    // Cancelled at a question about names, so another folder can be chosen.
+    if (outcome == null) return setState(() => _busy = false);
+    Navigator.of(context).pop(outcome);
   }
 
   @override
@@ -361,9 +386,11 @@ class _FolderPickerState extends ConsumerState<_FolderPicker> {
                   Semantics(
                     header: true,
                     child: Text(
-                      widget.moving
-                          ? l10n.pickerMoveToTitle
-                          : l10n.pickerCopyToTitle,
+                      widget.restoring
+                          ? l10n.trashRestoreTo
+                          : widget.moving
+                              ? l10n.pickerMoveToTitle
+                              : l10n.pickerCopyToTitle,
                       style: text.titleMedium?.copyWith(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -444,9 +471,11 @@ class _FolderPickerState extends ConsumerState<_FolderPicker> {
                                     CircularProgressIndicator(strokeWidth: 2),
                               )
                             : Text(
-                                widget.moving
-                                    ? l10n.actionMove
-                                    : l10n.actionCopy,
+                                widget.restoring
+                                    ? l10n.actionRestore
+                                    : widget.moving
+                                        ? l10n.actionMove
+                                        : l10n.actionCopy,
                               ),
                       ),
                     ],

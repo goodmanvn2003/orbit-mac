@@ -3686,4 +3686,118 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get errorFolderNotEmpty => 'このフォルダには項目が入っているため、残しました。';
+
+  @override
+  String clashTitle(String name) {
+    return '“$name”はすでにあります';
+  }
+
+  @override
+  String clashBody(String folder) {
+    return '$folder には同じ名前の項目がすでにあります。';
+  }
+
+  @override
+  String get clashReplaceNote => '置き換えると、既存の項目はゴミ箱に移動します。';
+
+  @override
+  String get clashMergeNote => '結合すると、すべてが 1 つのフォルダに入ります。同じ名前のファイルは両方残ります。';
+
+  @override
+  String get clashKeepBoth => '両方残す';
+
+  @override
+  String get clashReplace => '置き換える';
+
+  @override
+  String get clashMerge => '結合';
+
+  @override
+  String get clashSkip => 'スキップ';
+
+  @override
+  String clashApplyAll(int count) {
+    return 'すべてに適用（残り $count 件）';
+  }
+
+  @override
+  String get errorNameTaken => 'その名前はこのフォルダですでに使われています。';
+
+  @override
+  String get renameExtensionTitle => '拡張子を変更しますか？';
+
+  @override
+  String renameExtensionBody(String name) {
+    return 'ファイル名は“$name”になります。開けなくなる可能性があります。';
+  }
+
+  @override
+  String get renameExtensionKeep => '拡張子を残す';
+
+  @override
+  String get renameExtensionChange => '変更';
+
+  @override
+  String macRenameTitle(int count) {
+    return '$count 件の名前を変更';
+  }
+
+  @override
+  String get macRenameReplaceMode => '文字を置換';
+
+  @override
+  String get macRenameAddMode => '文字を追加';
+
+  @override
+  String get macRenameNumberMode => '番号を付ける';
+
+  @override
+  String get macRenameFind => '検索';
+
+  @override
+  String get macRenameWith => '置換後';
+
+  @override
+  String get macRenameBefore => '名前の前';
+
+  @override
+  String get macRenameAfter => '名前の後';
+
+  @override
+  String get macRenameBase => '名前';
+
+  @override
+  String get macRenameProblem => '空の名前、またはすでに使われている名前があります。';
+
+  @override
+  String get trashSearchHint => 'ゴミ箱を検索';
+
+  @override
+  String get trashFolderEmpty => 'このフォルダは空です。';
+
+  @override
+  String trashTotalSize(String size) {
+    return '合計サイズ: $size。';
+  }
+
+  @override
+  String get trashRestoreAskTitle => 'どこに戻しますか？';
+
+  @override
+  String get trashRestoreInTrash => '元のフォルダもゴミ箱にあります。';
+
+  @override
+  String get trashRestoreGone => '元のフォルダはもうありません。';
+
+  @override
+  String get trashRestoreFolderToo => 'フォルダも戻す';
+
+  @override
+  String get trashRestoreChoose => 'フォルダを選択…';
+
+  @override
+  String get trashRestoreTo => '復元先';
+
+  @override
+  String get trashDateDeleted => '削除日';
 }

@@ -3681,4 +3681,118 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorFolderNotEmpty => 'This folder has items in it now, so it was kept.';
+
+  @override
+  String clashTitle(String name) {
+    return '“$name” already exists';
+  }
+
+  @override
+  String clashBody(String folder) {
+    return 'There is already an item with this name in $folder.';
+  }
+
+  @override
+  String get clashReplaceNote => 'Replace moves the existing item to Trash.';
+
+  @override
+  String get clashMergeNote => 'Merge puts everything into one folder. Files with the same name are both kept.';
+
+  @override
+  String get clashKeepBoth => 'Keep both';
+
+  @override
+  String get clashReplace => 'Replace';
+
+  @override
+  String get clashMerge => 'Merge';
+
+  @override
+  String get clashSkip => 'Skip';
+
+  @override
+  String clashApplyAll(int count) {
+    return 'Apply to all ($count left)';
+  }
+
+  @override
+  String get errorNameTaken => 'That name is already used in this folder.';
+
+  @override
+  String get renameExtensionTitle => 'Change the extension?';
+
+  @override
+  String renameExtensionBody(String name) {
+    return 'The file will be named “$name”. It may no longer open.';
+  }
+
+  @override
+  String get renameExtensionKeep => 'Keep extension';
+
+  @override
+  String get renameExtensionChange => 'Change';
+
+  @override
+  String macRenameTitle(int count) {
+    return 'Rename $count items';
+  }
+
+  @override
+  String get macRenameReplaceMode => 'Replace text';
+
+  @override
+  String get macRenameAddMode => 'Add text';
+
+  @override
+  String get macRenameNumberMode => 'Number';
+
+  @override
+  String get macRenameFind => 'Find';
+
+  @override
+  String get macRenameWith => 'Replace with';
+
+  @override
+  String get macRenameBefore => 'Before the name';
+
+  @override
+  String get macRenameAfter => 'After the name';
+
+  @override
+  String get macRenameBase => 'Name';
+
+  @override
+  String get macRenameProblem => 'Some names are empty or already used.';
+
+  @override
+  String get trashSearchHint => 'Search Trash';
+
+  @override
+  String get trashFolderEmpty => 'This folder is empty.';
+
+  @override
+  String trashTotalSize(String size) {
+    return 'Total size: $size.';
+  }
+
+  @override
+  String get trashRestoreAskTitle => 'Where should this go?';
+
+  @override
+  String get trashRestoreInTrash => 'The original folder is in Trash too.';
+
+  @override
+  String get trashRestoreGone => 'The original folder no longer exists.';
+
+  @override
+  String get trashRestoreFolderToo => 'Restore folder too';
+
+  @override
+  String get trashRestoreChoose => 'Choose a folder…';
+
+  @override
+  String get trashRestoreTo => 'Restore to';
+
+  @override
+  String get trashDateDeleted => 'Date deleted';
 }
