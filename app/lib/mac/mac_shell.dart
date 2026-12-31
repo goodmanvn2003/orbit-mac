@@ -18,6 +18,7 @@ import '../library/library_screen.dart';
 import '../library/library_file_actions.dart';
 import '../library/library_view_controls.dart';
 import '../library/library_view_store.dart';
+import '../library/move_copy_picker.dart';
 import '../library/node_history_screen.dart';
 import '../library/recent_screen.dart';
 import '../library/search_screen.dart';
@@ -25,6 +26,7 @@ import '../library/storage_screen.dart';
 import '../library/tags_screen.dart';
 import '../library/transfers_screen.dart';
 import '../library/trash_screen.dart';
+import '../library/undo_history.dart';
 import '../main.dart';
 import '../settings/settings_screen.dart';
 import '../ui/clean_surfaces.dart';
@@ -34,7 +36,9 @@ import '../ui/orbit_icons.dart';
 import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import '../updates/update_controller.dart';
+import '../vault/vault_service.dart';
 import 'mac_commands.dart';
+import 'mac_drag.dart';
 import 'mac_folder_picker.dart';
 import 'mac_menu.dart';
 import 'mac_nav.dart';
@@ -72,6 +76,12 @@ class _MacShellState extends ConsumerState<MacShell> {
   StreamSubscription<Set<String>>? _favoritesSub;
   Set<String> _favoriteIds = const {};
   var _running = false;
+  FileUndoHistory? _history;
+
+  /// Items to paste, and the clipboard's mark when they were copied. The
+  /// clipboard itself gets nothing from the vault.
+  Set<String> _copied = const {};
+  int? _copiedMark;
   var _menuSyncScheduled = false;
 
   @override
@@ -82,6 +92,7 @@ class _MacShellState extends ConsumerState<MacShell> {
       ..run = _run
       ..isEnabled = _isEnabled
       ..showContextMenu = _showContextMenu
+      ..drop = _drop
       ..files.addListener(_onFiles);
     _onFiles();
     _favoritesSub = ref.read(databaseProvider).watchFavoriteIds().listen((ids) {
@@ -91,6 +102,14 @@ class _MacShellState extends ConsumerState<MacShell> {
     _search
       ..text = ref.read(macNavProvider).current.query
       ..addListener(_onSearchText);
+    ref.listenManual(
+      undoHistoryProvider,
+      (_, history) {
+        _history = history;
+        _syncMenu();
+      },
+      fireImmediately: true,
+    );
     ref.listenManual(macNavProvider, _onNav);
     ref.listenManual(libraryPathProvider, (_, path) {
       if (_applying) return;
@@ -130,6 +149,7 @@ class _MacShellState extends ConsumerState<MacShell> {
       ..run = null
       ..isEnabled = null
       ..showContextMenu = null
+      ..drop = null
       ..files.removeListener(_onFiles);
     _files?.removeListener(_syncMenu);
     unawaited(_favoritesSub?.cancel());
@@ -290,6 +310,8 @@ class _MacShellState extends ConsumerState<MacShell> {
       },
       allFavorite: selected.isNotEmpty && selected.every(_favoriteIds.contains),
       kind: _files?.kind ?? MacFileKind.files,
+      undo: _history?.nextUndo?.kind,
+      redo: _history?.nextRedo?.kind,
     );
   }
 
@@ -321,6 +343,13 @@ class _MacShellState extends ConsumerState<MacShell> {
           place == MacPlace.folders ||
           place == MacPlace.recent ||
           place == MacPlace.category,
+      MacCommand.undo => !_running && _history?.nextUndo != null,
+      MacCommand.redo => !_running && _history?.nextRedo != null,
+      MacCommand.paste || MacCommand.moveHere => !_running &&
+          _copied.isNotEmpty &&
+          (place == MacPlace.home ||
+              place == MacPlace.folder ||
+              place == MacPlace.folders),
       MacCommand.selectAll => files != null && files.hasFiles,
       MacCommand.deselectAll => files != null && !files.isEmpty,
       MacCommand.open => any && files.count == 1 && kind != MacFileKind.trash,
@@ -328,6 +357,8 @@ class _MacShellState extends ConsumerState<MacShell> {
       MacCommand.browseArchive => singleFile && files.single!.zip,
       MacCommand.share => normal && files.hasSelectedFile,
       MacCommand.details || MacCommand.history => normal && files.count == 1,
+      MacCommand.copy ||
+      MacCommand.duplicate ||
       MacCommand.rename ||
       MacCommand.move ||
       MacCommand.copyTo ||
@@ -357,6 +388,7 @@ class _MacShellState extends ConsumerState<MacShell> {
           : [
               if (state.kind == MacFileKind.files)
                 const [MacCommand.newFolder, MacCommand.importFiles],
+              const [MacCommand.paste, MacCommand.moveHere],
               const [MacCommand.selectAll],
             ],
       state: state,
@@ -402,6 +434,12 @@ class _MacShellState extends ConsumerState<MacShell> {
         _go(const MacLocation(MacPlace.settings));
       case MacCommand.shortcuts:
         unawaited(showMacShortcuts(context));
+      case MacCommand.undo || MacCommand.redo:
+        unawaited(_undoOrRedo(command == MacCommand.undo));
+      case MacCommand.copy:
+        unawaited(_copy(_files!.selected));
+      case MacCommand.paste || MacCommand.moveHere:
+        unawaited(_paste(moving: command == MacCommand.moveHere));
       case MacCommand.selectAll:
         unawaited(_files!.selectAll());
       case MacCommand.deselectAll:
@@ -416,6 +454,7 @@ class _MacShellState extends ConsumerState<MacShell> {
             MacCommand.browseArchive ||
             MacCommand.share ||
             MacCommand.export ||
+            MacCommand.duplicate ||
             MacCommand.rename ||
             MacCommand.move ||
             MacCommand.copyTo ||
@@ -430,46 +469,169 @@ class _MacShellState extends ConsumerState<MacShell> {
     }
   }
 
-  Future<void> _runOnFiles(MacCommand command, MacFileSelection files) async {
+  Future<void> _runOnFiles(MacCommand command, MacFileSelection files) =>
+      _change(() async {
+        final (rows, top) = await _liveRows(files.selected);
+        if (!mounted) return;
+        if (rows.isEmpty) return files.clear();
+        await _runOnRows(command, files, rows, top);
+      });
+
+  /// The rows that still exist, and those of them that are not inside another.
+  /// Search can select a folder and something inside it, and the folder already
+  /// brings its contents along.
+  Future<(List<NodeRow>, List<NodeRow>)> _liveRows(Set<String> ids) async {
+    final db = ref.read(databaseProvider);
+    final byId = {
+      for (final row in await db.nodeRowsByIds(ids))
+        if (row.deletedPhysical == null) row.id: row,
+    };
+    final rows = [
+      for (final id in ids)
+        if (byId[id] case final row?) row,
+    ];
+    final parents = await db.ancestorNodesFor(rows.map((row) => row.parentId));
+    bool inside(NodeRow row) {
+      final seen = <String>{};
+      for (var id = row.parentId; id != null && seen.add(id);) {
+        if (byId.containsKey(id)) return true;
+        id = parents[id]?.parentId;
+      }
+      return false;
+    }
+
+    return (
+      rows,
+      [
+        for (final row in rows)
+          if (!inside(row)) row,
+      ],
+    );
+  }
+
+  /// Runs one change at a time. The commands that need files wait meanwhile.
+  Future<void> _change(Future<void> Function() action) async {
+    if (_running) return;
     _running = true;
     _syncMenu();
     try {
-      final db = ref.read(databaseProvider);
-      final ids = files.selected;
-      final byId = {
-        for (final row in await db.nodeRowsByIds(ids))
-          if (row.deletedPhysical == null) row.id: row,
-      };
-      final rows = [
-        for (final id in ids)
-          if (byId[id] case final row?) row,
-      ];
-      if (!mounted) return;
-      if (rows.isEmpty) return files.clear();
-      // Search can select a folder and something inside it. The folder already
-      // brings its contents along.
-      final parents = await db.ancestorNodesFor(
-        rows.map((row) => row.parentId),
-      );
-      bool insideSelection(NodeRow row) {
-        final seen = <String>{};
-        for (var id = row.parentId; id != null && seen.add(id);) {
-          if (byId.containsKey(id)) return true;
-          id = parents[id]?.parentId;
-        }
-        return false;
-      }
-
-      final top = [
-        for (final row in rows)
-          if (!insideSelection(row)) row,
-      ];
-      if (!mounted) return;
-      await _runOnRows(command, files, rows, top);
+      await action();
     } finally {
       _running = false;
       _syncMenu();
     }
+  }
+
+  Future<void> _undoOrRedo(bool undoing, [UndoEntry? entry]) =>
+      _change(() async {
+        final l10n = context.l10n;
+        final messenger = ScaffoldMessenger.of(context);
+        String message;
+        try {
+          final changed =
+              undoing ? await _history!.undo(entry) : await _history!.redo();
+          if (changed.isEmpty) return;
+          message = undoing ? l10n.macUndone : l10n.macRedone;
+          if (mounted) _files?.onChanged?.call();
+        } on VaultServiceException catch (error) {
+          message = localizeMessage(l10n, error.message);
+        } on Object {
+          message = l10n.macUndoFailed;
+        }
+        if (messenger.mounted) OrbitToast.showOn(messenger, message);
+      });
+
+  Future<void> _copy(Set<String> ids) async {
+    final mark = await MacWindow.takeClipboard();
+    if (!mounted) return;
+    _copied = ids;
+    _copiedMark = mark;
+    _syncMenu();
+  }
+
+  Future<void> _paste({required bool moving}) => _change(() async {
+        final folderId = ref.read(macNavProvider).current.folderId;
+        // Something copied in another app since then is what the user means.
+        if (await MacWindow.clipboardMark() != _copiedMark) _copied = const {};
+        if (!mounted) return;
+        final (_, top) = await _liveRows(_copied);
+        if (!mounted) return;
+        if (top.isEmpty) {
+          _copied = const {};
+          OrbitToast.show(context, context.l10n.macNothingToPaste);
+          return;
+        }
+        await _transfer(top, folderId, moving: moving);
+      });
+
+  void _drop(Set<String> ids, MacDrop drop, {required bool copying}) =>
+      unawaited(
+        _change(() async {
+          final (_, top) = await _liveRows(ids);
+          if (!mounted || top.isEmpty) return;
+          if (!drop.trash) {
+            return _transfer(top, drop.folderId, moving: !copying);
+          }
+          final files = _files;
+          final gone = await deleteNodes(
+            context,
+            ref,
+            ScaffoldMessenger.of(context),
+            top,
+            onRestored: files?.onChanged,
+          );
+          if (gone && mounted) files?.onChanged?.call();
+        }),
+      );
+
+  Future<void> _transfer(
+    List<NodeRow> rows,
+    String? folderId, {
+    required bool moving,
+  }) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final ids = [
+      for (final row in rows)
+        if (!moving || row.parentId != folderId) row.id,
+    ];
+    if (ids.isEmpty) return;
+    final folder = folderId == null
+        ? null
+        : await ref.read(databaseProvider).nodeById(folderId);
+    if (!mounted) return;
+    final last = _history?.latest;
+    final outcome = await moveOrCopyNodes(
+      ref.read(vaultServiceProvider),
+      l10n,
+      nodeIds: ids,
+      moving: moving,
+      destinationId: folderId,
+      destinationName: folder?.name ?? l10n.tabLibrary,
+      undo: _history,
+    );
+    if (mounted) _showOutcome(messenger, outcome, last);
+    if (mounted && outcome.success) _files?.onChanged?.call();
+  }
+
+  /// Offers Undo when something was recorded after [last].
+  void _showOutcome(
+    ScaffoldMessengerState messenger,
+    MoveCopyOutcome outcome,
+    UndoEntry? last,
+  ) {
+    final latest = _history?.latest;
+    final entry = latest == last ? null : latest;
+    OrbitToast.showOn(
+      messenger,
+      outcome.message,
+      actionLabel: entry == null ? null : context.l10n.actionUndo,
+      onAction: entry == null
+          ? null
+          : () {
+              if (mounted) unawaited(_undoOrRedo(true, entry));
+            },
+    );
   }
 
   /// [top] leaves out rows inside another selected folder.
@@ -515,14 +677,33 @@ class _MacShellState extends ConsumerState<MacShell> {
           changed = await batchRenameNodes(context, ref, messenger, rows);
         }
       case MacCommand.move || MacCommand.copyTo:
+        final last = _history?.latest;
         final outcome = await showMacFolderPicker(
           context,
           rows: top,
           moving: command == MacCommand.move,
         );
         if (outcome != null && messenger.mounted) {
-          OrbitToast.showOn(messenger, outcome.message);
+          _showOutcome(messenger, outcome, last);
           changed = outcome.success;
+        }
+      case MacCommand.duplicate:
+        final service = ref.read(vaultServiceProvider);
+        final ids = [for (final row in top) row.id];
+        try {
+          final made = await _history!.track(
+            UndoKind.copy,
+            () => service.duplicateMany(ids),
+            created: (ids) => ids,
+          );
+          changed = true;
+          if (messenger.mounted) {
+            OrbitToast.showOn(messenger, l10n.macDuplicated(made.length));
+          }
+        } on Object {
+          if (messenger.mounted) {
+            OrbitToast.showOn(messenger, l10n.pickerCopyFailed);
+          }
         }
       case MacCommand.compress:
         final parents = {for (final row in top) row.parentId};
@@ -703,9 +884,16 @@ class _MacShellState extends ConsumerState<MacShell> {
                       pages: [
                         _PlacePage(
                           key: const ValueKey('mac-base'),
-                          child: _BasePlaces(
-                            location: entry.location,
-                            active: page == null,
+                          // The folder on screen takes drops beside its files.
+                          child: MacDropTarget(
+                            drop: MacDrop.folder(entry.location.folderId),
+                            enabled: entry.location.place == MacPlace.folder ||
+                                entry.location.place == MacPlace.folders,
+                            highlight: false,
+                            child: _BasePlaces(
+                              location: entry.location,
+                              active: page == null,
+                            ),
                           ),
                         ),
                         if (page != null)

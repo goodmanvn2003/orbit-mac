@@ -990,5 +990,18 @@
         "type": "int"
       }
     }
-  }
+  },
+  "macUndoNamed": "{action, select, move{撤销移动} copy{撤销复制} rename{撤销重命名} trash{撤销移到回收站} newFolder{撤销新建文件夹} other{撤销}}",
+  "macRedoNamed": "{action, select, move{重做移动} copy{重做复制} rename{重做重命名} trash{重做移到回收站} newFolder{重做新建文件夹} other{重做}}",
+  "macUndone": "已撤销。",
+  "macRedone": "已重做。",
+  "macUndoFailed": "操作失败，未做任何更改。",
+  "macDuplicate": "制作副本",
+  "macDuplicated": "{count, plural, other{已为 {count} 个项目制作副本。}}",
+  "macMoveHere": "移动到此处",
+  "macNothingToPaste": "请先在 Orbit 中复制文件，然后粘贴。",
+  "macHelpDragMove": "拖到文件夹上",
+  "macHelpDragCopy": "Option + 拖动",
+  "errorPlacesChanged": "这些项目之后发生了变化，因此未做任何更改。",
+  "errorFolderNotEmpty": "此文件夹中现在有项目，因此已保留。"
 }

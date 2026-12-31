@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../library/undo_history.dart' show UndoKind;
+import 'mac_drag.dart';
 import 'mac_selection.dart';
 
 /// Everything the menu bar, right-click menus, and shortcuts can do.
@@ -26,6 +28,12 @@ enum MacCommand {
   trash,
   restore,
   purge,
+  undo,
+  redo,
+  copy,
+  paste,
+  moveHere,
+  duplicate,
   selectAll,
   deselectAll,
   search,
@@ -56,6 +64,20 @@ const macShortcuts = <MacCommand, SingleActivator>{
   MacCommand.export: SingleActivator(LogicalKeyboardKey.keyE, meta: true),
   MacCommand.details: SingleActivator(LogicalKeyboardKey.keyI, meta: true),
   MacCommand.trash: SingleActivator(LogicalKeyboardKey.backspace, meta: true),
+  MacCommand.undo: SingleActivator(LogicalKeyboardKey.keyZ, meta: true),
+  MacCommand.redo: SingleActivator(
+    LogicalKeyboardKey.keyZ,
+    meta: true,
+    shift: true,
+  ),
+  MacCommand.copy: SingleActivator(LogicalKeyboardKey.keyC, meta: true),
+  MacCommand.paste: SingleActivator(LogicalKeyboardKey.keyV, meta: true),
+  MacCommand.moveHere: SingleActivator(
+    LogicalKeyboardKey.keyV,
+    meta: true,
+    alt: true,
+  ),
+  MacCommand.duplicate: SingleActivator(LogicalKeyboardKey.keyD, meta: true),
   MacCommand.selectAll: SingleActivator(LogicalKeyboardKey.keyA, meta: true),
   MacCommand.search: SingleActivator(LogicalKeyboardKey.keyF, meta: true),
   MacCommand.grid: SingleActivator(LogicalKeyboardKey.digit1, meta: true),
@@ -81,6 +103,8 @@ class MacMenuState {
     this.enabled = const {},
     this.allFavorite = false,
     this.kind = MacFileKind.files,
+    this.undo,
+    this.redo,
   });
 
   final Set<MacCommand> enabled;
@@ -89,16 +113,27 @@ class MacMenuState {
   final bool allFavorite;
   final MacFileKind kind;
 
+  /// What Undo and Redo would act on, for their labels.
+  final UndoKind? undo;
+  final UndoKind? redo;
+
   @override
   bool operator ==(Object other) =>
       other is MacMenuState &&
       setEquals(enabled, other.enabled) &&
       allFavorite == other.allFavorite &&
-      kind == other.kind;
+      kind == other.kind &&
+      undo == other.undo &&
+      redo == other.redo;
 
   @override
-  int get hashCode =>
-      Object.hash(Object.hashAllUnordered(enabled), allFavorite, kind);
+  int get hashCode => Object.hash(
+        Object.hashAllUnordered(enabled),
+        allFavorite,
+        kind,
+        undo,
+        redo,
+      );
 }
 
 final macMenuStateProvider = StateProvider((ref) => const MacMenuState());
@@ -112,6 +147,9 @@ class MacCommandCenter {
 
   void Function(MacCommand command)? run;
   bool Function(MacCommand command)? isEnabled;
+
+  /// Moves or copies dragged items to where they were dropped.
+  void Function(Set<String> ids, MacDrop drop, {required bool copying})? drop;
 
   /// Opens the right-click menu at a window position.
   void Function(Offset position, {required bool onFile})? showContextMenu;

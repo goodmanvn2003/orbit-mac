@@ -3608,4 +3608,77 @@ class AppLocalizationsEs extends AppLocalizations {
   String macSyncProgress(int done, int total) {
     return 'Sincronizando $done de $total';
   }
+
+  @override
+  String macUndoNamed(String action) {
+    String _temp0 = intl.Intl.selectLogic(
+      action,
+      {
+        'move': 'Deshacer mover',
+        'copy': 'Deshacer copiar',
+        'rename': 'Deshacer cambiar nombre',
+        'trash': 'Deshacer mover a la Papelera',
+        'newFolder': 'Deshacer nueva carpeta',
+        'other': 'Deshacer',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String macRedoNamed(String action) {
+    String _temp0 = intl.Intl.selectLogic(
+      action,
+      {
+        'move': 'Rehacer mover',
+        'copy': 'Rehacer copiar',
+        'rename': 'Rehacer cambiar nombre',
+        'trash': 'Rehacer mover a la Papelera',
+        'newFolder': 'Rehacer nueva carpeta',
+        'other': 'Rehacer',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get macUndone => 'Se deshizo.';
+
+  @override
+  String get macRedone => 'Se rehízo.';
+
+  @override
+  String get macUndoFailed => 'No funcionó. No se cambió nada.';
+
+  @override
+  String get macDuplicate => 'Duplicar';
+
+  @override
+  String macDuplicated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se duplicaron $count elementos.',
+      one: 'Se duplicó 1 elemento.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get macMoveHere => 'Mover aquí';
+
+  @override
+  String get macNothingToPaste => 'Primero copia archivos en Orbit y luego pega.';
+
+  @override
+  String get macHelpDragMove => 'Arrastrar a una carpeta';
+
+  @override
+  String get macHelpDragCopy => 'Opción + arrastrar';
+
+  @override
+  String get errorPlacesChanged => 'Estos elementos cambiaron desde entonces, así que no se cambió nada.';
+
+  @override
+  String get errorFolderNotEmpty => 'Esta carpeta ahora contiene elementos, así que se conservó.';
 }

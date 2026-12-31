@@ -8,6 +8,7 @@ import '../db/database.dart';
 import '../l10n/l10n.dart';
 import '../library/library_file_actions.dart';
 import '../library/move_copy_picker.dart';
+import '../library/undo_history.dart';
 import '../main.dart';
 import '../ui/motion.dart';
 import '../ui/orbit_feedback.dart';
@@ -298,8 +299,7 @@ class _FolderPickerState extends ConsumerState<_FolderPicker> {
     await showNewFolderDialog(
       context: context,
       onCreate: (name) async {
-        created =
-            await ref.read(vaultServiceProvider).createFolder(parent, name);
+        created = await createFolderWithUndo(ref, parent, name);
       },
     );
     final id = created;
@@ -324,6 +324,7 @@ class _FolderPickerState extends ConsumerState<_FolderPicker> {
       moving: widget.moving,
       destinationId: _target,
       destinationName: _byId[_target]?.name ?? l10n.tabLibrary,
+      undo: ref.read(undoHistoryProvider),
     );
     if (mounted) Navigator.of(context).pop(outcome);
   }

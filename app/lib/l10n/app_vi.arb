@@ -990,5 +990,18 @@
         "type": "int"
       }
     }
-  }
+  },
+  "macUndoNamed": "{action, select, move{Hoàn tác di chuyển} copy{Hoàn tác sao chép} rename{Hoàn tác đổi tên} trash{Hoàn tác chuyển vào Thùng rác} newFolder{Hoàn tác thư mục mới} other{Hoàn tác}}",
+  "macRedoNamed": "{action, select, move{Làm lại di chuyển} copy{Làm lại sao chép} rename{Làm lại đổi tên} trash{Làm lại chuyển vào Thùng rác} newFolder{Làm lại thư mục mới} other{Làm lại}}",
+  "macUndone": "Đã hoàn tác.",
+  "macRedone": "Đã làm lại.",
+  "macUndoFailed": "Không thực hiện được. Chưa có gì thay đổi.",
+  "macDuplicate": "Nhân đôi",
+  "macDuplicated": "{count, plural, other{Đã nhân đôi {count} mục.}}",
+  "macMoveHere": "Di chuyển đến đây",
+  "macNothingToPaste": "Hãy sao chép tệp trong Orbit trước, rồi dán.",
+  "macHelpDragMove": "Kéo vào thư mục",
+  "macHelpDragCopy": "Option + kéo",
+  "errorPlacesChanged": "Các mục này đã thay đổi kể từ đó, nên chưa có gì được thực hiện.",
+  "errorFolderNotEmpty": "Thư mục này hiện đã có mục bên trong nên được giữ lại."
 }

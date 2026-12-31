@@ -24,6 +24,7 @@ import 'favorites_store.dart';
 import 'file_backup_state.dart';
 import 'node_history_screen.dart';
 import 'save_copy_dialog.dart';
+import 'undo_history.dart';
 
 final shareServiceProvider = Provider<ShareService>((ref) => ShareService());
 
@@ -533,7 +534,12 @@ Future<void> renameNodeWithDialog(
   if (name == null || name.trim().isEmpty || !context.mounted) return;
   onBusy?.call(true);
   try {
-    await ref.read(vaultServiceProvider).rename(row.id, name);
+    final service = ref.read(vaultServiceProvider);
+    await ref.read(undoHistoryProvider).track(
+          UndoKind.rename,
+          ids: [row.id],
+          () => service.rename(row.id, name),
+        );
     _toast(messenger, l10n.libraryRenamed, bottomOffset: bottomOffset);
     onRenamed?.call();
   } on VaultServiceException catch (error) {
@@ -678,7 +684,12 @@ Future<bool> batchRenameNodes(
   }
   onBusy?.call(true);
   try {
-    await ref.read(vaultServiceProvider).renameMany(names);
+    final service = ref.read(vaultServiceProvider);
+    await ref.read(undoHistoryProvider).track(
+          UndoKind.rename,
+          ids: names.keys,
+          () => service.renameMany(names),
+        );
     _toast(
       messenger,
       rows.length == 1
@@ -999,7 +1010,9 @@ Future<bool> deleteNodes(
   VoidCallback? onRestored,
 }) async {
   if (rows.isEmpty) return false;
-  if (!await confirmDeleteNodes(context, rows, dialogKey: dialogKey)) {
+  // On the Mac, Command-Z brings items back, as in Finder.
+  if (!orbitIsDesktop &&
+      !await confirmDeleteNodes(context, rows, dialogKey: dialogKey)) {
     return false;
   }
   if (!context.mounted) return false;
@@ -1008,7 +1021,16 @@ Future<bool> deleteNodes(
   final ids = [for (final row in rows) row.id];
   onBusy?.call(true);
   try {
-    final processed = await service.deleteMany(ids);
+    final history = ref.read(undoHistoryProvider);
+    final processed = await history.track(
+      UndoKind.trash,
+      ids: ids,
+      () => service.deleteMany(ids),
+    );
+    final undo = orbitIsDesktop ? history.latest : null;
+    Future<List<String>> restore(List<NodeRow> rows) => undo == null
+        ? service.restoreMany([for (final row in rows) row.id])
+        : history.undo(undo);
     if (processed.isEmpty) {
       _toast(messenger, l10n.libraryDeleteFailed, bottomOffset: bottomOffset);
       return false;
@@ -1023,7 +1045,7 @@ Future<bool> deleteNodes(
         l10n.movedToTrash,
         actionLabel: l10n.actionUndo,
         onAction: () => _undoRestore(
-          service,
+          restore,
           messenger,
           [row],
           l10n,
@@ -1037,7 +1059,7 @@ Future<bool> deleteNodes(
         l10n.movedCountToTrash(processed.length),
         actionLabel: l10n.actionUndo,
         onAction: () => _undoRestore(
-          service,
+          restore,
           messenger,
           [
             for (final row in rows)
@@ -1059,15 +1081,15 @@ Future<bool> deleteNodes(
 }
 
 Future<void> _undoRestore(
-  VaultService service,
+  Future<List<String>> Function(List<NodeRow> rows) restore,
   ScaffoldMessengerState messenger,
   List<NodeRow> rows,
   AppLocalizations l10n, {
   VoidCallback? onRestored,
 }) async {
   try {
-    final restored = await service.restoreMany([for (final r in rows) r.id]);
-    if (!messenger.mounted) return;
+    final restored = await restore(rows);
+    if (restored.isEmpty || !messenger.mounted) return;
     if (restored.length == 1) {
       final row = rows.firstWhere(
         (candidate) => candidate.id == restored.first,

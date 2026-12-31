@@ -3598,6 +3598,78 @@ class AppLocalizationsZh extends AppLocalizations {
   String macSyncProgress(int done, int total) {
     return '正在同步 $done/$total';
   }
+
+  @override
+  String macUndoNamed(String action) {
+    String _temp0 = intl.Intl.selectLogic(
+      action,
+      {
+        'move': '撤销移动',
+        'copy': '撤销复制',
+        'rename': '撤销重命名',
+        'trash': '撤销移到回收站',
+        'newFolder': '撤销新建文件夹',
+        'other': '撤销',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String macRedoNamed(String action) {
+    String _temp0 = intl.Intl.selectLogic(
+      action,
+      {
+        'move': '重做移动',
+        'copy': '重做复制',
+        'rename': '重做重命名',
+        'trash': '重做移到回收站',
+        'newFolder': '重做新建文件夹',
+        'other': '重做',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get macUndone => '已撤销。';
+
+  @override
+  String get macRedone => '已重做。';
+
+  @override
+  String get macUndoFailed => '操作失败，未做任何更改。';
+
+  @override
+  String get macDuplicate => '制作副本';
+
+  @override
+  String macDuplicated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已为 $count 个项目制作副本。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get macMoveHere => '移动到此处';
+
+  @override
+  String get macNothingToPaste => '请先在 Orbit 中复制文件，然后粘贴。';
+
+  @override
+  String get macHelpDragMove => '拖到文件夹上';
+
+  @override
+  String get macHelpDragCopy => 'Option + 拖动';
+
+  @override
+  String get errorPlacesChanged => '这些项目之后发生了变化，因此未做任何更改。';
+
+  @override
+  String get errorFolderNotEmpty => '此文件夹中现在有项目，因此已保留。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -7194,4 +7266,76 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String macSyncProgress(int done, int total) {
     return '正在同步 $done/$total';
   }
+
+  @override
+  String macUndoNamed(String action) {
+    String _temp0 = intl.Intl.selectLogic(
+      action,
+      {
+        'move': '復原移動',
+        'copy': '復原複製',
+        'rename': '復原重新命名',
+        'trash': '復原移到垃圾桶',
+        'newFolder': '復原新增資料夾',
+        'other': '復原',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String macRedoNamed(String action) {
+    String _temp0 = intl.Intl.selectLogic(
+      action,
+      {
+        'move': '重做移動',
+        'copy': '重做複製',
+        'rename': '重做重新命名',
+        'trash': '重做移到垃圾桶',
+        'newFolder': '重做新增資料夾',
+        'other': '重做',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get macUndone => '已復原。';
+
+  @override
+  String get macRedone => '已重做。';
+
+  @override
+  String get macUndoFailed => '操作失敗，未做任何變更。';
+
+  @override
+  String get macDuplicate => '製作副本';
+
+  @override
+  String macDuplicated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已為 $count 個項目製作副本。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get macMoveHere => '移動到這裡';
+
+  @override
+  String get macNothingToPaste => '請先在 Orbit 中複製檔案，再貼上。';
+
+  @override
+  String get macHelpDragMove => '拖到資料夾上';
+
+  @override
+  String get macHelpDragCopy => 'Option + 拖曳';
+
+  @override
+  String get errorPlacesChanged => '這些項目之後已有變動，因此未做任何變更。';
+
+  @override
+  String get errorFolderNotEmpty => '此資料夾中現在有項目，因此已保留。';
 }

@@ -990,5 +990,18 @@
         "type": "int"
       }
     }
-  }
+  },
+  "macUndoNamed": "{action, select, move{移動を元に戻す} copy{コピーを元に戻す} rename{名前の変更を元に戻す} trash{ゴミ箱への移動を元に戻す} newFolder{新規フォルダを元に戻す} other{元に戻す}}",
+  "macRedoNamed": "{action, select, move{移動をやり直す} copy{コピーをやり直す} rename{名前の変更をやり直す} trash{ゴミ箱への移動をやり直す} newFolder{新規フォルダをやり直す} other{やり直す}}",
+  "macUndone": "元に戻しました。",
+  "macRedone": "やり直しました。",
+  "macUndoFailed": "実行できませんでした。何も変更されていません。",
+  "macDuplicate": "複製",
+  "macDuplicated": "{count, plural, other{{count} 件を複製しました。}}",
+  "macMoveHere": "ここに移動",
+  "macNothingToPaste": "先に Orbit でファイルをコピーしてから、ペーストしてください。",
+  "macHelpDragMove": "フォルダへドラッグ",
+  "macHelpDragCopy": "Option + ドラッグ",
+  "errorPlacesChanged": "これらの項目はその後変更されたため、何も変更しませんでした。",
+  "errorFolderNotEmpty": "このフォルダには項目が入っているため、残しました。"
 }

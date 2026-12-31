@@ -17,10 +17,10 @@ Map<String, dynamic> _arb(String locale) {
 
 Set<String> _placeholders(String message) {
   final pattern = RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)(?:,|\})');
-  // The words inside a device select are text, not placeholders.
-  final plain = message.replaceAll(
-    RegExp(r'\{device, select, mac\{[^}]*\} pc\{[^}]*\} other\{[^}]*\}\}'),
-    '{device}',
+  // The words inside a select are text, not placeholders.
+  final plain = message.replaceAllMapped(
+    RegExp(r'\{(\w+), select,(?: \w+\{[^{}]*\})+\}'),
+    (match) => '{${match[1]}}',
   );
   return {for (final match in pattern.allMatches(plain)) match.group(1)!};
 }

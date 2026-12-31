@@ -990,5 +990,18 @@
         "type": "int"
       }
     }
-  }
+  },
+  "macUndoNamed": "{action, select, move{復原移動} copy{復原複製} rename{復原重新命名} trash{復原移到垃圾桶} newFolder{復原新增資料夾} other{復原}}",
+  "macRedoNamed": "{action, select, move{重做移動} copy{重做複製} rename{重做重新命名} trash{重做移到垃圾桶} newFolder{重做新增資料夾} other{重做}}",
+  "macUndone": "已復原。",
+  "macRedone": "已重做。",
+  "macUndoFailed": "操作失敗，未做任何變更。",
+  "macDuplicate": "製作副本",
+  "macDuplicated": "{count, plural, other{已為 {count} 個項目製作副本。}}",
+  "macMoveHere": "移動到這裡",
+  "macNothingToPaste": "請先在 Orbit 中複製檔案，再貼上。",
+  "macHelpDragMove": "拖到資料夾上",
+  "macHelpDragCopy": "Option + 拖曳",
+  "errorPlacesChanged": "這些項目之後已有變動，因此未做任何變更。",
+  "errorFolderNotEmpty": "此資料夾中現在有項目，因此已保留。"
 }

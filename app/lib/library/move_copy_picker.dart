@@ -14,6 +14,7 @@ import '../ui/orbit_icons.dart';
 import '../ui/tokens.dart';
 import '../vault/vault_service.dart';
 import 'library_file_actions.dart';
+import 'undo_history.dart';
 
 class MoveCopyOutcome {
   const MoveCopyOutcome({required this.success, required this.message});
@@ -30,12 +31,15 @@ Future<MoveCopyOutcome> moveOrCopyNodes(
   required bool moving,
   required String? destinationId,
   required String destinationName,
+  FileUndoHistory? undo,
 }) async {
   try {
     if (moving) {
-      await service.moveMany(nodeIds, destinationId);
+      Future<List<String>> move() => service.moveMany(nodeIds, destinationId);
+      await (undo?.track(UndoKind.move, ids: nodeIds, move) ?? move());
     } else {
-      await service.copyMany(nodeIds, destinationId);
+      Future<List<String>> copy() => service.copyMany(nodeIds, destinationId);
+      await (undo?.track(UndoKind.copy, created: (ids) => ids, copy) ?? copy());
     }
     final count = nodeIds.length;
     return MoveCopyOutcome(
@@ -49,7 +53,10 @@ Future<MoveCopyOutcome> moveOrCopyNodes(
               : l10n.pickerCopiedMany(count, destinationName)),
     );
   } on VaultServiceException catch (error) {
-    return MoveCopyOutcome(success: false, message: error.message);
+    return MoveCopyOutcome(
+      success: false,
+      message: localizeMessage(l10n, error.message),
+    );
   } on Object {
     return MoveCopyOutcome(
       success: false,

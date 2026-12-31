@@ -3614,4 +3614,76 @@ class AppLocalizationsJa extends AppLocalizations {
   String macSyncProgress(int done, int total) {
     return '同期中 $done/$total';
   }
+
+  @override
+  String macUndoNamed(String action) {
+    String _temp0 = intl.Intl.selectLogic(
+      action,
+      {
+        'move': '移動を元に戻す',
+        'copy': 'コピーを元に戻す',
+        'rename': '名前の変更を元に戻す',
+        'trash': 'ゴミ箱への移動を元に戻す',
+        'newFolder': '新規フォルダを元に戻す',
+        'other': '元に戻す',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String macRedoNamed(String action) {
+    String _temp0 = intl.Intl.selectLogic(
+      action,
+      {
+        'move': '移動をやり直す',
+        'copy': 'コピーをやり直す',
+        'rename': '名前の変更をやり直す',
+        'trash': 'ゴミ箱への移動をやり直す',
+        'newFolder': '新規フォルダをやり直す',
+        'other': 'やり直す',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get macUndone => '元に戻しました。';
+
+  @override
+  String get macRedone => 'やり直しました。';
+
+  @override
+  String get macUndoFailed => '実行できませんでした。何も変更されていません。';
+
+  @override
+  String get macDuplicate => '複製';
+
+  @override
+  String macDuplicated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件を複製しました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get macMoveHere => 'ここに移動';
+
+  @override
+  String get macNothingToPaste => '先に Orbit でファイルをコピーしてから、ペーストしてください。';
+
+  @override
+  String get macHelpDragMove => 'フォルダへドラッグ';
+
+  @override
+  String get macHelpDragCopy => 'Option + ドラッグ';
+
+  @override
+  String get errorPlacesChanged => 'これらの項目はその後変更されたため、何も変更しませんでした。';
+
+  @override
+  String get errorFolderNotEmpty => 'このフォルダには項目が入っているため、残しました。';
 }

@@ -40,6 +40,21 @@ abstract final class MacWindow {
   /// Zooms or minimizes, whichever the user chose in System Settings.
   static void titleBarDoubleClick() => _send('titleBarDoubleClick');
 
+  /// Empties the clipboard, as copying files does, without putting anything
+  /// from the vault on it. Returns a mark for [clipboardMark].
+  static Future<int?> takeClipboard() => _ask('takeClipboard');
+
+  /// Changes whenever any app copies something.
+  static Future<int?> clipboardMark() => _ask('clipboardMark');
+
+  static Future<int?> _ask(String method) async {
+    try {
+      return await _channel.invokeMethod<int>(method);
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   static void _send(String method) {
     unawaited(
       _channel.invokeMethod<void>(method).catchError(

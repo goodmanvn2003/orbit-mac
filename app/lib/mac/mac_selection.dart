@@ -12,14 +12,16 @@ import '../db/database.dart';
 import '../library/archive_service.dart' show isZipName;
 import '../ui/tokens.dart';
 import 'mac_commands.dart';
+import 'mac_drag.dart';
 
 /// What the listed items are, which decides the commands they offer.
 enum MacFileKind { files, archive, trash }
 
-typedef MacFile = ({String id, bool folder, bool zip});
+typedef MacFile = ({String id, String name, bool folder, bool zip});
 
 MacFile macFileOf(NodeRow row) => (
       id: row.id,
+      name: row.name,
       folder: row.kind == NodeKind.folder.index,
       zip: isZipName(row.name),
     );
@@ -69,6 +71,7 @@ class MacFileSelection extends ChangeNotifier {
   Timer? _doubleClickTimer;
 
   Set<String> get selected => _selected.keys.toSet();
+  List<MacFile> get selectedFiles => _selected.values.toList();
   int get count => _selected.length;
   bool get isEmpty => _selected.isEmpty;
   bool get hasFiles => _files.isNotEmpty;
@@ -406,6 +409,21 @@ class _MacFileTileState extends ConsumerState<MacFileTile> {
     super.dispose();
   }
 
+  /// Files can be dragged, and dropped on folders. Items in Trash and Archive
+  /// have their own ways out.
+  Widget _draggable(Widget child) {
+    final files = widget.files;
+    if (files.kind != MacFileKind.files) return child;
+    final draggable = MacFileDraggable(data: MacFileDrag(files), child: child);
+    if (!(files._file(widget.id)?.folder ?? false)) return draggable;
+    return MacDropTarget(
+      drop: MacDrop.folder(widget.id),
+      onHover: () => files.onOpen(widget.id),
+      radius: 12,
+      child: draggable,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Listener(
@@ -415,8 +433,9 @@ class _MacFileTileState extends ConsumerState<MacFileTile> {
       child: ExcludeFocus(
         child: ListenableBuilder(
           listenable: widget.files,
-          builder: (context, _) =>
-              widget.builder(widget.files.contains(widget.id)),
+          builder: (context, _) => _draggable(
+            widget.builder(widget.files.contains(widget.id)),
+          ),
         ),
       ),
     );

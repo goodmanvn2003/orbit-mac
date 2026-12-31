@@ -419,6 +419,7 @@ generated plaintext, personal screenshots, or temporary logs.
 | `app/lib/library/` | Home, categories, recent, search, trash, tags, storage, rewind, sidebar |
 | `app/lib/mac/` | Mac window: places and history (`macNavProvider`), sidebar, toolbar, title bar, file selection (`MacFileSelection`), menu bar and shortcuts (`MacCommand`) |
 | `app/lib/vault/remote_deletions.dart` | Deletes purged files from Telegram after the new file list is published. Skips data still in use, and keeps everything if another device changed the vault |
+| `app/lib/library/undo_history.dart` | Command-Z on macOS. Run a change to files through `track` and it can be undone. Undo changes nothing if the items were changed since |
 | `app/lib/library/file_backup_state.dart` | Whether a file is on Telegram, waiting, or only on this device |
 | `app/lib/onboarding/` | Welcome, restore, Telegram sign-in |
 | `app/lib/security/` | App lock, lock screen, stores |

@@ -320,8 +320,6 @@ void main() {
     expect(key('file-action-sheet'), findsNothing);
     await tester.tap(key('mac-menu-trash'));
     await tester.pumpAndSettle();
-    await tester.tap(key('delete-confirm'));
-    await tester.pumpAndSettle();
     expect(
       (await app.db.childrenOf(parent)).map((row) => row.id),
       isNot(contains(ids[2])),
@@ -391,8 +389,6 @@ void main() {
     await click(tester, tile(outer));
     await click(tester, tile(inner), holding: meta);
     await press(tester, LogicalKeyboardKey.backspace, holding: meta);
-    await tester.tap(key('delete-confirm'));
-    await tester.pumpAndSettle();
     final rows = {
       for (final row in await app.db.nodeRowsByIds([outer, inner])) row.id: row,
     };

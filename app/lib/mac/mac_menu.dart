@@ -35,6 +35,12 @@ String macCommandLabel(
       MacCommand.trash => l10n.macMoveToTrash,
       MacCommand.restore => l10n.actionRestore,
       MacCommand.purge => '${l10n.trashPurge}…',
+      MacCommand.undo => l10n.macUndoNamed(state.undo?.name ?? ''),
+      MacCommand.redo => l10n.macRedoNamed(state.redo?.name ?? ''),
+      MacCommand.copy => l10n.actionCopy,
+      MacCommand.paste => l10n.macPaste,
+      MacCommand.moveHere => l10n.macMoveHere,
+      MacCommand.duplicate => l10n.macDuplicate,
       MacCommand.selectAll => l10n.actionSelectAll,
       MacCommand.deselectAll => l10n.macDeselectAll,
       MacCommand.search => l10n.librarySearchTooltip,
@@ -59,6 +65,7 @@ List<List<MacCommand>> macFileCommands(MacFileKind kind) => switch (kind) {
           [MacCommand.open, MacCommand.openWith, MacCommand.browseArchive],
           [
             MacCommand.rename,
+            MacCommand.duplicate,
             MacCommand.move,
             MacCommand.copyTo,
             MacCommand.compress,
@@ -115,42 +122,46 @@ class _MacMenuBarState extends ConsumerState<MacMenuBar> {
   }
 
   void _run(MacCommand command) {
-    if (command == MacCommand.selectAll && macIsTyping()) {
-      _edit(const SelectAllTextIntent(SelectionChangedCause.keyboard));
-      return;
-    }
+    final textIntent = _textIntents[command];
+    if (textIntent != null && macIsTyping()) return _edit(textIntent);
     final commands = ref.read(macCommandsProvider);
     if (commands.isEnabled?.call(command) ?? false) commands.run?.call(command);
   }
+
+  /// Commands that act on text while a text field has the keyboard.
+  static const _textIntents = <MacCommand, Intent>{
+    MacCommand.undo: UndoTextIntent(SelectionChangedCause.keyboard),
+    MacCommand.redo: RedoTextIntent(SelectionChangedCause.keyboard),
+    MacCommand.copy: CopySelectionTextIntent.copy,
+    MacCommand.paste: PasteTextIntent(SelectionChangedCause.keyboard),
+    MacCommand.selectAll: SelectAllTextIntent(SelectionChangedCause.keyboard),
+  };
 
   void _edit(Intent intent) {
     final context = FocusManager.instance.primaryFocus?.context;
     if (context != null) Actions.maybeInvoke(context, intent);
   }
 
-  List<PlatformMenuItem> _build(AppLocalizations l10n, MacMenuState state) {
+  List<PlatformMenuItem> _build(AppLocalizations l10n, MacMenuState menu) {
+    // While typing, Undo is about the text and not the last file action.
+    final state = _typing
+        ? MacMenuState(
+            enabled: {...menu.enabled, ..._textIntents.keys}
+              ..remove(MacCommand.moveHere)
+              ..remove(MacCommand.duplicate),
+            allFavorite: menu.allFavorite,
+            kind: menu.kind,
+          )
+        : menu;
     PlatformMenuItem item(MacCommand command) => PlatformMenuItem(
           label: macCommandLabel(l10n, command, state),
           shortcut: macShortcuts[command],
-          onSelected: state.enabled.contains(command) ||
-                  (command == MacCommand.selectAll && _typing)
-              ? () => _run(command)
-              : null,
+          onSelected:
+              state.enabled.contains(command) ? () => _run(command) : null,
         );
     PlatformMenuItemGroup group(List<MacCommand> commands) =>
         PlatformMenuItemGroup(
           members: [for (final command in commands) item(command)],
-        );
-    PlatformMenuItem edit(
-      String label,
-      LogicalKeyboardKey key,
-      Intent intent, {
-      bool shift = false,
-    }) =>
-        PlatformMenuItem(
-          label: label,
-          shortcut: SingleActivator(key, meta: true, shift: shift),
-          onSelected: _typing ? () => _edit(intent) : null,
         );
     PlatformMenuItemGroup system(List<PlatformProvidedMenuItemType> types) =>
         PlatformMenuItemGroup(
@@ -184,38 +195,23 @@ class _MacMenuBarState extends ConsumerState<MacMenuBar> {
       PlatformMenu(
         label: l10n.macMenuEdit,
         menus: [
+          group(const [MacCommand.undo, MacCommand.redo]),
           PlatformMenuItemGroup(
             members: [
-              edit(
-                l10n.actionUndo,
-                LogicalKeyboardKey.keyZ,
-                const UndoTextIntent(keyboard),
+              // Text only. Files are copied, then pasted or moved.
+              PlatformMenuItem(
+                label: l10n.macCut,
+                shortcut: const SingleActivator(
+                  LogicalKeyboardKey.keyX,
+                  meta: true,
+                ),
+                onSelected: _typing
+                    ? () => _edit(const CopySelectionTextIntent.cut(keyboard))
+                    : null,
               ),
-              edit(
-                l10n.macRedo,
-                LogicalKeyboardKey.keyZ,
-                const RedoTextIntent(keyboard),
-                shift: true,
-              ),
-            ],
-          ),
-          PlatformMenuItemGroup(
-            members: [
-              edit(
-                l10n.macCut,
-                LogicalKeyboardKey.keyX,
-                const CopySelectionTextIntent.cut(keyboard),
-              ),
-              edit(
-                l10n.actionCopy,
-                LogicalKeyboardKey.keyC,
-                CopySelectionTextIntent.copy,
-              ),
-              edit(
-                l10n.macPaste,
-                LogicalKeyboardKey.keyV,
-                const PasteTextIntent(keyboard),
-              ),
+              item(MacCommand.copy),
+              item(MacCommand.paste),
+              item(MacCommand.moveHere),
             ],
           ),
           group(const [MacCommand.selectAll, MacCommand.deselectAll]),

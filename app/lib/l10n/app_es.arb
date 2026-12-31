@@ -990,5 +990,18 @@
         "type": "int"
       }
     }
-  }
+  },
+  "macUndoNamed": "{action, select, move{Deshacer mover} copy{Deshacer copiar} rename{Deshacer cambiar nombre} trash{Deshacer mover a la Papelera} newFolder{Deshacer nueva carpeta} other{Deshacer}}",
+  "macRedoNamed": "{action, select, move{Rehacer mover} copy{Rehacer copiar} rename{Rehacer cambiar nombre} trash{Rehacer mover a la Papelera} newFolder{Rehacer nueva carpeta} other{Rehacer}}",
+  "macUndone": "Se deshizo.",
+  "macRedone": "Se rehízo.",
+  "macUndoFailed": "No funcionó. No se cambió nada.",
+  "macDuplicate": "Duplicar",
+  "macDuplicated": "{count, plural, =1{Se duplicó 1 elemento.} other{Se duplicaron {count} elementos.}}",
+  "macMoveHere": "Mover aquí",
+  "macNothingToPaste": "Primero copia archivos en Orbit y luego pega.",
+  "macHelpDragMove": "Arrastrar a una carpeta",
+  "macHelpDragCopy": "Opción + arrastrar",
+  "errorPlacesChanged": "Estos elementos cambiaron desde entonces, así que no se cambió nada.",
+  "errorFolderNotEmpty": "Esta carpeta ahora contiene elementos, así que se conservó."
 }
