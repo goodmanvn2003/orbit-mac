@@ -3668,7 +3668,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get macMoveHere => 'Move here';
 
   @override
-  String get macNothingToPaste => 'Copy files in Orbit first, then paste.';
+  String get macNothingToPaste => 'Copy files in Orbit or Finder first, then paste.';
 
   @override
   String get macHelpDragMove => 'Drag onto a folder';
@@ -3795,4 +3795,96 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trashDateDeleted => 'Date deleted';
+
+  @override
+  String get macImportPreparing => 'Preparing import…';
+
+  @override
+  String macImportProgress(int done, int total) {
+    return 'Importing $done of $total';
+  }
+
+  @override
+  String macImportPaused(int done, int total) {
+    return 'Import paused · $done of $total';
+  }
+
+  @override
+  String get macImportCancel => 'Cancel import';
+
+  @override
+  String get macImportTitle => 'Import these files?';
+
+  @override
+  String macImportTooLarge(int count) {
+    return 'Over the 4 GB limit, so left out: $count';
+  }
+
+  @override
+  String macImportDuplicates(int count) {
+    return 'Skip files already in the vault ($count)';
+  }
+
+  @override
+  String macImportNoSpace(String needed, String free) {
+    return 'Not enough free space. This needs $needed, and $free is free.';
+  }
+
+  @override
+  String get macImportNothing => 'There is nothing to import here.';
+
+  @override
+  String macImportDone(int count) {
+    return 'Files added: $count';
+  }
+
+  @override
+  String macImportStopped(int count) {
+    return 'Import stopped. Files added: $count';
+  }
+
+  @override
+  String get macImportFailedTitle => 'Some files were not imported';
+
+  @override
+  String get macImportLink => 'Links are not imported.';
+
+  @override
+  String get macImportChoose => 'Choose files or folders to import. The originals stay where they are.';
+
+  @override
+  String get errorDiskFull => 'There is not enough free space.';
+
+  @override
+  String get macExport => 'Export';
+
+  @override
+  String get macExportMessage => 'Choose where to save. Exported files are not encrypted.';
+
+  @override
+  String macExporting(int done, int total) {
+    return 'Exporting $done of $total';
+  }
+
+  @override
+  String macExportDone(int count) {
+    return 'Files exported: $count';
+  }
+
+  @override
+  String macExportStopped(int count) {
+    return 'Export stopped. Files exported: $count';
+  }
+
+  @override
+  String get macExportFailedTitle => 'Some files were not exported';
+
+  @override
+  String get clashOverwriteNote => 'Replace overwrites the existing file. This cannot be undone.';
+
+  @override
+  String get transfersClearCompleted => 'Clear completed transfers';
+
+  @override
+  String get transfersClearFailed => 'Could not clear the list.';
 }

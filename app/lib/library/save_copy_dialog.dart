@@ -20,6 +20,30 @@ Future<bool> exportWithProgress(
   String nodeId,
   File destination,
 ) async {
+  try {
+    await runWithExportProgress(
+      navigator,
+      (cancellation, onProgress) => service.exportNodeToFile(
+        nodeId,
+        destination,
+        cancellation: cancellation,
+        onProgress: onProgress,
+      ),
+    );
+    return true;
+  } on ExportCancelledException {
+    return false;
+  }
+}
+
+/// Runs [work] behind a progress window with Cancel.
+Future<T> runWithExportProgress<T>(
+  NavigatorState navigator,
+  Future<T> Function(
+    ExportCancellation cancellation,
+    void Function(int done, int total) onProgress,
+  ) work,
+) async {
   final cancellation = ExportCancellation();
   final progress = ValueNotifier<({int done, int total})>((done: 0, total: 0));
   final route = DialogRoute<void>(
@@ -32,15 +56,10 @@ Future<bool> exportWithProgress(
   );
   unawaited(navigator.push(route));
   try {
-    await service.exportNodeToFile(
-      nodeId,
-      destination,
-      cancellation: cancellation,
-      onProgress: (done, total) => progress.value = (done: done, total: total),
+    return await work(
+      cancellation,
+      (done, total) => progress.value = (done: done, total: total),
     );
-    return true;
-  } on ExportCancelledException {
-    return false;
   } finally {
     if (route.isActive) navigator.removeRoute(route);
   }
@@ -59,7 +78,7 @@ class _SaveCopyDialog extends StatelessWidget {
       canPop: false,
       child: AlertDialog(
         key: const ValueKey('save-copy-dialog'),
-        title: Text(l10n.librarySaveCopy),
+        title: Text(orbitIsDesktop ? l10n.macExport : l10n.librarySaveCopy),
         content: SizedBox(
           width: 320,
           child: ValueListenableBuilder<({int done, int total})>(

@@ -14,6 +14,7 @@ import '../health/health_screen.dart';
 import '../l10n/l10n.dart';
 import '../library/storage_screen.dart';
 import '../library/trash_screen.dart';
+import '../mac/mac_export.dart';
 import '../main.dart';
 import '../onboarding/telegram_signin_screen.dart';
 import '../security/app_lock_store.dart';
@@ -1264,6 +1265,18 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
 
   Future<void> _exportAll() async {
     if (_exporting) return;
+    if (orbitIsDesktop) {
+      setState(() => _exporting = true);
+      try {
+        final top = await ref.read(databaseProvider).childrenOf(null);
+        if (mounted) {
+          await macExport(context, ref, [for (final row in top) row.id]);
+        }
+      } finally {
+        if (mounted) setState(() => _exporting = false);
+      }
+      return;
+    }
     final l10n = context.l10n;
     final confirmed = await OrbitConfirmDialog.show(
       context,

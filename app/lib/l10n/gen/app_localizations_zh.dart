@@ -3657,7 +3657,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get macMoveHere => '移动到此处';
 
   @override
-  String get macNothingToPaste => '请先在 Orbit 中复制文件，然后粘贴。';
+  String get macNothingToPaste => '请先在 Orbit 或访达中复制文件，然后粘贴。';
 
   @override
   String get macHelpDragMove => '拖到文件夹上';
@@ -3784,6 +3784,98 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get trashDateDeleted => '删除日期';
+
+  @override
+  String get macImportPreparing => '正在准备导入…';
+
+  @override
+  String macImportProgress(int done, int total) {
+    return '正在导入 $done/$total';
+  }
+
+  @override
+  String macImportPaused(int done, int total) {
+    return '导入已暂停 · $done/$total';
+  }
+
+  @override
+  String get macImportCancel => '取消导入';
+
+  @override
+  String get macImportTitle => '导入这些文件？';
+
+  @override
+  String macImportTooLarge(int count) {
+    return '超过 4 GB 限制，将不导入：$count';
+  }
+
+  @override
+  String macImportDuplicates(int count) {
+    return '跳过保险库中已有的文件（$count）';
+  }
+
+  @override
+  String macImportNoSpace(String needed, String free) {
+    return '可用空间不足。需要 $needed，仅剩 $free。';
+  }
+
+  @override
+  String get macImportNothing => '这里没有可导入的内容。';
+
+  @override
+  String macImportDone(int count) {
+    return '已添加文件：$count';
+  }
+
+  @override
+  String macImportStopped(int count) {
+    return '导入已停止。已添加文件：$count';
+  }
+
+  @override
+  String get macImportFailedTitle => '有些文件未导入';
+
+  @override
+  String get macImportLink => '不导入链接。';
+
+  @override
+  String get macImportChoose => '选择要导入的文件或文件夹。原件保持不动。';
+
+  @override
+  String get errorDiskFull => '可用空间不足。';
+
+  @override
+  String get macExport => '导出';
+
+  @override
+  String get macExportMessage => '选择保存位置。导出的文件未加密。';
+
+  @override
+  String macExporting(int done, int total) {
+    return '正在导出 $done/$total';
+  }
+
+  @override
+  String macExportDone(int count) {
+    return '已导出文件：$count';
+  }
+
+  @override
+  String macExportStopped(int count) {
+    return '导出已停止。已导出文件：$count';
+  }
+
+  @override
+  String get macExportFailedTitle => '有些文件未导出';
+
+  @override
+  String get clashOverwriteNote => '替换会覆盖现有文件，且无法撤销。';
+
+  @override
+  String get transfersClearCompleted => '清除已完成的传输';
+
+  @override
+  String get transfersClearFailed => '无法清除列表。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -7439,7 +7531,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get macMoveHere => '移動到這裡';
 
   @override
-  String get macNothingToPaste => '請先在 Orbit 中複製檔案，再貼上。';
+  String get macNothingToPaste => '請先在 Orbit 或 Finder 中複製檔案，然後貼上。';
 
   @override
   String get macHelpDragMove => '拖到資料夾上';
@@ -7566,4 +7658,96 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get trashDateDeleted => '刪除日期';
+
+  @override
+  String get macImportPreparing => '正在準備匯入…';
+
+  @override
+  String macImportProgress(int done, int total) {
+    return '正在匯入 $done/$total';
+  }
+
+  @override
+  String macImportPaused(int done, int total) {
+    return '匯入已暫停 · $done/$total';
+  }
+
+  @override
+  String get macImportCancel => '取消匯入';
+
+  @override
+  String get macImportTitle => '匯入這些檔案？';
+
+  @override
+  String macImportTooLarge(int count) {
+    return '超過 4 GB 限制，將不匯入：$count';
+  }
+
+  @override
+  String macImportDuplicates(int count) {
+    return '略過保險庫中已有的檔案（$count）';
+  }
+
+  @override
+  String macImportNoSpace(String needed, String free) {
+    return '可用空間不足。需要 $needed，僅剩 $free。';
+  }
+
+  @override
+  String get macImportNothing => '這裡沒有可匯入的內容。';
+
+  @override
+  String macImportDone(int count) {
+    return '已加入檔案：$count';
+  }
+
+  @override
+  String macImportStopped(int count) {
+    return '匯入已停止。已加入檔案：$count';
+  }
+
+  @override
+  String get macImportFailedTitle => '有些檔案未匯入';
+
+  @override
+  String get macImportLink => '不匯入連結。';
+
+  @override
+  String get macImportChoose => '選擇要匯入的檔案或資料夾。原件會保持不動。';
+
+  @override
+  String get errorDiskFull => '可用空間不足。';
+
+  @override
+  String get macExport => '匯出';
+
+  @override
+  String get macExportMessage => '選擇儲存位置。匯出的檔案未加密。';
+
+  @override
+  String macExporting(int done, int total) {
+    return '正在匯出 $done/$total';
+  }
+
+  @override
+  String macExportDone(int count) {
+    return '已匯出檔案：$count';
+  }
+
+  @override
+  String macExportStopped(int count) {
+    return '匯出已停止。已匯出檔案：$count';
+  }
+
+  @override
+  String get macExportFailedTitle => '有些檔案未匯出';
+
+  @override
+  String get clashOverwriteNote => '取代會覆寫現有檔案，且無法復原。';
+
+  @override
+  String get transfersClearCompleted => '清除已完成的傳輸';
+
+  @override
+  String get transfersClearFailed => '無法清除清單。';
 }

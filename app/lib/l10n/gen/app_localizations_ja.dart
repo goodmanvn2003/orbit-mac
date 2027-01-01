@@ -3673,7 +3673,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get macMoveHere => 'ここに移動';
 
   @override
-  String get macNothingToPaste => '先に Orbit でファイルをコピーしてから、ペーストしてください。';
+  String get macNothingToPaste => '先に Orbit か Finder でファイルをコピーしてから、ペーストしてください。';
 
   @override
   String get macHelpDragMove => 'フォルダへドラッグ';
@@ -3800,4 +3800,96 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get trashDateDeleted => '削除日';
+
+  @override
+  String get macImportPreparing => '読み込みを準備中…';
+
+  @override
+  String macImportProgress(int done, int total) {
+    return '読み込み中 $done/$total';
+  }
+
+  @override
+  String macImportPaused(int done, int total) {
+    return '読み込みを一時停止中 · $done/$total';
+  }
+
+  @override
+  String get macImportCancel => '読み込みをキャンセル';
+
+  @override
+  String get macImportTitle => 'これらのファイルを読み込みますか？';
+
+  @override
+  String macImportTooLarge(int count) {
+    return '4 GB の上限を超えるため除外: $count';
+  }
+
+  @override
+  String macImportDuplicates(int count) {
+    return 'すでに保管庫にあるファイルをスキップ（$count）';
+  }
+
+  @override
+  String macImportNoSpace(String needed, String free) {
+    return '空き容量が足りません。$needed 必要ですが、空きは $free です。';
+  }
+
+  @override
+  String get macImportNothing => '読み込めるものがありません。';
+
+  @override
+  String macImportDone(int count) {
+    return '追加したファイル: $count';
+  }
+
+  @override
+  String macImportStopped(int count) {
+    return '読み込みを停止しました。追加したファイル: $count';
+  }
+
+  @override
+  String get macImportFailedTitle => '一部のファイルを読み込めませんでした';
+
+  @override
+  String get macImportLink => 'リンクは読み込まれません。';
+
+  @override
+  String get macImportChoose => '読み込むファイルやフォルダを選択してください。元の項目はそのまま残ります。';
+
+  @override
+  String get errorDiskFull => '空き容量が足りません。';
+
+  @override
+  String get macExport => '書き出す';
+
+  @override
+  String get macExportMessage => '保存先を選択してください。書き出したファイルは暗号化されません。';
+
+  @override
+  String macExporting(int done, int total) {
+    return '書き出し中 $done/$total';
+  }
+
+  @override
+  String macExportDone(int count) {
+    return '書き出したファイル: $count';
+  }
+
+  @override
+  String macExportStopped(int count) {
+    return '書き出しを停止しました。書き出したファイル: $count';
+  }
+
+  @override
+  String get macExportFailedTitle => '一部のファイルを書き出せませんでした';
+
+  @override
+  String get clashOverwriteNote => '置き換えると既存のファイルが上書きされます。取り消せません。';
+
+  @override
+  String get transfersClearCompleted => '完了した転送を消去';
+
+  @override
+  String get transfersClearFailed => 'リストを消去できませんでした。';
 }

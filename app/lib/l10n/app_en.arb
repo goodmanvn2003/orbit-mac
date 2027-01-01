@@ -2271,7 +2271,7 @@
     }
   },
   "macMoveHere": "Move here",
-  "macNothingToPaste": "Copy files in Orbit first, then paste.",
+  "macNothingToPaste": "Copy files in Orbit or Finder first, then paste.",
   "macHelpDragMove": "Drag onto a folder",
   "macHelpDragCopy": "Option + drag",
   "errorPlacesChanged": "These items have changed since then, so nothing was changed.",
@@ -2351,5 +2351,111 @@
   "trashRestoreFolderToo": "Restore folder too",
   "trashRestoreChoose": "Choose a folder…",
   "trashRestoreTo": "Restore to",
-  "trashDateDeleted": "Date deleted"
+  "trashDateDeleted": "Date deleted",
+  "macImportPreparing": "Preparing import…",
+  "macImportProgress": "Importing {done} of {total}",
+  "@macImportProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "macImportPaused": "Import paused · {done} of {total}",
+  "@macImportPaused": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "macImportCancel": "Cancel import",
+  "macImportTitle": "Import these files?",
+  "macImportTooLarge": "Over the 4 GB limit, so left out: {count}",
+  "@macImportTooLarge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "macImportDuplicates": "Skip files already in the vault ({count})",
+  "@macImportDuplicates": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "macImportNoSpace": "Not enough free space. This needs {needed}, and {free} is free.",
+  "@macImportNoSpace": {
+    "placeholders": {
+      "needed": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "macImportNothing": "There is nothing to import here.",
+  "macImportDone": "Files added: {count}",
+  "@macImportDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "macImportStopped": "Import stopped. Files added: {count}",
+  "@macImportStopped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "macImportFailedTitle": "Some files were not imported",
+  "macImportLink": "Links are not imported.",
+  "macImportChoose": "Choose files or folders to import. The originals stay where they are.",
+  "errorDiskFull": "There is not enough free space.",
+  "macExport": "Export",
+  "macExportMessage": "Choose where to save. Exported files are not encrypted.",
+  "macExporting": "Exporting {done} of {total}",
+  "@macExporting": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "macExportDone": "Files exported: {count}",
+  "@macExportDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "macExportStopped": "Export stopped. Files exported: {count}",
+  "@macExportStopped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "macExportFailedTitle": "Some files were not exported",
+  "clashOverwriteNote": "Replace overwrites the existing file. This cannot be undone.",
+  "transfersClearCompleted": "Clear completed transfers",
+  "transfersClearFailed": "Could not clear the list."
 }

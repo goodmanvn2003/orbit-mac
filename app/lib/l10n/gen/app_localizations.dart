@@ -6039,7 +6039,7 @@ abstract class AppLocalizations {
   /// No description provided for @macNothingToPaste.
   ///
   /// In en, this message translates to:
-  /// **'Copy files in Orbit first, then paste.'**
+  /// **'Copy files in Orbit or Finder first, then paste.'**
   String get macNothingToPaste;
 
   /// No description provided for @macHelpDragMove.
@@ -6269,6 +6269,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Date deleted'**
   String get trashDateDeleted;
+
+  /// No description provided for @macImportPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing import…'**
+  String get macImportPreparing;
+
+  /// No description provided for @macImportProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing {done} of {total}'**
+  String macImportProgress(int done, int total);
+
+  /// No description provided for @macImportPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Import paused · {done} of {total}'**
+  String macImportPaused(int done, int total);
+
+  /// No description provided for @macImportCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel import'**
+  String get macImportCancel;
+
+  /// No description provided for @macImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import these files?'**
+  String get macImportTitle;
+
+  /// No description provided for @macImportTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Over the 4 GB limit, so left out: {count}'**
+  String macImportTooLarge(int count);
+
+  /// No description provided for @macImportDuplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip files already in the vault ({count})'**
+  String macImportDuplicates(int count);
+
+  /// No description provided for @macImportNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough free space. This needs {needed}, and {free} is free.'**
+  String macImportNoSpace(String needed, String free);
+
+  /// No description provided for @macImportNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing to import here.'**
+  String get macImportNothing;
+
+  /// No description provided for @macImportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Files added: {count}'**
+  String macImportDone(int count);
+
+  /// No description provided for @macImportStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Import stopped. Files added: {count}'**
+  String macImportStopped(int count);
+
+  /// No description provided for @macImportFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Some files were not imported'**
+  String get macImportFailedTitle;
+
+  /// No description provided for @macImportLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Links are not imported.'**
+  String get macImportLink;
+
+  /// No description provided for @macImportChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose files or folders to import. The originals stay where they are.'**
+  String get macImportChoose;
+
+  /// No description provided for @errorDiskFull.
+  ///
+  /// In en, this message translates to:
+  /// **'There is not enough free space.'**
+  String get errorDiskFull;
+
+  /// No description provided for @macExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get macExport;
+
+  /// No description provided for @macExportMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where to save. Exported files are not encrypted.'**
+  String get macExportMessage;
+
+  /// No description provided for @macExporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting {done} of {total}'**
+  String macExporting(int done, int total);
+
+  /// No description provided for @macExportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Files exported: {count}'**
+  String macExportDone(int count);
+
+  /// No description provided for @macExportStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Export stopped. Files exported: {count}'**
+  String macExportStopped(int count);
+
+  /// No description provided for @macExportFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Some files were not exported'**
+  String get macExportFailedTitle;
+
+  /// No description provided for @clashOverwriteNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace overwrites the existing file. This cannot be undone.'**
+  String get clashOverwriteNote;
+
+  /// No description provided for @transfersClearCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear completed transfers'**
+  String get transfersClearCompleted;
+
+  /// No description provided for @transfersClearFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not clear the list.'**
+  String get transfersClearFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

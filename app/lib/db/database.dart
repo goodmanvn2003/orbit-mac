@@ -2567,6 +2567,40 @@ class OrbitDatabase extends _$OrbitDatabase {
     return result;
   }
 
+  /// The current content of live files that have one of [sizes].
+  Future<List<({String nodeId, String? parentId, int size, String dedupHash})>>
+      liveContentOfSizes(Iterable<int> sizes) async {
+    final wanted = sizes.toSet().toList();
+    final found =
+        <({String nodeId, String? parentId, int size, String dedupHash})>[];
+    for (var start = 0; start < wanted.length; start += 500) {
+      final chunk = wanted.skip(start).take(500).toList();
+      final rows = await customSelect(
+        'SELECT n.id, n.parent_id, fv.size, fv.dedup_hash FROM file_versions fv '
+        'JOIN nodes n ON n.id = fv.node_id '
+        'WHERE fv.size IN (${List.filled(chunk.length, '?').join(', ')}) '
+        "AND fv.dedup_hash != '' AND n.deleted_physical IS NULL "
+        'AND fv.id = ('
+        'SELECT fv2.id FROM file_versions fv2 WHERE fv2.node_id = n.id '
+        'ORDER BY fv2.created_physical DESC, fv2.created_counter DESC, '
+        'fv2.created_device DESC LIMIT 1)',
+        variables: [for (final size in chunk) Variable.withInt(size)],
+        readsFrom: {nodes, fileVersions},
+      ).get();
+      for (final row in rows) {
+        found.add(
+          (
+            nodeId: row.read<String>('id'),
+            size: row.read<int>('size'),
+            parentId: row.read<String?>('parent_id'),
+            dedupHash: row.read<String>('dedup_hash'),
+          ),
+        );
+      }
+    }
+    return found;
+  }
+
   /// Bytes in each of [rootIds] with everything inside, newest versions only.
   Future<Map<String, int>> subtreeSizes(Iterable<String> rootIds) async {
     final ids = rootIds.toSet().toList(growable: false);

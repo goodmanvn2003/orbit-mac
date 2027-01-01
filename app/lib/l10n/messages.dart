@@ -29,6 +29,7 @@ final Map<String, String Function(AppLocalizations)> _fixed = {
   // Vault and transfers.
   'A folder cannot be placed inside itself.': (l) => l.errorFolderInsideItself,
   'That name is already used in this folder.': (l) => l.errorNameTaken,
+  'There is not enough free space.': (l) => l.errorDiskFull,
   'These items have changed since then, so nothing was changed.': (l) =>
       l.errorPlacesChanged,
   'This folder has items in it now, so it was kept.': (l) =>

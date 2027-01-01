@@ -15,6 +15,7 @@ import '../db/database.dart';
 import '../health/health_screen.dart';
 import '../l10n/l10n.dart';
 import '../mac/mac_nav.dart';
+import '../mac/mac_commands.dart';
 import '../mac/mac_rename.dart';
 import '../mac/mac_selection.dart';
 import '../main.dart';
@@ -3460,6 +3461,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   }
 
   Future<void> _importFile() async {
+    if (orbitIsDesktop) {
+      final path = ref.read(libraryPathProvider);
+      ref
+          .read(macCommandsProvider)
+          .importFiles
+          ?.call(folderId: path.isEmpty ? null : path.last.id);
+      return;
+    }
     if (_staging) return;
     final l10n = context.l10n;
     setState(() => _staging = true);

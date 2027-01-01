@@ -201,13 +201,20 @@ class ExportManifest {
     required this.exported,
     required this.skipped,
     required this.failed,
+    this.cancelled = false,
   });
 
+  /// The user stopped it. What was exported before that stays.
+  final bool cancelled;
   final Directory target;
   final List<String> exported;
   final List<String> skipped;
   final List<String> failed;
 }
+
+/// ENOSPC, which every further file would run into too.
+bool isDiskFull(Object error) =>
+    error is FileSystemException && error.osError?.errorCode == 28;
 
 /// Where an item is: its folder, name, and whether it is in Trash.
 typedef NodePlace = ({String? parentId, String name, bool deleted});
@@ -228,6 +235,7 @@ class NameClash {
     required this.id,
     required this.name,
     required this.canMerge,
+    this.canReplace = true,
   });
 
   final String id;
@@ -235,6 +243,7 @@ class NameClash {
 
   /// Both items are folders.
   final bool canMerge;
+  final bool canReplace;
 }
 
 /// Owns the app data flow on top of the database, the storage gateway, and
@@ -1875,6 +1884,169 @@ class VaultService {
     return restored;
   }
 
+  /// Whether [path] is Orbit's own data, which must not be imported.
+  bool ownsPath(String path) {
+    final target = _canonicalPath(path);
+    return [_appDirectory, _vaultRoot].any(
+      (own) =>
+          own != null &&
+          (p.equals(_canonicalPath(own.path), target) ||
+              p.isWithin(_canonicalPath(own.path), target)),
+    );
+  }
+
+  /// A name like "photo (2).jpg" when [name] is in [used], and adds it there.
+  String uniqueName(String name, Set<String> used) => _uniqueName(name, used);
+
+  /// Makes the folders of an import and returns their ids by key. Parents come
+  /// before what is in them, and a null parent key means [parentId]. With
+  /// `merge`, a folder that already has the name is used, and so are matching
+  /// folders inside it.
+  Future<Map<String, String>> makeFolders(
+    String? parentId,
+    List<({String key, String? parentKey, String name, bool merge})> folders,
+  ) async {
+    if (parentId != null) {
+      final parent = await _nodeById(parentId);
+      if (parent == null || parent.isDeleted) {
+        throw const VaultServiceException('That item no longer exists.');
+      }
+    }
+    final ids = <String, String>{};
+    final reused = <String>{};
+    final ops = <_PendingOp>[];
+    final children = <String?, Map<String, NodeRow>>{};
+    final names = <String?, Set<String>>{};
+    await _db.transaction(() async {
+      for (final folder in folders) {
+        final parentKey = folder.parentKey;
+        final parent = parentKey == null ? parentId : ids[parentKey]!;
+        final there = children[parent] ??=
+            parentKey == null || reused.contains(parentKey)
+                ? await _childrenByName(parent)
+                : const {};
+        final used = names[parent] ??= there.keys.toSet();
+        final name = _checkedName(folder.name);
+        final other = there[name];
+        if (other != null &&
+            other.kind == NodeKind.folder.index &&
+            (folder.merge || reused.contains(parentKey))) {
+          ids[folder.key] = other.id;
+          reused.add(folder.key);
+          continue;
+        }
+        final clock = _clock();
+        final id = _randomHex(16);
+        final free = _uniqueName(name, used);
+        await _db.saveNode(
+          OrbitNode(
+            id: id,
+            parentId: parent,
+            name: free,
+            kind: NodeKind.folder,
+            createdClock: clock,
+            updatedClock: clock,
+          ),
+        );
+        ops.add(
+          _PendingOp(
+            clock,
+            OpKind.createFolder,
+            nodeId: id,
+            name: free,
+            parentId: parent,
+          ),
+        );
+        ids[folder.key] = id;
+      }
+    });
+    if (ops.isNotEmpty) {
+      await _emitOps(ops);
+      await _saveSnapshot();
+    }
+    return ids;
+  }
+
+  /// Which of [files], sizes by path, have the same content as a file in the
+  /// vault. Files in Trash do not count. Only reads files whose size matches.
+  Future<Set<String>> alreadyStored(
+    Map<String, int> files, {
+    bool Function()? cancelled,
+  }) async {
+    final stored = await _db.liveContentOfSizes(
+      files.values.where((size) => size > 0),
+    );
+    if (stored.isEmpty) return const {};
+    final above = await _db.ancestorNodesFor(stored.map((s) => s.parentId));
+    bool inTrash(String? id) {
+      final seen = <String>{};
+      while (id != null && seen.add(id)) {
+        final folder = above[id];
+        if (folder == null || folder.deletedPhysical != null) return true;
+        id = folder.parentId;
+      }
+      return false;
+    }
+
+    final hashes = <int, Set<String>>{};
+    for (final file in stored) {
+      if (!inTrash(file.parentId)) {
+        (hashes[file.size] ??= {}).add(file.dedupHash);
+      }
+    }
+    final found = <String>{};
+    for (final MapEntry(key: path, value: size) in files.entries) {
+      if (cancelled?.call() ?? false) break;
+      final same = hashes[size];
+      if (same == null) continue;
+      try {
+        final hash = await _hashOfFile(File(path));
+        if (same.contains(hash)) found.add(path);
+      } on FileSystemException {
+        // The import itself reports files it cannot read.
+      }
+    }
+    return found;
+  }
+
+  Future<String> _hashOfFile(File file) async {
+    final native = startNativeHmacSha256(_session.dedupKey);
+    if (native == null) {
+      final digest = await crypto.Hmac(crypto.sha256, _session.dedupKey)
+          .bind(file.openRead())
+          .first;
+      return digest.toString();
+    }
+    var finished = false;
+    try {
+      await for (final chunk in file.openRead()) {
+        native.add(chunk is Uint8List ? chunk : Uint8List.fromList(chunk));
+      }
+      finished = true;
+      return [
+        for (final byte in native.finish())
+          byte.toRadixString(16).padLeft(2, '0'),
+      ].join();
+    } finally {
+      if (!finished) native.close();
+    }
+  }
+
+  /// Puts [newName] from [parentId] in the place of [oldId], which goes to
+  /// Trash. Does nothing if either has changed since.
+  Future<void> replaceImported(
+    String? parentId, {
+    required String oldId,
+    required String oldName,
+    required String newName,
+  }) async {
+    final byName = await _childrenByName(parentId);
+    final made = byName[newName];
+    if (made == null || byName[oldName]?.id != oldId) return;
+    await deleteMany([oldId]);
+    await renameMany({made.id: oldName});
+  }
+
   /// Which of [nodeIds] would land beside an item with the same name in
   /// [parentId]. Items already there are left out.
   Future<List<NameClash>> clashesIn(
@@ -3085,6 +3257,168 @@ class VaultService {
       if (await file.exists()) await file.delete();
     } on Object {
       // Best effort. A leftover temp file is swept with the system temp dir.
+    }
+  }
+
+  /// Which of [nodeIds] have a name that is taken in [target] on disk. Folders
+  /// there can be merged but not replaced.
+  Future<List<NameClash>> exportClashes(
+    Iterable<String> nodeIds,
+    Directory target,
+  ) async {
+    _refuseAppDirectory(target);
+    final existing = await _namesOnDisk(target);
+    final clashes = <NameClash>[];
+    for (final node in await _exportOrder(nodeIds)) {
+      final other = existing.remove(_safeName(node.name).toLowerCase());
+      if (other == null) continue;
+      final folder = node.kind == NodeKind.folder;
+      final otherFolder = await FileSystemEntity.isDirectory(other);
+      clashes.add(
+        NameClash(
+          id: node.id,
+          name: node.name,
+          canMerge: folder && otherFolder,
+          canReplace: !folder && await FileSystemEntity.isFile(other),
+        ),
+      );
+    }
+    return clashes;
+  }
+
+  Future<List<OrbitNode>> _exportOrder(Iterable<String> nodeIds) async {
+    final nodes = {
+      for (final node in await _db.nodesByIds(nodeIds)) node.id: node,
+    };
+    return [
+      for (final id in nodeIds.toSet())
+        if (nodes[id] case final node? when !node.isDeleted) node,
+    ];
+  }
+
+  /// Paths by lower-case name, because Mac disks usually ignore case.
+  Future<Map<String, String>> _namesOnDisk(Directory directory) async => {
+        await for (final entry in directory.list(followLinks: false))
+          p.basename(entry.path).toLowerCase(): entry.path,
+      };
+
+  /// Writes [nodeIds] with everything in them as plaintext under [target].
+  /// Never overwrites anything that [choices] does not say to replace. One bad
+  /// file does not stop the rest, but a full disk does.
+  Future<ExportManifest> exportNodes(
+    Iterable<String> nodeIds,
+    Directory target, {
+    Map<String, ClashChoice> choices = const {},
+    ExportCancellation? cancellation,
+    void Function(int bytes, int files)? onProgress,
+  }) async {
+    _refuseAppDirectory(target);
+    final exported = <String>[];
+    final skipped = <String>[];
+    final failed = <String>[];
+    var bytes = 0;
+
+    Future<void> write(
+      NodeKind kind,
+      String id,
+      String name,
+      Directory into,
+      Map<String, String> names,
+      String prefix,
+      ClashChoice choice,
+    ) async {
+      final safe = _safeName(name);
+      final other = names[safe.toLowerCase()];
+      final merge = choice == ClashChoice.merge &&
+          kind == NodeKind.folder &&
+          other != null &&
+          await FileSystemEntity.isDirectory(other);
+      final replace = choice == ClashChoice.replace &&
+          kind == NodeKind.fileNode &&
+          other != null &&
+          await FileSystemEntity.isFile(other);
+      final used = names.keys.toSet();
+      final free = merge || replace
+          ? safe
+          : _uniqueName(safe, used, caseInsensitive: true);
+      final path = merge ? other : p.join(into.path, free);
+      names[free.toLowerCase()] = path;
+      final relative = p.join(prefix, free);
+      if (kind == NodeKind.folder) {
+        final directory = Directory(path);
+        final Map<String, String> inside;
+        try {
+          await directory.create();
+          inside = merge ? await _namesOnDisk(directory) : {};
+        } on FileSystemException catch (error) {
+          _stopIfFull(error);
+          failed.add(relative);
+          return;
+        }
+        for (final row in await _db.childrenOf(id)) {
+          await write(
+            NodeKind.values[row.kind],
+            row.id,
+            row.name,
+            directory,
+            inside,
+            relative,
+            // Folders inside a merged folder merge too.
+            merge && row.kind == NodeKind.folder.index
+                ? ClashChoice.merge
+                : ClashChoice.keepBoth,
+          );
+        }
+        return;
+      }
+      var size = 0;
+      try {
+        await exportNodeToFile(
+          id,
+          File(path),
+          cancellation: cancellation,
+          onProgress: (done, total) {
+            size = total;
+            onProgress?.call(bytes + done, exported.length);
+          },
+        );
+        exported.add(relative);
+      } on ExportCancelledException {
+        rethrow;
+      } on Object catch (error) {
+        _stopIfFull(error);
+        failed.add(relative);
+      }
+      bytes += size;
+      onProgress?.call(bytes, exported.length);
+    }
+
+    var cancelled = false;
+    try {
+      final names = await _namesOnDisk(target);
+      for (final node in await _exportOrder(nodeIds)) {
+        final choice = choices[node.id] ?? ClashChoice.keepBoth;
+        if (choice == ClashChoice.skip) {
+          skipped.add(node.name);
+          continue;
+        }
+        await write(node.kind, node.id, node.name, target, names, '', choice);
+      }
+    } on ExportCancelledException {
+      cancelled = true;
+    }
+    return ExportManifest(
+      target: target,
+      exported: exported,
+      skipped: skipped,
+      failed: failed,
+      cancelled: cancelled,
+    );
+  }
+
+  static void _stopIfFull(Object error) {
+    if (isDiskFull(error)) {
+      throw const VaultServiceException('There is not enough free space.');
     }
   }
 

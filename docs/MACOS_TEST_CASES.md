@@ -1,6 +1,6 @@
 # macOS manual test cases
 
-Covers undo, copy and paste, dragging, names, and Trash.
+Covers undo, copy and paste, dragging, names, Trash, import, and export.
 Mark each result Pass or Fail, and note what you saw if it failed.
 
 ## Before you start
@@ -104,11 +104,46 @@ Put a file with the same name but different content in both `Test` and `One`.
 | 48 | Restore another one with "Restore folder too". | The whole folder comes back. | |
 | 49 | Choose to delete a test file permanently, then press Return. | The question states the size. Return cancels. | |
 
+## Import
+
+Use a folder in Finder with a few files and a subfolder.
+
+| # | Steps | Expected | Result |
+| --- | --- | --- | --- |
+| 50 | Press Command-O and pick the folder. | The folder appears with its subfolder. The one in Finder is unchanged. | |
+| 51 | Drag a file from Finder onto the open list. | It is added to the open folder. | |
+| 52 | Drag a file from Finder onto a folder in the list, then onto one in the sidebar. | The folder is outlined, and the file goes into it. | |
+| 53 | Drag a file from Finder and rest on a folder for a second. | The folder opens, and you can drop inside. | |
+| 54 | Drag a file from Finder onto Trash. | Nothing is added. | |
+| 55 | Copy two files in Finder and press Command-V in Orbit. | Both are added. | |
+| 56 | Import a file whose name is taken. | Orbit asks to keep both, replace, or skip. | |
+| 57 | Import a file that is in the vault already. | Orbit offers to skip it. | |
+| 58 | Import a folder with over 100 files. Pause, resume, then cancel. | The count and size are shown first. Pausing stops the count. Files added before the cancel stay. | |
+| 59 | Import a file over 1 GB and cancel partway. | It stops within a few seconds and does not appear. | |
+
+## Export
+
+| # | Steps | Expected | Result |
+| --- | --- | --- | --- |
+| 60 | Select a folder and a file, and press Command-E. | The panel says that exported files are not encrypted. Both are saved, with the folder's contents. | |
+| 61 | Export the same items to the same place. | Orbit asks about each. The folder can be merged but not replaced. | |
+| 62 | Export a large file and cancel. | No partial file is left. | |
+| 63 | Choose the whole vault export in Settings. | Everything is saved with its folders. | |
+
+## Transfers
+
+| # | Steps | Expected | Result |
+| --- | --- | --- | --- |
+| 64 | Open Transfers after an import and choose Clear beside Completed. | The completed list goes away. The files stay, and so do unfinished or failed transfers. | |
+
 ## Known limits, not failures
 
 - Pasting files copied in Finder does not work yet.
 - The list does not scroll by itself while you drag.
-- Importing or restoring a file whose name is taken adds "(2)" without asking.
+- Restoring a file whose name is taken adds "(2)" without asking.
+- Import only takes files and folders. Photos dragged straight out of Photos or
+  attachments out of Mail may not work, because those are not files yet.
+- Quitting or locking Orbit stops an import. Files added until then stay.
 - Files in Trash cannot be previewed yet.
 - In Recent and Categories, photo tiles without a visible name are renamed in a
   dialog.
