@@ -553,6 +553,48 @@ void main() {
     await _stopUi(tester, ui);
   });
 
+  testWidgets('Clear empties only the completed list', (tester) async {
+    final ui = await _createUi(tester);
+    // One of the two fails, whichever is sent first.
+    ui.slow.failAtAttempt = 1;
+    final contents = {
+      for (final seed in [7, 9])
+        await _enqueue(
+          tester,
+          ui,
+          '$seed.bin',
+          _patternBytes(32 * 1024, seed),
+        ): _patternBytes(32 * 1024, seed),
+    };
+    await _pumpUi(tester, ui);
+    await tester.tap(find.byKey(const ValueKey('open-transfers')));
+    final clear = find.byKey(const ValueKey('transfers-clear'));
+    await _pumpUntil(
+      tester,
+      () =>
+          clear.evaluate().isNotEmpty &&
+          find.text('Failed').evaluate().isNotEmpty,
+    );
+    await tester.pumpAndSettle();
+    final jobs = [
+      for (final id in contents.keys) await _jobNow(tester, ui.db, id),
+    ];
+    final done = jobs.singleWhere((j) => j.state == JobState.complete.index);
+    final failed = jobs.singleWhere((j) => j.state == JobState.failed.index);
+
+    await tester.tap(clear);
+    await _pumpUntil(tester, () => clear.evaluate().isEmpty);
+    expect(find.byKey(ValueKey('transfer-job-${done.id}')), findsNothing);
+    expect(find.byKey(ValueKey('transfer-retry-${failed.id}')), findsOneWidget);
+    // The file itself is still there.
+    final stored = await tester.runAsync(
+      () => ui.service.readFileBytes(_payload(done).nodeId),
+    );
+    expect(stored, contents[done.id]);
+    await _settleReal(tester);
+    await _stopUi(tester, ui);
+  });
+
   testWidgets('cancel control marks job cancelled and removes it',
       (tester) async {
     final ui = await _createUi(tester);

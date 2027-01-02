@@ -827,7 +827,8 @@ class TransferQueue {
 
   /// Stages [source] into private storage, persists a queued job, and
   /// returns its id. With [stageInBackground] the job row appears at once and
-  /// the copy and upload continue without blocking the caller.
+  /// the copy and upload continue without blocking the caller. [onQueued] gets
+  /// the id first, for [cancel], and [onCopied] the bytes copied so far.
   Future<String> enqueueUpload({
     String? parentId,
     required String name,
@@ -836,6 +837,8 @@ class TransferQueue {
     int partBlockCount = importPartBlockCount,
     bool stageInBackground = false,
     bool moveSource = false,
+    void Function(String jobId)? onQueued,
+    void Function(int bytes)? onCopied,
   }) async {
     try {
       return await _enqueueUpload(
@@ -846,6 +849,8 @@ class TransferQueue {
         partBlockCount: partBlockCount,
         stageInBackground: stageInBackground,
         moveSource: moveSource,
+        onQueued: onQueued,
+        onCopied: onCopied,
       );
     } on Object {
       // moveSource marks an Orbit-owned cache copy, so a failed enqueue
@@ -897,6 +902,8 @@ class TransferQueue {
     required int partBlockCount,
     required bool stageInBackground,
     required bool moveSource,
+    void Function(String jobId)? onQueued,
+    void Function(int bytes)? onCopied,
   }) async {
     _ensureUsable();
     final fileName = name.trim();
@@ -996,10 +1003,15 @@ class TransferQueue {
       source: source,
       payload: payload,
       waitForStage1: _localFirstIngest,
+      onCopied: onCopied,
     );
+    // Lets cancel stop the copy.
+    _stagingTasks[jobId] = staged.then((_) {}, onError: (Object _) {});
+    onQueued?.call(jobId);
     try {
       await staged;
       if (moveSource) await _deleteFileQuietly(source);
+      _stagingCancelled.remove(jobId);
       return jobId;
     } catch (_) {
       await _synchronized(() async {
@@ -1008,6 +1020,8 @@ class TransferQueue {
       _stagingCancelled.remove(jobId);
       await _deleteStagingFiles(jobId);
       rethrow;
+    } finally {
+      _stagingTasks.remove(jobId);
     }
   }
 
@@ -1454,6 +1468,7 @@ class TransferQueue {
     required File source,
     required UploadJob payload,
     bool waitForStage1 = false,
+    void Function(int bytes)? onCopied,
   }) async {
     final target = _pendingFile(jobId);
     final temp = File('${target.path}.tmp');
@@ -1485,6 +1500,7 @@ class TransferQueue {
         final now = DateTime.now();
         if (now.difference(lastPersist).inMilliseconds >= 100) {
           lastPersist = now;
+          onCopied?.call(copied);
           await _persistStagingProgress(jobId, payload, copied);
         }
       }
@@ -3239,6 +3255,13 @@ class TransferQueue {
       running.row = failed;
       await _db.updateJob(failed);
     });
+  }
+
+  /// Empties the list of completed transfers. The files are not touched, and
+  /// unfinished or failed transfers stay.
+  Future<void> clearCompleted() async {
+    _ensureUsable();
+    await _synchronized(() => _db.pruneCompleteJobs(keep: 0));
   }
 
   Future<void> _pruneCompleteJobs() async {

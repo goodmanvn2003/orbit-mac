@@ -116,7 +116,12 @@ void main() {
         _ => null,
       },
     );
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    const files = MethodChannel('orbit/files');
+    messenger.setMockMethodCallHandler(files, (_) async => <String>[]);
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(channel, null);
+      messenger.setMockMethodCallHandler(files, null);
+    });
   }
 
   Future<List<String>> names(UiApp app, String? parent) async =>
@@ -162,7 +167,7 @@ void main() {
   testWidgets('copy, paste, move here, and duplicate', (tester) async {
     mockClipboard(tester, () => 1);
     final (app, parent, ids) = await open(tester);
-    expect(menuItem(tester, 'Paste').onSelected, isNull);
+    expect(menuItem(tester, 'Move here').onSelected, isNull);
     await click(tester, tile(ids[2]));
     await click(tester, tile(ids[3]), holding: shift);
     await press(tester, LogicalKeyboardKey.keyC);
@@ -201,8 +206,9 @@ void main() {
     mark = 2;
     await press(tester, LogicalKeyboardKey.keyV);
     expect(await names(app, parent), hasLength(4));
-    expect(find.textContaining('Copy files in Orbit first'), findsOneWidget);
-    expect(menuItem(tester, 'Paste').onSelected, isNull);
+    expect(
+        find.textContaining('Copy files in Orbit or Finder'), findsOneWidget);
+    expect(menuItem(tester, 'Move here').onSelected, isNull);
     await stopUi(tester);
   }, variant: mac);
 

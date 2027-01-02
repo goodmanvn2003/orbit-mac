@@ -8,6 +8,7 @@ class MainFlutterWindow: NSWindow {
   private var mediaPlayer: MediaPlayerBridge?
   private var mediaThumbnails: MediaThumbnailBridge?
   private var titleBar: TitleBarChannel?
+  private var files: FilesChannel?
 
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
@@ -37,8 +38,125 @@ class MainFlutterWindow: NSWindow {
       messenger: flutterViewController.engine.binaryMessenger)
     titleBar = TitleBarChannel(
       messenger: flutterViewController.engine.binaryMessenger, window: self)
+    files = FilesChannel(
+      messenger: flutterViewController.engine.binaryMessenger, window: self)
+    registerForDraggedTypes([.fileURL])
 
     super.awakeFromNib()
+  }
+
+  // Finder drags go to the window, because Flutter's view does not take them.
+  @objc func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+    files?.dragged(sender) ?? []
+  }
+
+  @objc func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+    files?.dragged(sender) ?? []
+  }
+
+  @objc func draggingExited(_ sender: NSDraggingInfo?) { files?.dragEnded() }
+
+  @objc func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { true }
+
+  @objc func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+    files?.dropped(sender) ?? false
+  }
+}
+
+/// Files outside the vault: drags from Finder, files copied there, and the
+/// panels for import and export. macOS lets the app use what the user picks,
+/// drops, or pastes until it quits.
+final class FilesChannel {
+  private let channel: FlutterMethodChannel
+  private weak var window: NSWindow?
+  /// Flutter answers later than AppKit asks, so each question gets the last
+  /// answer. AppKit keeps asking during a drag.
+  private var accepts = false
+  private var drag = 0
+
+  init(messenger: FlutterBinaryMessenger, window: NSWindow) {
+    channel = FlutterMethodChannel(name: "orbit/files", binaryMessenger: messenger)
+    self.window = window
+    channel.setMethodCallHandler { [weak self] call, result in
+      switch call.method {
+      case "clipboard": result(Self.paths(on: .general))
+      case "chooseImport", "chooseExport":
+        self?.choose(
+          importing: call.method == "chooseImport",
+          call.arguments as? [String: String] ?? [:], result)
+      case "freeSpace":
+        let url = URL(fileURLWithPath: call.arguments as? String ?? "/")
+        let values = try? url.resourceValues(
+          forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
+        // Disks without purgeable space report zero for the first.
+        let important = values?.volumeAvailableCapacityForImportantUsage ?? 0
+        result(important > 0 ? Int(important) : values?.volumeAvailableCapacity)
+      default: result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  func dragged(_ info: NSDraggingInfo) -> NSDragOperation {
+    let current = drag
+    channel.invokeMethod("drag", arguments: position(info)) { [weak self] answer in
+      guard let self, self.drag == current else { return }
+      self.accepts = answer as? Bool ?? false
+    }
+    return accepts ? .copy : []
+  }
+
+  func dragEnded() {
+    drag += 1
+    accepts = false
+    channel.invokeMethod("dragEnd", arguments: nil)
+  }
+
+  func dropped(_ info: NSDraggingInfo) -> Bool {
+    let paths = Self.paths(on: info.draggingPasteboard)
+    guard !paths.isEmpty else {
+      dragEnded()
+      return false
+    }
+    drag += 1
+    accepts = false
+    var arguments: [String: Any] = position(info)
+    arguments["paths"] = paths
+    channel.invokeMethod("drop", arguments: arguments)
+    // Questions about the import appear in this window.
+    NSApp.activate(ignoringOtherApps: true)
+    window?.makeKeyAndOrderFront(nil)
+    return true
+  }
+
+  private func position(_ info: NSDraggingInfo) -> [String: Double] {
+    guard let view = window?.contentView else { return ["x": -1, "y": -1] }
+    let point = view.convert(info.draggingLocation, from: nil)
+    return [
+      "x": Double(point.x),
+      "y": Double(view.isFlipped ? point.y : view.bounds.height - point.y),
+    ]
+  }
+
+  private static func paths(on pasteboard: NSPasteboard) -> [String] {
+    let urls = pasteboard.readObjects(
+      forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]
+    return urls?.map(\.path) ?? []
+  }
+
+  private func choose(
+    importing: Bool, _ arguments: [String: String], _ result: @escaping FlutterResult
+  ) {
+    guard let window else { return result([String]()) }
+    let panel = NSOpenPanel()
+    panel.canChooseFiles = importing
+    panel.allowsMultipleSelection = importing
+    panel.canChooseDirectories = true
+    panel.canCreateDirectories = !importing
+    panel.message = arguments["message"]
+    panel.prompt = arguments["button"]
+    panel.beginSheetModal(for: window) { response in
+      result(response == .OK ? panel.urls.map(\.path) : [])
+    }
   }
 }
 

@@ -285,6 +285,18 @@ void main() {
       await stopUi(tester);
     }, variant: mac);
 
+    testWidgets('works in the grid', (tester) async {
+      final (app, ids) = await open(tester);
+      await press(tester, LogicalKeyboardKey.digit1, holding: meta);
+      await click(tester, tile(ids[2]));
+      await press(tester, enter);
+      await tester.enterText(field, 'grid.txt');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(await names(app, ids[0]), contains('grid.txt'));
+      await stopUi(tester);
+    }, variant: mac);
+
     testWidgets('asks about extensions and refuses taken names',
         (tester) async {
       final (app, ids) = await open(tester);
@@ -377,7 +389,7 @@ void main() {
         tester.getTopLeft(tile(id)).dy;
 
     testWidgets('shows sizes, searches, and sorts', (tester) async {
-      final (_, ids) = await open(tester);
+      final (app, ids) = await open(tester);
       expect(count(tester).data, '2 items · 16 B');
       expect(find.textContaining('Folder · 15 B'), findsOneWidget);
       await tap(tester, key('trash-sort'));
@@ -386,6 +398,16 @@ void main() {
       await tap(tester, key('trash-sort'));
       await tap(tester, key('trash-sort-name'));
       expect(top(tester, ids['small']!), lessThan(top(tester, ids['Trip']!)));
+      final later = await file(app, null, 'zz.txt', '1');
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await app.service.deleteMany([later]);
+      await go(tester, const MacLocation(MacPlace.home));
+      await go(tester, const MacLocation(MacPlace.trash));
+      await tap(tester, key('trash-sort'));
+      await tap(tester, key('trash-sort-date'));
+      expect(top(tester, later), lessThan(top(tester, ids['small']!)));
       await tester.enterText(key('trash-search'), 'SMA');
       await tester.pumpAndSettle();
       expect(tile(ids['Trip']!), findsNothing);

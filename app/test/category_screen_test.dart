@@ -644,7 +644,8 @@ void main() {
   testWidgets('section select picks the section and the scrubber scrolls',
       (tester) async {
     final app = await startUi(tester, width: 390, height: 900);
-    final now = DateTime.now().millisecondsSinceEpoch;
+    // Both dates are in one month, so the scrubber's label is the same.
+    final now = DateTime(2026, 6, 20, 12).millisecondsSinceEpoch;
     final old = now - const Duration(days: 3).inMilliseconds;
     await app.db.saveNodes([
       _node('new-img', 'new.png', NodeKind.fileNode, physical: now),

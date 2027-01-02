@@ -17,6 +17,7 @@ import '../ui/tokens.dart';
 import '../vault/remote_deletions.dart';
 import '../vault/telegram_sync.dart';
 import 'mac_drag.dart';
+import 'mac_import.dart';
 import 'mac_nav.dart';
 import 'mac_window.dart';
 
@@ -204,6 +205,7 @@ class MacSidebar extends ConsumerWidget {
                 ],
               ),
             ),
+            const MacImportBar(),
             _SyncStatusRow(
               selected: current.place == MacPlace.transfers,
               onTap: () => onOpen(const MacLocation(MacPlace.transfers)),
@@ -345,13 +347,17 @@ class _SyncStatusRow extends ConsumerWidget {
     final l10n = context.l10n;
     final zip = ref.watch(zipProgressProvider);
     final jobs = ref.watch(transferJobsProvider).valueOrNull ?? const [];
-    final pill = zip == null ? transferPillInfo(jobs) : null;
+    // A vault that lives on Telegram has no separate sync to be off.
+    final onTelegram = ref.watch(telegramGatewayProvider) is! LocalGateway;
+    final importing = ref.watch(macImportProvider.select((i) => i != null));
+    // In a local vault, the import's own bar shows the same work.
+    final pill = zip == null && (onTelegram || !importing)
+        ? transferPillInfo(jobs)
+        : null;
     final failed = jobs.any((job) => job.state == JobState.failed.index);
     final sync = ref.watch(syncStatusProvider).valueOrNull ??
         const SyncStatus(SyncPhase.off);
     final syncing = sync.phase == SyncPhase.syncing;
-    // A vault that lives on Telegram has no separate sync to be off.
-    final onTelegram = ref.watch(telegramGatewayProvider) is! LocalGateway;
     final attention = failed || sync.phase == SyncPhase.needsAttention;
     final deletion = ref.watch(remoteDeletionStatusProvider).valueOrNull;
     final deleting = deletion?.phase == RemoteDeletionPhase.deleting;

@@ -576,7 +576,7 @@ the encrypted database.
    part 6)
 3. Move, copy, rename, delete, and undo (built; previewing
    files in Trash comes with part 6)
-4. Folder import, drag-in from Finder, and export of any selection
+4. Folder import, drag-in from Finder, and export of any selection (built)
 5. List view and search
 6. Details panel and quick preview
 7. Settings window and onboarding

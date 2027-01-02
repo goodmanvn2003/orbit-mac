@@ -40,7 +40,10 @@ import '../vault/vault_service.dart';
 import 'mac_clashes.dart';
 import 'mac_commands.dart';
 import 'mac_drag.dart';
+import 'mac_export.dart';
+import 'mac_files.dart';
 import 'mac_folder_picker.dart';
+import 'mac_import.dart';
 import 'mac_menu.dart';
 import 'mac_nav.dart';
 import 'mac_rename.dart';
@@ -85,6 +88,7 @@ class _MacShellState extends ConsumerState<MacShell> {
   Set<String> _copied = const {};
   int? _copiedMark;
   var _menuSyncScheduled = false;
+  final _finderDrag = MacFinderDrag();
 
   @override
   void initState() {
@@ -96,7 +100,16 @@ class _MacShellState extends ConsumerState<MacShell> {
       ..showContextMenu = _showContextMenu
       ..drop = _drop
       ..rename = _rename
+      ..importFiles = _import
       ..files.addListener(_onFiles);
+    MacFinder.listen(
+      onDrag: _finderDrag.move,
+      onDragEnd: _finderDrag.end,
+      onDrop: (position, paths) {
+        final drop = _finderDrag.drop(position);
+        if (drop != null) _import(paths: paths, folderId: drop.folderId);
+      },
+    );
     _onFiles();
     _favoritesSub = ref.read(databaseProvider).watchFavoriteIds().listen((ids) {
       _favoriteIds = ids;
@@ -154,7 +167,9 @@ class _MacShellState extends ConsumerState<MacShell> {
       ..showContextMenu = null
       ..drop = null
       ..rename = null
+      ..importFiles = null
       ..files.removeListener(_onFiles);
+    MacFinder.stop();
     _files?.removeListener(_syncMenu);
     unawaited(_favoritesSub?.cancel());
     scheduleMicrotask(() {
@@ -349,19 +364,21 @@ class _MacShellState extends ConsumerState<MacShell> {
           place == MacPlace.category,
       MacCommand.undo => !_running && _history?.nextUndo != null,
       MacCommand.redo => !_running && _history?.nextRedo != null,
+      // Files copied in Finder can be pasted too, which only shows on asking.
       MacCommand.paste || MacCommand.moveHere => !_running &&
-          _copied.isNotEmpty &&
+          (command == MacCommand.paste || _copied.isNotEmpty) &&
           (place == MacPlace.home ||
               place == MacPlace.folder ||
               place == MacPlace.folders),
       MacCommand.selectAll => files != null && files.hasFiles,
       MacCommand.deselectAll => files != null && !files.isEmpty,
       MacCommand.open => any && files.count == 1 && kind != MacFileKind.trash,
-      MacCommand.openWith || MacCommand.export => singleFile,
+      MacCommand.openWith => singleFile,
       MacCommand.browseArchive => singleFile && files.single!.zip,
       MacCommand.share => normal && files.hasSelectedFile,
       MacCommand.details || MacCommand.history => normal && files.count == 1,
       MacCommand.copy ||
+      MacCommand.export ||
       MacCommand.duplicate ||
       MacCommand.rename ||
       MacCommand.move ||
@@ -642,11 +659,39 @@ class _MacShellState extends ConsumerState<MacShell> {
         if (!mounted) return;
         if (top.isEmpty) {
           _copied = const {};
+          final paths = await MacFinder.clipboard();
+          if (!mounted) return;
+          if (paths.isNotEmpty) {
+            return _import(paths: paths, folderId: folderId);
+          }
           OrbitToast.show(context, context.l10n.macNothingToPaste);
           return;
         }
         await _transfer(top, folderId, moving: moving);
       });
+
+  /// Runs beside other changes, because it can take long.
+  void _import({List<String>? paths, required String? folderId}) =>
+      unawaited(_importInto(paths, folderId));
+
+  Future<void> _importInto(List<String>? paths, String? folderId) async {
+    final l10n = context.l10n;
+    final chosen = paths ??
+        await MacFinder.chooseImport(l10n.macImportChoose, l10n.libraryImport);
+    if (chosen.isEmpty || !mounted) return;
+    final folder = folderId == null
+        ? null
+        : await ref.read(databaseProvider).nodeById(folderId);
+    if (!mounted) return;
+    await macImport(
+      context,
+      ref,
+      chosen,
+      folderId: folderId,
+      folderName: folder?.name ?? l10n.tabLibrary,
+    );
+    if (mounted) _files?.onChanged?.call();
+  }
 
   void _drop(Set<String> ids, MacDrop drop, {required bool copying}) =>
       unawaited(
@@ -747,7 +792,7 @@ class _MacShellState extends ConsumerState<MacShell> {
       case MacCommand.share:
         await shareNodes(context, ref, messenger, rows);
       case MacCommand.export:
-        await saveCopyNode(context, ref, messenger, rows.single);
+        await macExport(context, ref, [for (final row in top) row.id]);
       case MacCommand.rename:
         if (rows.length == 1) {
           await renameNodeWithDialog(
@@ -973,6 +1018,10 @@ class _MacShellState extends ConsumerState<MacShell> {
                             drop: MacDrop.folder(entry.location.folderId),
                             enabled: entry.location.place == MacPlace.folder ||
                                 entry.location.place == MacPlace.folders,
+                            finderEnabled:
+                                entry.location.place == MacPlace.home ||
+                                    entry.location.place == MacPlace.folder ||
+                                    entry.location.place == MacPlace.folders,
                             highlight: false,
                             child: _BasePlaces(
                               location: entry.location,
@@ -997,6 +1046,7 @@ class _MacShellState extends ConsumerState<MacShell> {
                       ],
                     ),
                   ),
+                  if (!inline) const MacImportBar(),
                   if (!inline && entry.location.place != MacPlace.transfers)
                     const TransferPill(),
                 ],

@@ -3668,7 +3668,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get macMoveHere => 'Mover aquí';
 
   @override
-  String get macNothingToPaste => 'Primero copia archivos en Orbit y luego pega.';
+  String get macNothingToPaste => 'Primero copia archivos en Orbit o en el Finder y luego pega.';
 
   @override
   String get macHelpDragMove => 'Arrastrar a una carpeta';
@@ -3795,4 +3795,96 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get trashDateDeleted => 'Fecha de eliminación';
+
+  @override
+  String get macImportPreparing => 'Preparando la importación…';
+
+  @override
+  String macImportProgress(int done, int total) {
+    return 'Importando $done de $total';
+  }
+
+  @override
+  String macImportPaused(int done, int total) {
+    return 'Importación en pausa · $done de $total';
+  }
+
+  @override
+  String get macImportCancel => 'Cancelar importación';
+
+  @override
+  String get macImportTitle => '¿Importar estos archivos?';
+
+  @override
+  String macImportTooLarge(int count) {
+    return 'Superan el límite de 4 GB y se omitirán: $count';
+  }
+
+  @override
+  String macImportDuplicates(int count) {
+    return 'Omitir archivos que ya están en la bóveda ($count)';
+  }
+
+  @override
+  String macImportNoSpace(String needed, String free) {
+    return 'No hay espacio suficiente. Se necesitan $needed y hay $free libres.';
+  }
+
+  @override
+  String get macImportNothing => 'No hay nada que importar aquí.';
+
+  @override
+  String macImportDone(int count) {
+    return 'Archivos añadidos: $count';
+  }
+
+  @override
+  String macImportStopped(int count) {
+    return 'Importación detenida. Archivos añadidos: $count';
+  }
+
+  @override
+  String get macImportFailedTitle => 'Algunos archivos no se importaron';
+
+  @override
+  String get macImportLink => 'Los enlaces no se importan.';
+
+  @override
+  String get macImportChoose => 'Elige archivos o carpetas para importar. Los originales no se mueven.';
+
+  @override
+  String get errorDiskFull => 'No hay espacio libre suficiente.';
+
+  @override
+  String get macExport => 'Exportar';
+
+  @override
+  String get macExportMessage => 'Elige dónde guardar. Los archivos exportados no están cifrados.';
+
+  @override
+  String macExporting(int done, int total) {
+    return 'Exportando $done de $total';
+  }
+
+  @override
+  String macExportDone(int count) {
+    return 'Archivos exportados: $count';
+  }
+
+  @override
+  String macExportStopped(int count) {
+    return 'Exportación detenida. Archivos exportados: $count';
+  }
+
+  @override
+  String get macExportFailedTitle => 'Algunos archivos no se exportaron';
+
+  @override
+  String get clashOverwriteNote => 'Reemplazar sobrescribe el archivo existente. No se puede deshacer.';
+
+  @override
+  String get transfersClearCompleted => 'Borrar transferencias completadas';
+
+  @override
+  String get transfersClearFailed => 'No se pudo borrar la lista.';
 }

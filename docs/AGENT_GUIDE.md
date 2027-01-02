@@ -419,6 +419,9 @@ generated plaintext, personal screenshots, or temporary logs.
 | `app/lib/library/` | Home, categories, recent, search, trash, tags, storage, rewind, sidebar |
 | `app/lib/mac/` | Mac window: places and history (`macNavProvider`), sidebar, toolbar, title bar, file selection (`MacFileSelection`), menu bar and shortcuts (`MacCommand`) |
 | `app/lib/vault/remote_deletions.dart` | Deletes purged files from Telegram after the new file list is published. Skips data still in use, and keeps everything if another device changed the vault |
+| `app/lib/mac/mac_import.dart` | Imports files and folders on macOS: reads what is there, asks, then copies a few files at a time through `TransferQueue`. Originals are only read |
+| `app/lib/mac/mac_export.dart` | Exports any selection on macOS with `VaultService.exportNodes`, which never overwrites unasked |
+| `app/lib/mac/mac_files.dart` | The `orbit/files` channel: drags from Finder, files copied there, panels, free space |
 | `app/lib/mac/mac_clashes.dart` | Asks about taken names on macOS, then moves or copies with `VaultService.placeMany`, which finishes completely or changes nothing |
 | `app/lib/mac/mac_rename.dart` | Renaming in place and the batch rename preview on macOS. Wrap a row's name in `macFileName` to support it |
 | `app/lib/library/undo_history.dart` | Command-Z on macOS. Run a change to files through `track` and it can be undone. Undo changes nothing if the items were changed since |

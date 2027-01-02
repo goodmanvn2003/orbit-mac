@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -294,8 +296,17 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
                         0,
                       ),
                       sliver: SliverToBoxAdapter(
-                        child:
-                            CleanSectionLabel(l10n.transfersCompletedSection),
+                        child: CleanSectionLabel(
+                          l10n.transfersCompletedSection,
+                          trailing: Tooltip(
+                            message: l10n.transfersClearCompleted,
+                            child: TextButton(
+                              key: const ValueKey('transfers-clear'),
+                              onPressed: () => unawaited(_clearCompleted()),
+                              child: Text(l10n.actionClear),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                     CleanSliverList(
@@ -325,6 +336,17 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
         );
       },
     );
+  }
+
+  Future<void> _clearCompleted() async {
+    final l10n = context.l10n;
+    try {
+      await _queue.clearCompleted();
+    } on Object {
+      if (mounted) {
+        OrbitToast.showOn(_messenger, l10n.transfersClearFailed);
+      }
+    }
   }
 
   void _browseLibrary() {

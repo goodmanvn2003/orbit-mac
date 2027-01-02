@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -183,6 +184,7 @@ class MacDropTarget extends ConsumerStatefulWidget {
     required this.drop,
     this.onHover,
     this.enabled = true,
+    this.finderEnabled,
     this.highlight = true,
     this.radius = 8,
     required this.child,
@@ -193,6 +195,9 @@ class MacDropTarget extends ConsumerStatefulWidget {
   /// Opens this place after the pointer rested on it.
   final VoidCallback? onHover;
   final bool enabled;
+
+  /// Whether files from Finder can be dropped here. [enabled] unless set.
+  final bool? finderEnabled;
   final bool highlight;
   final double radius;
   final Widget child;
@@ -205,6 +210,23 @@ class _MacDropTargetState extends ConsumerState<MacDropTarget> {
   static const _hoverTime = Duration(milliseconds: 900);
 
   Timer? _hover;
+
+  /// Files from Finder are over this.
+  var _finder = false;
+
+  bool get _acceptsFinder =>
+      !widget.drop.trash && (widget.finderEnabled ?? widget.enabled);
+
+  void _setFinder(bool over) {
+    if (!mounted || _finder == over) return;
+    setState(() => _finder = over);
+    _stop();
+    if (over && widget.onHover != null) {
+      _hover = Timer(_hoverTime, () {
+        if (mounted && _finder) widget.onHover!();
+      });
+    }
+  }
 
   /// A folder cannot go into itself.
   bool _accepts(MacFileDrag drag) =>
@@ -247,18 +269,68 @@ class _MacDropTargetState extends ConsumerState<MacDropTarget> {
         );
       },
       builder: (context, candidates, _) {
-        final over = widget.highlight &&
-            candidates.any((drag) => drag != null && _accepts(drag));
-        return DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(widget.radius),
-            border:
-                over ? Border.all(color: OrbitColors.accent, width: 1.5) : null,
+        final over = _finder ||
+            widget.highlight &&
+                candidates.any((drag) => drag != null && _accepts(drag));
+        return MetaData(
+          metaData: this,
+          behavior: HitTestBehavior.translucent,
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(widget.radius),
+              border: over
+                  ? Border.all(color: OrbitColors.accent, width: 1.5)
+                  : null,
+            ),
+            child: widget.child,
           ),
-          child: widget.child,
         );
       },
     );
+  }
+}
+
+/// Follows a drag from Finder, which Flutter itself does not see, to the
+/// [MacDropTarget] under the pointer.
+class MacFinderDrag {
+  _MacDropTargetState? _target;
+
+  /// Returns whether the files can be dropped at [position].
+  bool move(Offset position) {
+    final result = HitTestResult();
+    final binding = WidgetsBinding.instance;
+    binding.hitTestInView(
+      result,
+      position,
+      binding.platformDispatcher.implicitView!.viewId,
+    );
+    _MacDropTargetState? target;
+    for (final entry in result.path) {
+      final hit = entry.target;
+      if (hit is RenderMetaData && hit.metaData is _MacDropTargetState) {
+        target = hit.metaData as _MacDropTargetState;
+        break;
+      }
+    }
+    if (target != null && !target._acceptsFinder) target = null;
+    if (target != _target) {
+      _target?._setFinder(false);
+      _target = target;
+      target?._setFinder(true);
+    }
+    return target != null;
+  }
+
+  void end() {
+    _target?._setFinder(false);
+    _target = null;
+  }
+
+  /// Ends the drag and returns where the files go, or null.
+  MacDrop? drop(Offset position) {
+    final drop = move(position) ? _target!.widget.drop : null;
+    end();
+    return drop;
   }
 }

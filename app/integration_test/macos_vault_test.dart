@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:orbit/mac/mac_files.dart';
 import 'package:orbit/core_crypto/block_cipher.dart';
 import 'package:orbit/core_crypto/crypto_worker.dart';
 import 'package:orbit/core_models/background_work.dart';
@@ -71,6 +72,12 @@ void main() {
       await db.close();
     }
   }
+
+  testWidgets('asks macOS about free space and copied files', (tester) async {
+    final free = await MacFinder.freeSpace(Directory.systemTemp.path);
+    expect(free, greaterThan(0));
+    expect(await MacFinder.clipboard(), isA<List<String>>());
+  });
 
   testWidgets('imports, encrypts, and reopens a vault', (tester) async {
     await tester.runAsync(() async {

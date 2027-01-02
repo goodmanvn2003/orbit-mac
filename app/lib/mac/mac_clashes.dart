@@ -60,8 +60,9 @@ Future<MoveCopyOutcome?> macMoveOrCopy(
 Future<Map<String, ClashChoice>?> askAboutClashes(
   BuildContext context,
   List<NameClash> clashes,
-  String folder,
-) async {
+  String folder, {
+  bool exporting = false,
+}) async {
   final choices = <String, ClashChoice>{};
   for (final (index, clash) in clashes.indexed) {
     if (choices.containsKey(clash.id)) continue;
@@ -72,6 +73,7 @@ Future<Map<String, ClashChoice>?> askAboutClashes(
         clash: clash,
         folder: folder,
         left: clashes.length - index,
+        exporting: exporting,
       ),
     );
     if (answer == null) return null;
@@ -81,6 +83,7 @@ Future<Map<String, ClashChoice>?> askAboutClashes(
     for (final other in clashes.skip(index + 1)) {
       // Files cannot be merged, so they still get their own question.
       if (choice == ClashChoice.merge && !other.canMerge) continue;
+      if (choice == ClashChoice.replace && !other.canReplace) continue;
       choices[other.id] = choice;
     }
   }
@@ -92,11 +95,15 @@ class _ClashDialog extends StatefulWidget {
     required this.clash,
     required this.folder,
     required this.left,
+    required this.exporting,
   });
 
   final NameClash clash;
   final String folder;
   final int left;
+
+  /// Files outside the vault do not go to Orbit's Trash.
+  final bool exporting;
 
   @override
   State<_ClashDialog> createState() => _ClashDialogState();
@@ -132,7 +139,13 @@ class _ClashDialogState extends State<_ClashDialog> {
             children: [
               Text(l10n.clashBody(widget.folder)),
               const SizedBox(height: OrbitSpacing.two),
-              Text(l10n.clashReplaceNote, style: note),
+              if (widget.clash.canReplace)
+                Text(
+                  widget.exporting
+                      ? l10n.clashOverwriteNote
+                      : l10n.clashReplaceNote,
+                  style: note,
+                ),
               if (widget.clash.canMerge) Text(l10n.clashMergeNote, style: note),
               if (widget.left > 1)
                 CheckboxListTile(
@@ -159,11 +172,12 @@ class _ClashDialogState extends State<_ClashDialog> {
           onPressed: () => answer(ClashChoice.skip),
           child: Text(l10n.clashSkip),
         ),
-        TextButton(
-          key: const ValueKey('mac-clash-replace'),
-          onPressed: () => answer(ClashChoice.replace),
-          child: Text(l10n.clashReplace),
-        ),
+        if (widget.clash.canReplace)
+          TextButton(
+            key: const ValueKey('mac-clash-replace'),
+            onPressed: () => answer(ClashChoice.replace),
+            child: Text(l10n.clashReplace),
+          ),
         if (widget.clash.canMerge)
           TextButton(
             key: const ValueKey('mac-clash-merge'),

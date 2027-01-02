@@ -151,6 +151,9 @@ class MacCommandCenter {
   /// Moves or copies dragged items to where they were dropped.
   void Function(Set<String> ids, MacDrop drop, {required bool copying})? drop;
 
+  /// Imports files from the Mac. Without [paths], asks for them.
+  void Function({List<String>? paths, required String? folderId})? importFiles;
+
   /// Renames one item. Returns what went wrong, or null.
   Future<String?> Function(String id, String name)? rename;
 

@@ -3657,7 +3657,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get macMoveHere => 'Di chuyển đến đây';
 
   @override
-  String get macNothingToPaste => 'Hãy sao chép tệp trong Orbit trước, rồi dán.';
+  String get macNothingToPaste => 'Hãy sao chép tệp trong Orbit hoặc Finder trước, rồi dán.';
 
   @override
   String get macHelpDragMove => 'Kéo vào thư mục';
@@ -3784,4 +3784,96 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get trashDateDeleted => 'Ngày xóa';
+
+  @override
+  String get macImportPreparing => 'Đang chuẩn bị nhập…';
+
+  @override
+  String macImportProgress(int done, int total) {
+    return 'Đang nhập $done/$total';
+  }
+
+  @override
+  String macImportPaused(int done, int total) {
+    return 'Đã tạm dừng nhập · $done/$total';
+  }
+
+  @override
+  String get macImportCancel => 'Hủy nhập';
+
+  @override
+  String get macImportTitle => 'Nhập các tệp này?';
+
+  @override
+  String macImportTooLarge(int count) {
+    return 'Vượt giới hạn 4 GB nên bị bỏ qua: $count';
+  }
+
+  @override
+  String macImportDuplicates(int count) {
+    return 'Bỏ qua tệp đã có trong kho ($count)';
+  }
+
+  @override
+  String macImportNoSpace(String needed, String free) {
+    return 'Không đủ dung lượng trống. Cần $needed, còn trống $free.';
+  }
+
+  @override
+  String get macImportNothing => 'Không có gì để nhập ở đây.';
+
+  @override
+  String macImportDone(int count) {
+    return 'Số tệp đã thêm: $count';
+  }
+
+  @override
+  String macImportStopped(int count) {
+    return 'Đã dừng nhập. Số tệp đã thêm: $count';
+  }
+
+  @override
+  String get macImportFailedTitle => 'Một số tệp chưa được nhập';
+
+  @override
+  String get macImportLink => 'Liên kết không được nhập.';
+
+  @override
+  String get macImportChoose => 'Chọn tệp hoặc thư mục để nhập. Bản gốc vẫn ở nguyên chỗ.';
+
+  @override
+  String get errorDiskFull => 'Không đủ dung lượng trống.';
+
+  @override
+  String get macExport => 'Xuất';
+
+  @override
+  String get macExportMessage => 'Chọn nơi lưu. Tệp đã xuất không được mã hóa.';
+
+  @override
+  String macExporting(int done, int total) {
+    return 'Đang xuất $done/$total';
+  }
+
+  @override
+  String macExportDone(int count) {
+    return 'Số tệp đã xuất: $count';
+  }
+
+  @override
+  String macExportStopped(int count) {
+    return 'Đã dừng xuất. Số tệp đã xuất: $count';
+  }
+
+  @override
+  String get macExportFailedTitle => 'Một số tệp chưa được xuất';
+
+  @override
+  String get clashOverwriteNote => 'Thay thế sẽ ghi đè tệp hiện có. Không thể hoàn tác.';
+
+  @override
+  String get transfersClearCompleted => 'Xóa các lượt truyền đã hoàn tất';
+
+  @override
+  String get transfersClearFailed => 'Không thể xóa danh sách.';
 }

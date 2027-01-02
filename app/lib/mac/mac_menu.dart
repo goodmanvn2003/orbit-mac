@@ -21,7 +21,7 @@ String macCommandLabel(
       MacCommand.openWith => '${l10n.actionOpenWith}…',
       MacCommand.browseArchive => l10n.libraryBrowseArchive,
       MacCommand.share => '${l10n.actionShare}…',
-      MacCommand.export => '${l10n.librarySaveCopy}…',
+      MacCommand.export => '${l10n.macExport}…',
       MacCommand.rename => '${l10n.actionRename}…',
       MacCommand.move => l10n.macMoveTo,
       MacCommand.copyTo => l10n.macCopyTo,
