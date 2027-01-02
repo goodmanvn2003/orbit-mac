@@ -415,7 +415,7 @@ void main() {
     expect(Directory(p.join(target.path, 'Sub/Empty')).existsSync(), isTrue);
 
     write('out/n.txt', 'mine');
-    write('out/sub/in.txt', 'mine');
+    write('out/Sub/in.txt', 'mine');
     await export();
     // Folders on the disk can be merged but not replaced.
     expect(key('mac-clash-replace'), findsNothing);
